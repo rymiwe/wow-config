@@ -141,6 +141,9 @@ ElvDB = {
 ["junkDesaturate"] = true,
 ["bankSize"] = 36,
 ["itemLevelFontOutline"] = "OUTLINE",
+["shownBags"] = {
+["bag-1"] = false,
+},
 ["countFontSize"] = 11,
 ["split"] = {
 ["player"] = true,
@@ -149,12 +152,12 @@ ElvDB = {
 ["bagWidth"] = 516,
 ["countFont"] = "Expressway",
 ["itemLevelFont"] = "Expressway",
-["clearSearchOnClose"] = true,
-["bagSize"] = 36,
-["transparent"] = true,
 ["vendorGrays"] = {
 ["enable"] = true,
 },
+["bagSize"] = 36,
+["transparent"] = true,
+["clearSearchOnClose"] = true,
 },
 ["auras"] = {
 ["colorDebuffs"] = false,
@@ -231,7 +234,7 @@ ElvDB = {
 ["AddonCompartmentMover"] = "RIGHT,ElvUI_MinimapHolder,RIGHT,-5,10",
 ["ObjectiveFrameMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-79,-293",
 ["BNETMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,279",
-["ShiftAB"] = "BOTTOM,ElvUIParent,BOTTOM,0,199",
+["ShiftAB"] = "BOTTOM,ElvUIParent,BOTTOM,351,199",
 ["ShardTransferMover"] = "TOPLEFT,UIParent,TOPLEFT,4,-613",
 ["LeftChatMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,4,47",
 ["ElvUF_TargetCastbarMover"] = "BOTTOM,ElvUIParent,BOTTOM,136,216",
@@ -282,7 +285,7 @@ ElvDB = {
 ["AutoButtonBar3Mover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-127,286",
 ["SquareMinimapBar"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-2,-185",
 ["ElvAB_1"] = "BOTTOM,ElvUIParent,BOTTOM,-117,121",
-["ElvAB_2"] = "BOTTOM,ElvUIParent,BOTTOM,-442,4",
+["ElvAB_2"] = "BOTTOM,ElvUIParent,BOTTOM,-351,121",
 ["SalvageCrateMover"] = "TOPLEFT,ElvUIParent,TOPLEFT,2,-483",
 ["DTPanelCoordsMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-76,49",
 ["ElvUF_BodyGuardMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,4,444",
@@ -587,14 +590,11 @@ ElvDB = {
 ["sizeOverride"] = 33,
 ["perrow"] = 4,
 },
-["portrait"] = {
-["width"] = 25,
-["style"] = "Class",
-},
 ["pvpTrinket"] = {
 ["xOffset"] = 7,
 ["size"] = 32,
 },
+["pvpSpecIcon"] = false,
 ["spacing"] = 15,
 ["pvpclassificationindicator"] = {
 ["size"] = 32,
@@ -620,7 +620,10 @@ ElvDB = {
 ["xOffset"] = -2,
 ["text_format"] = "[healthcolor][health:percent-with-absorbs]",
 },
-["pvpSpecIcon"] = false,
+["portrait"] = {
+["width"] = 25,
+["style"] = "Class",
+},
 ["height"] = 27,
 ["buffs"] = {
 ["xOffset"] = -4,
@@ -774,6 +777,7 @@ ElvDB = {
 ["showGrid"] = false,
 },
 ["bar8"] = {
+["enabled"] = true,
 ["buttonsPerRow"] = 6,
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
@@ -783,6 +787,7 @@ ElvDB = {
 ["desaturateOnCooldown"] = true,
 ["fontOutline"] = "OUTLINE",
 ["bar9"] = {
+["enabled"] = true,
 ["buttonsPerRow"] = 6,
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
@@ -795,6 +800,7 @@ ElvDB = {
 ["buttonSpacing"] = 3,
 ["buttonSize"] = 36,
 ["paging"] = {
+["PALADIN"] = "",
 ["DRUID"] = "",
 },
 ["showGrid"] = false,
@@ -816,6 +822,7 @@ ElvDB = {
 ["hotkeytext"] = false,
 },
 ["bar10"] = {
+["enabled"] = true,
 ["buttonsPerRow"] = 6,
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
@@ -831,7 +838,7 @@ ElvDB = {
 },
 ["bar2"] = {
 ["enabled"] = true,
-["buttonsPerRow"] = 4,
+["buttonsPerRow"] = 6,
 ["visibility"] = "[vehicleui][overridebar][petbattle][possessbar] hide; show",
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
