@@ -13,14 +13,20 @@ KeyKitDB = {
 ["bar1"] = "4full",
 ["bar4"] = "4full",
 },
+["clearBars"] = true,
 ["direct"] = {
 ["ALT-H"] = true,
+["6"] = true,
+},
+["placeholders"] = true,
+["personal"] = {
 },
 ["undo"] = {
-["profile"] = "Holy paladin, level 22-27",
+["profile"] = "Retribution paladin, level 22-27",
 ["set"] = 2,
 ["keys"] = {
 ["ALT-E"] = "MULTIACTIONBAR4BUTTON10",
+["C"] = "MULTIACTIONBAR3BUTTON10",
 ["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
 ["ALT-H"] = "ITEM Hearthstone",
 ["ALT-F"] = "MULTIACTIONBAR2BUTTON5",
@@ -36,12 +42,12 @@ KeyKitDB = {
 ["5"] = "ACTIONBUTTON6",
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
-["6"] = "SPELL Attack",
-["4"] = "ACTIONBUTTON5",
+["V"] = "MULTIACTIONBAR3BUTTON11",
+["6"] = "",
 ["X"] = "MULTIACTIONBAR3BUTTON9",
 ["Q"] = "ACTIONBUTTON8",
 ["Z"] = "MULTIACTIONBAR3BUTTON8",
-["ALT-G"] = "MULTIACTIONBAR2BUTTON6",
+["4"] = "ACTIONBUTTON5",
 ["ALT-Q"] = "MULTIACTIONBAR4BUTTON8",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
 ["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
@@ -52,15 +58,11 @@ KeyKitDB = {
 ["kind"] = "macro",
 },
 {
-["id"] = 20305,
+["id"] = 20288,
 ["kind"] = "spell",
 },
 {
 ["id"] = 20271,
-["kind"] = "spell",
-},
-{
-["id"] = 20375,
 ["kind"] = "spell",
 },
 {
@@ -71,12 +73,19 @@ KeyKitDB = {
 ["id"] = 26573,
 ["kind"] = "spell",
 },
-nil,
 {
 ["id"] = 879,
 ["kind"] = "spell",
 },
 nil,
+{
+["id"] = 19750,
+["kind"] = "spell",
+},
+{
+["id"] = 633,
+["kind"] = "spell",
+},
 {
 ["id"] = 1,
 ["kind"] = "macro",
@@ -153,12 +162,12 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 633,
-["kind"] = "spell",
+["id"] = 1,
+["kind"] = "macro",
 },
 {
-["id"] = 19750,
-["kind"] = "spell",
+["id"] = 1,
+["kind"] = "macro",
 },
 {
 ["id"] = 1,
@@ -203,20 +212,20 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 20164,
-["kind"] = "spell",
-},
-nil,
-nil,
-nil,
-nil,
-{
 ["id"] = 1311656,
 ["kind"] = "spell",
 },
+nil,
+nil,
+nil,
+nil,
 {
-["id"] = 1,
-["kind"] = "macro",
+["id"] = 20305,
+["kind"] = "spell",
+},
+{
+["id"] = 20164,
+["kind"] = "spell",
 },
 nil,
 {
@@ -270,11 +279,6 @@ nil,
 },
 ["direct"] = {
 ["ALT-H"] = true,
-["6"] = true,
 },
 },
-["placeholders"] = true,
-["personal"] = {
-},
-["clearBars"] = true,
 }
