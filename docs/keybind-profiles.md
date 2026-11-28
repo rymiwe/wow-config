@@ -147,7 +147,7 @@ python3 scripts/gen-keykit-profiles.py --check  # fails if anything is out of da
 
 Never edit the generated files in `profiles/keybinds/forever/` by hand. **Adding a profile for everyone** else works the same way: add a JSON file to `profiles/keybinds/` and run the generator.
 
-The JSON stays the source. Never edit `Profiles.lua` by hand. Plain-English actions such as `Autorun`, `Strafe Left`, and `Bags` become WoW binding commands. Anything with a parenthesis, such as `Blessings (OPie)`, is look-only. Everything else is treated as a spell name.
+The YAML (`profiles/source/forever-keymaps.yaml`) is the source for Ryan's Forever keys. Never edit `Profiles.lua` by hand. Plain-English actions such as `Autorun`, `Strafe Left`, and `Bags` become WoW binding commands. Anything with a parenthesis, such as `Blessings (OPie)`, is look-only. Everything else is treated as a spell name.
 
 Profiles from other sites carry a **source link only**. Never copy their maps in (see the PullCall section above).
 

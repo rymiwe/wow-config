@@ -28,13 +28,6 @@ local function UndoUsable()
   return snap ~= nil and snap.char == CharId()
 end
 
-local function AllProfiles()
-  local all = {}
-  for _, p in ipairs(ns.PROFILES or {}) do all[#all + 1] = p end
-  for _, p in ipairs(db.personal) do all[#all + 1] = p end
-  return all
-end
-
 ---------------------------------------------------------------------------
 -- Binding work
 ---------------------------------------------------------------------------
@@ -204,10 +197,10 @@ local PAIRS = {
 -- Template binding of a formless-layer key that is not a bar button.
 local TEMPLATE_OTHER = { ["SHIFT-B"] = "OPENALLBAGS" }
 
-local function OnBar(layer, cmd)
-  if layer == "none" or layer == "alt" then return true end
-  if layer == "ctrl" and not Formless() then return false end
-  return MOD_BAR[layer] ~= nil and MOD_BAR[layer][(ns.BarSlots(cmd))] == true
+local function OnBar(modLayer, cmd)
+  if modLayer == "none" or modLayer == "alt" then return true end
+  if modLayer == "ctrl" and not Formless() then return false end
+  return MOD_BAR[modLayer] ~= nil and MOD_BAR[modLayer][(ns.BarSlots(cmd))] == true
 end
 
 -- A block shows both its bars or neither: add the partner of any bar in t, so a
@@ -305,7 +298,8 @@ local BAR_SETUP = {
   bar3  = { mover = "ElvAB_3",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,43" },
   bar4  = { mover = "ElvAB_4",  full = "BOTTOM,ElvUIParent,BOTTOM,117,121" },
   bar5  = { mover = "ElvAB_5",  full = "BOTTOM,ElvUIParent,BOTTOM,117,43" },
-  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,121", compact = "BOTTOM,ElvUIParent,BOTTOM,-442,4" },
+  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,121",
+            compact = "BOTTOM,ElvUIParent,BOTTOM,-442,4" },
   bar8  = { mover = "ElvAB_8",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,43", formless = true },
   bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,351,121", formless = true },
   bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,351,43", formless = true },

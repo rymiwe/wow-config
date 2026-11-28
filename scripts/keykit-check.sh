@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# KeyKit pre-commit checks: profile generator --check + luacheck.
+# --check exits 0 while the 8 pending-ryan vanishings are only listed (not blocking).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+export PATH="${HOME}/.local/bin:${HOME}/.luarocks/bin:/home/linuxbrew/.linuxbrew/opt/lua@5.4/bin:/home/linuxbrew/.linuxbrew/bin:${PATH:-/usr/bin:/bin}"
+
+echo "==> python3 scripts/gen-keykit-profiles.py --check"
+python3 scripts/gen-keykit-profiles.py --check
+
+if ! command -v luacheck >/dev/null 2>&1; then
+  echo "ERROR: luacheck not found on PATH. Install user-level, e.g.:" >&2
+  echo "  luarocks --lua-dir=\$(brew --prefix lua@5.4) --lua-version=5.4 --local install luacheck" >&2
+  exit 1
+fi
+
+echo "==> luacheck KeyKit Lua"
+luacheck \
+  _forever_/Interface/AddOns/KeyKit/KeyKit.lua \
+  _forever_/Interface/AddOns/KeyKit/Core.lua \
+  _forever_/Interface/AddOns/KeyKit/Profiles.lua
+
+echo "keykit-check: ok"
