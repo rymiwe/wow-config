@@ -3,6 +3,7 @@
 ## Notes: Pick a keybind profile, preview it on a keyboard, apply it with one click. /keykit or /kk
 ## Version: 1.8
 ## SavedVariables: KeyKitDB
+## SavedVariablesPerCharacter: KeyKitCharDB
 
 Core.lua
 Profiles.lua

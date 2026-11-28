@@ -8,15 +8,15 @@
 #
 # What it copies (the same short list .gitignore tracks for _forever_):
 #   WTF/Account/<ACCOUNT>/SavedVariables/ElvUI.lua            ElvUI layout (see UIScale below)
-#   WTF/Account/<ACCOUNT>/SavedVariables/KeyKit.lua           KeyKit settings
-#   WTF/Account/<ACCOUNT>/<Realm>/<Char>/SavedVariables/KeyKit.lua
+#   WTF/Account/<ACCOUNT>/SavedVariables/KeyKit.lua           KeyKit account settings
 #   WTF/Account/<ACCOUNT>/bindings-cache.wtf                  keybinds
 #   WTF/Account/<ACCOUNT>/<Realm>/<Char>/bindings-cache.wtf
 #   Interface/AddOns/KeyKit/...                               our KeyKit addon
 #
 # What it never touches:
 #   WTF/Config.wtf (graphics/CVars are per machine), per-character ElvUI.lua
-#   (chat history), chat-cache.txt, macros, and every other addon folder
+#   (chat history), per-character KeyKit.lua (Undo / direct / barsPlaced),
+#   chat-cache.txt, macros, and every other addon folder
 #   (ElvUI, Questie, BadBoy, OPie... - update those with update-addons.sh).
 #
 # UIScale: ElvUI stores the UI scale inside the account ElvUI.lua. Each
@@ -245,8 +245,7 @@ collect_files() {
         "$SRC"/WTF/Account/*/SavedVariables/ElvUI.lua \
         "$SRC"/WTF/Account/*/SavedVariables/KeyKit.lua \
         "$SRC"/WTF/Account/*/bindings-cache.wtf \
-        "$SRC"/WTF/Account/*/*/*/bindings-cache.wtf \
-        "$SRC"/WTF/Account/*/*/*/SavedVariables/KeyKit.lua; do
+        "$SRC"/WTF/Account/*/*/*/bindings-cache.wtf; do
         [[ -f "$f" ]] && echo "${f#"$SRC"/}"
     done
     # KeyKit addon: every file in the folder, any depth.
@@ -263,8 +262,10 @@ is_allowed() {
     case "$rel" in
         WTF/Config.wtf|*/chat-cache.txt) return 1 ;;
         WTF/Account/*/*/*/SavedVariables/ElvUI.lua) return 1 ;;  # per-char ElvUI = chat history
+        WTF/Account/*/*/*/SavedVariables/KeyKit.lua) return 1 ;;  # per-char KeyKit = Undo state
         WTF/Account/*/SavedVariables/ElvUI.lua) [[ "$rel" != WTF/Account/*/*/*/* ]] ;;
-        */SavedVariables/KeyKit.lua|*/bindings-cache.wtf) [[ "$rel" == WTF/Account/* ]] ;;
+        WTF/Account/*/SavedVariables/KeyKit.lua) [[ "$rel" != WTF/Account/*/*/*/* ]] ;;
+        */bindings-cache.wtf) [[ "$rel" == WTF/Account/* ]] ;;
         Interface/AddOns/KeyKit/*) return 0 ;;
         *) return 1 ;;
     esac
