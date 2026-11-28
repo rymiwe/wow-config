@@ -305,6 +305,12 @@ local STANCE_MOVER = "ShiftAB"
 local STANCE_AT = { full = "BOTTOM,ElvUIParent,BOTTOM,351,199", compact = "BOTTOM,ElvUIParent,BOTTOM,0,199" }
 -- Its own version: 5 moved the form classes' stance bar off the top of the Alt block.
 local STANCE_LAYOUT_VERSION = 5
+-- The pet bar is not one of the ten bars: ElvUI gives it a mover (PetAB) and
+-- updates it through AB:PositionAndSizeBarPet, not UpdateButtonSettings.
+-- Same position for every class. Height stays 22 so it fits under the unit frames.
+local PET_MOVER = "PetAB"
+local PET_AT = "BOTTOM,ElvUIParent,BOTTOM,0,199"
+local PET_LAYOUT_VERSION = 1
 
 -- ElvUI swaps bar 1 to another page in a form or stance (bear form shows page 9,
 -- cat 7, a warrior's stances 7 to 9, shadowform 7). KeyKit profiles have one plain
@@ -377,6 +383,30 @@ local function SetupBars()
     E.db.movers[STANCE_MOVER] = STANCE_AT[kind]
     db.barsPlaced.stanceBar = STANCE_LAYOUT_VERSION .. kind
     E:SetMoverPoints(STANCE_MOVER)
+  end
+  -- Pet bar: settings plus one shared position. Skipped until ElvUI has made its mover.
+  local pet = E.db.actionbar.barPet
+  if pet and E.CreatedMovers and E.CreatedMovers[PET_MOVER] and AB.PositionAndSizeBarPet then
+    local changed = false
+    local set = {
+      buttons = 10, buttonsPerRow = 10, point = "TOPLEFT",
+      buttonSize = 36, buttonSpacing = 3, keepSizeRatio = false,
+      buttonHeight = 22, backdrop = false,
+    }
+    for k, v in pairs(set) do
+      if pet[k] ~= v then pet[k] = v changed = true end
+    end
+    local place = db.barsPlaced.barPet ~= PET_LAYOUT_VERSION
+    if place then
+      E.db.movers = E.db.movers or {}
+      E.db.movers[PET_MOVER] = PET_AT
+      db.barsPlaced.barPet = PET_LAYOUT_VERSION
+      changed = true
+    end
+    if changed then
+      AB:PositionAndSizeBarPet()
+      if place then E:SetMoverPoints(PET_MOVER) end
+    end
   end
 end
 
@@ -989,7 +1019,9 @@ local function BuildFrame()
   f.status:SetJustifyH("LEFT")
 
   f:SetScript("OnShow", function()
-    f.charOnly:SetChecked(GetCurrentBindingSet() == CHARACTER)
+    -- Formless classes default to this character: their Shift and Ctrl keys fire
+    -- bars 8 to 10, which the account template and the form classes' Apply reset.
+    f.charOnly:SetChecked(GetCurrentBindingSet() == CHARACTER or Formless())
     f.clearBars:SetChecked(db.clearBars)
     f.placeholders:SetChecked(db.placeholders)
     f.showAll:SetChecked(db.showAll)
@@ -1021,6 +1053,7 @@ loader:SetScript("OnEvent", function(self, event, name)
 end)
 
 SLASH_KEYKIT1 = "/keykit"
+SLASH_KEYKIT2 = "/kk"
 SlashCmdList.KEYKIT = function()
   if not frame then BuildFrame() end
   if frame:IsShown() then frame:Hide() else frame:Show() end
