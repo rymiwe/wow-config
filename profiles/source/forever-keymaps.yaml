@@ -1,5 +1,41 @@
 # WoW Forever starting key bindings by class/spec
 # 'changes' lists only what changes at each level; null = key cleared. 'at_60' is the full layout at max level.
+#
+# vanishing-spell-gate: sibling-kept vanishings (a spell leaves a spec forever while
+# another spec of the same class still has it at 60). waive = intended rotation/buff
+# swaps. pending-ryan = suspect drops Ryan still decides; --check names them, exits 0.
+
+vanishing-spell-gate:
+  waive:
+    "druid/Feral Combat/Moonfire": "rotation; kept by Balance, Restoration"
+    "druid/Feral Combat/Wrath": "rotation; kept by Balance, Restoration"
+    "mage/Arcane/Fireball": "rotation; kept by Fire"
+    "mage/Frost/Fireball": "rotation; kept by Fire"
+    "mage/Frost/Arcane Missiles": "rotation; kept by Arcane, Fire"
+    "paladin/Holy/Seal of Fury": "buff; kept by Protection"
+    "paladin/Holy/Seal of the Crusader": "buff; kept by Retribution"
+    "paladin/Protection/Seal of the Crusader": "buff; kept by Retribution"
+    "paladin/Retribution/Seal of Fury": "buff; kept by Protection"
+    "priest/Discipline/Holy Fire": "rotation; kept by Holy"
+    "priest/Shadow/Smite": "rotation; kept by Discipline, Holy"
+    "rogue/Combat/Backstab": "rotation; kept by Subtlety"
+    "shaman/Enhancement/Lightning Bolt": "rotation; kept by Elemental, Restoration"
+    "shaman/Enhancement/Flame Shock": "rotation; kept by Elemental, Restoration"
+    "shaman/Restoration/Strength of Earth Totem": "buff; kept by Elemental, Enhancement"
+    "warrior/Arms/Disarm": "rotation; kept by Protection"
+    "warrior/Fury/Rend": "rotation; kept by Arms, Protection"
+    "warrior/Fury/Disarm": "rotation; kept by Protection"
+    "warrior/Fury/Overpower": "rotation; kept by Arms"
+    "warrior/Protection/Overpower": "rotation; kept by Arms"
+  pending-ryan:
+    "paladin/Holy/Lay on Hands": "heal; gone from 20; kept by Protection, Retribution"
+    "priest/Holy/Prayer of Healing": "heal; gone from 40; kept by Shadow"
+    "priest/Holy/Renew": "heal; gone from 55; kept by Shadow"
+    "priest/Discipline/Renew": "heal; gone from 56; kept by Shadow"
+    "warrior/Arms/Hamstring": "cc; gone from 20; kept by Fury"
+    "warrior/Protection/Hamstring": "cc; gone from 20; kept by Fury"
+    "warrior/Arms/Intimidating Shout": "cc; gone from 24; kept by Protection"
+    "warrior/Fury/Intimidating Shout": "cc; gone from 60; kept by Protection"
 
 druid:
   "Balance":

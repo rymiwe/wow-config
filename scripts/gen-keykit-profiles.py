@@ -141,7 +141,7 @@ def load(path: Path) -> dict:
 #       at_60:
 #         "KEY": "Spell"
 
-_LINE = re.compile(r'^( *)(?:"([^"]*)"|([A-Za-z_0-9]+)):(?: (.*))?$')
+_LINE = re.compile(r'^( *)(?:"([^"]*)"|([A-Za-z_0-9-]+)):(?: (.*))?$')
 
 
 def _scalar(raw: str):
@@ -154,8 +154,10 @@ def _scalar(raw: str):
 
 
 def read_keymaps(path: Path = KEYMAPS) -> dict:
+    """Return class -> spec -> {changes, at_60}. Skips vanishing-spell-gate (see read_vanishing_gate)."""
     data: dict = {}
     cls = spec = section = level = None
+    in_gate = False
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
@@ -165,6 +167,17 @@ def read_keymaps(path: Path = KEYMAPS) -> dict:
         indent, key = len(m.group(1)), m.group(2) if m.group(2) is not None else m.group(3)
         value = m.group(4)
         where = f"{path.name}:{n}"
+        if indent == 0 and value is None and key == "vanishing-spell-gate":
+            in_gate, cls, spec, section, level = True, None, None, None, None
+            continue
+        if in_gate:
+            if indent == 0 and value is None:
+                in_gate = False
+                # fall through to treat this line as a class
+            elif indent in (2, 4) and (value is None or value is not None):
+                continue
+            else:
+                raise ValueError(f"{where}: unexpected vanishing-spell-gate line {line!r}")
         if indent == 0 and value is None:
             cls = key
             data[cls] = {}
@@ -183,6 +196,79 @@ def read_keymaps(path: Path = KEYMAPS) -> dict:
         else:
             raise ValueError(f"{where}: unexpected line {line!r}")
     return data
+
+
+def read_vanishing_gate(path: Path = KEYMAPS) -> dict[str, dict[str, str]]:
+    """Return {'waive': {class/spec/spell: note}, 'pending-ryan': {...}} from YAML."""
+    gate: dict[str, dict[str, str]] = {"waive": {}, "pending-ryan": {}}
+    bucket = None
+    in_gate = False
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = _LINE.match(line)
+        if not m:
+            raise ValueError(f"{path.name}:{n}: cannot read {line!r}")
+        indent, key = len(m.group(1)), m.group(2) if m.group(2) is not None else m.group(3)
+        value = m.group(4)
+        where = f"{path.name}:{n}"
+        if indent == 0 and value is None and key == "vanishing-spell-gate":
+            in_gate, bucket = True, None
+            continue
+        if not in_gate:
+            continue
+        if indent == 0 and value is None:
+            break
+        if indent == 2 and value is None and key in gate:
+            bucket = key
+        elif indent == 4 and bucket is not None and value is not None:
+            gate[bucket][key] = _scalar(value)
+        else:
+            raise ValueError(f"{where}: unexpected vanishing-spell-gate line {line!r}")
+    return gate
+
+
+def sibling_kept_vanishings(data: dict) -> list[dict]:
+    """Spells that leave a spec forever while a sibling still has them at 60."""
+    at60 = {
+        cls: {spec: set(body["at_60"].values()) for spec, body in specs.items()}
+        for cls, specs in data.items()
+    }
+    out: list[dict] = []
+    for cls, specs in data.items():
+        for spec, body in specs.items():
+            levels = sorted(body["changes"])
+            state: dict[str, str] = {}
+            brackets: list[tuple[int, set[str]]] = []
+            for lvl in levels:
+                for raw, spell in body["changes"][lvl].items():
+                    if spell is None:
+                        state.pop(raw, None)
+                    else:
+                        state[raw] = spell
+                brackets.append((lvl, set(state.values())))
+            for i in range(len(brackets) - 1):
+                lvl_a, set_a = brackets[i]
+                lvl_b, set_b = brackets[i + 1]
+                later: set[str] = set()
+                for j in range(i + 1, len(brackets)):
+                    later |= brackets[j][1]
+                for spell in sorted(set_a - set_b):
+                    if spell in later:
+                        continue
+                    keepers = sorted(s for s, spells in at60[cls].items() if s != spec and spell in spells)
+                    if not keepers:
+                        continue
+                    out.append({
+                        "class": cls,
+                        "spec": spec,
+                        "spell": spell,
+                        "gone_from": lvl_b,
+                        "prev_level": lvl_a,
+                        "kept_by": keepers,
+                        "key": f"{cls}/{spec}/{spell}",
+                    })
+    return out
 
 
 def split_key(raw: str):
@@ -465,7 +551,8 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str]) -> tuple
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true", help="Exit 1 if anything is stale or a spec does not add up")
+    ap.add_argument("--check", action="store_true",
+                    help="Exit 1 if stale, a spec does not add up, or a new sibling-kept vanish appears")
     args = ap.parse_args(argv)
     rc = 0
 
@@ -514,8 +601,33 @@ def main(argv=None) -> int:
         current = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
         if current != text:
             print(f"{rel} is stale; run scripts/gen-keykit-profiles.py", file=sys.stderr)
-            return 1
-        print(f"{rel} is up to date ({len(files)} profiles)")
+            rc = 1
+        else:
+            print(f"{rel} is up to date ({len(files)} profiles)")
+
+        # 3. Sibling-kept vanishing spells
+        gate = read_vanishing_gate()
+        found = sibling_kept_vanishings(keymaps)
+        by_key = {v["key"]: v for v in found}
+        pending_keys = list(gate["pending-ryan"])
+        waive_keys = set(gate["waive"])
+        listed_pending = []
+        for key in pending_keys:
+            v = by_key.get(key)
+            if v:
+                listed_pending.append(v)
+            else:
+                print(f"pending-ryan not detected as sibling-kept vanish: {key}", file=sys.stderr)
+                rc = 1
+        for v in listed_pending:
+            print(f"pending-ryan: {v['spell']} ({v['spec']} {v['class']}) "
+                  f"gone from {v['gone_from']}; kept by {', '.join(v['kept_by'])}")
+        new_vanishes = [v for v in found if v["key"] not in waive_keys and v["key"] not in gate["pending-ryan"]]
+        for v in new_vanishes:
+            print(f"ERROR new sibling-kept vanish: {v['spell']} ({v['spec']} {v['class']}) "
+                  f"gone from {v['gone_from']}; kept by {', '.join(v['kept_by'])}", file=sys.stderr)
+            rc = 1
+        # pending-ryan alone must not fail the check (pre-commit can run --check).
         return rc
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8", newline="\n")
