@@ -8,32 +8,45 @@ KeyKitDB = {
 ["bar8"] = "4full",
 ["bar5"] = "4full",
 ["bar7"] = "4full",
+["bar1"] = "4full",
 ["bar9"] = "4full",
 ["stanceBar"] = "5full",
-["bar1"] = "4full",
+["barPet"] = 1,
 ["bar4"] = "4full",
 },
-["clearBars"] = true,
 ["direct"] = {
 ["ALT-H"] = true,
 },
-["placeholders"] = true,
-["personal"] = {
-},
 ["undo"] = {
-["profile"] = "Shadow priest, level 8-9",
+["profile"] = "Holy paladin, level 30-31",
 ["set"] = 2,
 ["keys"] = {
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["ALT-E"] = "MULTIACTIONBAR4BUTTON10",
+["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
+["ALT-H"] = "ITEM Hearthstone",
+["SHIFT-T"] = "ELVUIBAR2BUTTON12",
+["ALT-F"] = "MULTIACTIONBAR2BUTTON5",
+["ALT-T"] = "MULTIACTIONBAR4BUTTON12",
+["ALT-R"] = "MULTIACTIONBAR4BUTTON11",
+["ALT-C"] = "MULTIACTIONBAR2BUTTON10",
+["SHIFT-4"] = "ELVUIBAR2BUTTON5",
+["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["1"] = "ACTIONBUTTON2",
+["ALT-V"] = "MULTIACTIONBAR2BUTTON11",
 ["3"] = "ACTIONBUTTON4",
 ["2"] = "ACTIONBUTTON3",
 ["5"] = "ACTIONBUTTON6",
-["4"] = "ACTIONBUTTON5",
+["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
-["ALT-H"] = "ITEM Hearthstone",
-["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["6"] = "SPELL Attack",
+["4"] = "ACTIONBUTTON5",
+["X"] = "MULTIACTIONBAR3BUTTON9",
+["Q"] = "ACTIONBUTTON8",
+["Z"] = "MULTIACTIONBAR3BUTTON8",
+["ALT-G"] = "MULTIACTIONBAR2BUTTON6",
+["ALT-Q"] = "MULTIACTIONBAR4BUTTON8",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["1"] = "ACTIONBUTTON2",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 },
 ["slots"] = {
 {
@@ -41,140 +54,28 @@ KeyKitDB = {
 ["kind"] = "macro",
 },
 {
-["id"] = 591,
+["id"] = 20305,
 ["kind"] = "spell",
 },
 {
-["id"] = 589,
+["id"] = 20271,
 ["kind"] = "spell",
 },
 {
-["id"] = 5019,
+["id"] = 20915,
 ["kind"] = "spell",
 },
 {
-["id"] = 2052,
+["id"] = 680,
 ["kind"] = "spell",
 },
 {
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-nil,
-nil,
-nil,
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 20554,
+["id"] = 20116,
 ["kind"] = "spell",
 },
+nil,
 {
-["id"] = 1260270,
+["id"] = 5614,
 ["kind"] = "spell",
 },
 nil,
@@ -182,34 +83,12 @@ nil,
 ["id"] = 1,
 ["kind"] = "macro",
 },
-nil,
 {
 ["id"] = 1,
 ["kind"] = "macro",
 },
 {
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-nil,
-nil,
-nil,
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-{
-["id"] = 1,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 1243,
+["id"] = 5599,
 ["kind"] = "spell",
 },
 {
@@ -223,20 +102,146 @@ nil,
 {
 ["id"] = 1,
 ["kind"] = "macro",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 19752,
+["kind"] = "spell",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+nil,
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+nil,
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 5573,
+["kind"] = "spell",
+},
+nil,
+nil,
+nil,
+nil,
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+nil,
+{
+["id"] = 5588,
+["kind"] = "spell",
+},
+{
+["id"] = 1152,
+["kind"] = "spell",
+},
+{
+["id"] = 2800,
+["kind"] = "spell",
+},
+{
+["id"] = 19939,
+["kind"] = "spell",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 1,
+["kind"] = "macro",
+},
+{
+["id"] = 7744,
+["kind"] = "spell",
+},
+{
+["id"] = 20577,
+["kind"] = "spell",
+},
+nil,
+{
+["id"] = 10291,
+["kind"] = "spell",
+},
+nil,
+{
+["id"] = 10298,
+["kind"] = "spell",
+},
+{
+["id"] = 19746,
+["kind"] = "spell",
+},
+{
+["id"] = 20163,
+["kind"] = "spell",
+},
+nil,
+nil,
+nil,
+nil,
+{
+["id"] = 19876,
+["kind"] = "spell",
+},
+{
+["id"] = 20164,
+["kind"] = "spell",
+},
+nil,
+{
+["id"] = 19835,
+["kind"] = "spell",
+},
+{
+["id"] = 25780,
+["kind"] = "spell",
+},
+{
+["id"] = 19850,
+["kind"] = "spell",
+},
+{
+["id"] = 20217,
+["kind"] = "spell",
 },
 {
 ["id"] = 1,
 ["kind"] = "macro",
 },
 [92] = {
-["id"] = 1,
-["kind"] = "macro",
-},
-[94] = {
-["id"] = 1,
-["kind"] = "macro",
-},
-[96] = {
 ["id"] = 1,
 ["kind"] = "macro",
 },
@@ -248,17 +253,30 @@ nil,
 ["id"] = 1,
 ["kind"] = "macro",
 },
-[90] = {
+[96] = {
 ["id"] = 1,
 ["kind"] = "macro",
 },
 [89] = {
-["id"] = 17,
+["id"] = 1042,
 ["kind"] = "spell",
+},
+[90] = {
+["id"] = 1,
+["kind"] = "macro",
+},
+[94] = {
+["id"] = 1,
+["kind"] = "macro",
 },
 },
 ["direct"] = {
 ["ALT-H"] = true,
+["6"] = true,
 },
 },
+["placeholders"] = true,
+["personal"] = {
+},
+["clearBars"] = true,
 }
