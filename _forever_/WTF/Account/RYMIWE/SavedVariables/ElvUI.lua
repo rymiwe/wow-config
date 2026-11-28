@@ -3,6 +3,7 @@ ElvDB = {
 ["profileKeys"] = {
 ["Wesso Back"] = "Default",
 ["Shift Left"] = "Default",
+["Rayan Waeza"] = "Default",
 ["Rym Wicen"] = "Default",
 },
 ["DisabledAddOns"] = {
@@ -16,8 +17,9 @@ ElvDB = {
 ["Rym Wicen"] = "PRIEST",
 },
 [""] = {
-["Wesso Back"] = "PALADIN",
 ["Shift Left"] = "DRUID",
+["Rayan Waeza"] = "PRIEST",
+["Wesso Back"] = "PALADIN",
 },
 },
 ["profiles"] = {
@@ -594,14 +596,11 @@ ElvDB = {
 ["sizeOverride"] = 33,
 ["perrow"] = 4,
 },
-["portrait"] = {
-["width"] = 25,
-["style"] = "Class",
-},
 ["pvpTrinket"] = {
 ["xOffset"] = 7,
 ["size"] = 32,
 },
+["pvpSpecIcon"] = false,
 ["spacing"] = 15,
 ["pvpclassificationindicator"] = {
 ["size"] = 32,
@@ -627,7 +626,10 @@ ElvDB = {
 ["xOffset"] = -2,
 ["text_format"] = "[healthcolor][health:percent-with-absorbs]",
 },
-["pvpSpecIcon"] = false,
+["portrait"] = {
+["width"] = 25,
+["style"] = "Class",
+},
 ["height"] = 27,
 ["buffs"] = {
 ["xOffset"] = -4,
@@ -806,6 +808,7 @@ ElvDB = {
 ["paging"] = {
 ["PALADIN"] = "",
 ["DRUID"] = "",
+["PRIEST"] = "",
 },
 ["showGrid"] = false,
 },
@@ -1186,8 +1189,9 @@ nil,
 ["Rym Wicen"] = "Horde",
 },
 [""] = {
-["Wesso Back"] = "Horde",
 ["Shift Left"] = "Horde",
+["Rayan Waeza"] = "Horde",
+["Wesso Back"] = "Horde",
 },
 },
 ["serverID"] = {
@@ -1201,6 +1205,7 @@ ElvPrivateDB = {
 ["profileKeys"] = {
 ["Wesso Back"] = "Wesso Back",
 ["Shift Left"] = "Shift Left",
+["Rayan Waeza"] = "Rayan Waeza",
 ["Rym Wicen"] = "Rym Wicen",
 },
 ["profiles"] = {
@@ -1208,6 +1213,9 @@ ElvPrivateDB = {
 ["install_complete"] = 16.01,
 },
 ["Shift Left"] = {
+["install_complete"] = 16.01,
+},
+["Rayan Waeza"] = {
 ["install_complete"] = 16.01,
 },
 ["Rym Wicen"] = {
