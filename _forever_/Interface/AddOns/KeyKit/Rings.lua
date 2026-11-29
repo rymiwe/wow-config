@@ -1,5 +1,6 @@
 -- KeyKit OPie rings: Paladin M4/M5 buff rings, a Paladin Ctrl-M3 target-context
--- ring, and a junk drawer on SHIFT-BUTTON3 for every class. Registers on
+-- ring, a Paladin M3 unit menu (bound by PingGuard.lua, 1.18 prototype), and a
+-- junk drawer on SHIFT-BUTTON3 for every class. Registers on
 -- ADDON_LOADED (SavedVariables ready), before
 -- PLAYER_LOGIN (OPie locks AddDefaultRing after that).
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
@@ -8,6 +9,10 @@
 -- API in 8.10 (only AddDefaultRing + /opie bind). Our rings claim BUTTON4/BUTTON5
 -- via hotkey=; Ash unbinds PaladinTools once in /opie bind if it still sticks.
 local ADDON, ns = ...
+
+-- Display name of the M3 unit menu ring; PingGuard.lua finds OPie's click
+-- proxy for it by this name.
+ns.UNIT_MENU_NAME = "Unit menu"
 
 local PALADIN_DONE, JUNK_DONE = false, false
 
@@ -138,6 +143,62 @@ local function RegisterPaladinRings()
     hotkey = "CTRL-BUTTON3",
     limit = "PALADIN",
     _u = "KKPldCtrl",
+    v = 1,
+  })
+
+  -- M3 unit menu (1.18 prototype, Design C). No hotkey: OPie would drop a soft
+  -- BUTTON3 because ping owns it. PingGuard.lua's state driver override-binds
+  -- bare BUTTON3 to this ring's OPie click proxy only while a help or harm unit
+  -- is under the cursor. Visibility keys off the mouseover at open; the hidden
+  -- on-open slice snapshots that unit into focus, and blessings and pings aim
+  -- at @focus because the cursor is on the ring at release. Enemy: the seals
+  -- (unknown ones are hidden by OPie) + Pings. Friend or yourself: blessings
+  -- (fall back to you if the focus is dead) + Pings. One /cast or one /ping per
+  -- slice; Pings is a jump slice, not a nested-ring-on-middle-click.
+  R:AddDefaultRing("PaladinUnitPings", {
+    { id = "/ping [@focus] 1", sliceToken = "KKUnitPingAttack" },
+    { id = "/ping [@focus] 2", sliceToken = "KKUnitPingWarning" },
+    { id = "/ping [@focus] 4", sliceToken = "KKUnitPingAssist" },
+    { id = "/ping [@focus] 3", sliceToken = "KKUnitPingOnMyWay" },
+    name = "Pings",
+    limit = "PALADIN",
+    _u = "KKPldUnitPing",
+    v = 1,
+  })
+
+  R:AddDefaultRing("PaladinUnitMenu", {
+    { id = "/focus [@mouseover]", sliceToken = "KKUnitFocus" },
+    { id = "/cast {{spell:20154}}", sliceToken = "KKUnitSealRighteousness",
+      show = "[@mouseover,harm]" },
+    { id = "/cast {{spell:21082}}", sliceToken = "KKUnitSealCrusader",
+      show = "[@mouseover,harm]" },
+    { id = "/cast {{spell:1311649/1311656/20163/20419/20421/20422/20423}}",
+      sliceToken = "KKUnitSealFury", show = "[@mouseover,harm]" },
+    { id = "/cast {{spell:20164}}", sliceToken = "KKUnitSealJustice",
+      show = "[@mouseover,harm]" },
+    { id = "/cast {{spell:20165}}", sliceToken = "KKUnitSealLight",
+      show = "[@mouseover,harm]" },
+    { id = "/cast {{spell:20166}}", sliceToken = "KKUnitSealWisdom",
+      show = "[@mouseover,harm]" },
+    { id = "/cast {{spell:20375}}", sliceToken = "KKUnitSealCommand",
+      show = "[@mouseover,harm]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:19740}}",
+      sliceToken = "KKUnitBlsMight", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:19742}}",
+      sliceToken = "KKUnitBlsWisdom", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:20217}}",
+      sliceToken = "KKUnitBlsKings", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:25782}}",
+      sliceToken = "KKUnitBlsGMight", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:25894}}",
+      sliceToken = "KKUnitBlsGWisdom", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
+      sliceToken = "KKUnitBlsGKings", show = "[@mouseover,help]" },
+    { "ring", "PaladinUnitPings", rotationMode = "jump", sliceToken = "KKUnitPings" },
+    name = ns.UNIT_MENU_NAME,
+    limit = "PALADIN",
+    onOpen = 1,
+    _u = "KKPldUnit",
     v = 1,
   })
 end

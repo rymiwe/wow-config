@@ -16,6 +16,9 @@ python3 scripts/test-keykit-mouse-deny.py
 echo "==> python3 scripts/test-keykit-ping-guard.py"
 python3 scripts/test-keykit-ping-guard.py
 
+echo "==> python3 scripts/test-keykit-m3-context-ring.py"
+python3 scripts/test-keykit-m3-context-ring.py
+
 echo "==> python3 scripts/test-keykit-chat-dock.py"
 python3 scripts/test-keykit-chat-dock.py
 
