@@ -164,5 +164,9 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Fireball",
+    "Polymorph: Cow"
   ]
 }

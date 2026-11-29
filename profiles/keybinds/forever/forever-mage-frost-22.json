@@ -140,5 +140,13 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Arcane Missiles",
+    "Cone of Cold",
+    "Counterspell",
+    "Fireball",
+    "Polymorph: Cow",
+    "Presence of Mind"
   ]
 }

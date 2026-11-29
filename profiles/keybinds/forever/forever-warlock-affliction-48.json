@@ -164,5 +164,9 @@
       "action": "Pet ability 1",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Bane of Doom",
+    "Inferno"
   ]
 }

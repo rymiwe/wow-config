@@ -146,5 +146,11 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Devouring Plague",
+    "Greater Heal",
+    "Inner Focus",
+    "Mind Flay"
   ]
 }

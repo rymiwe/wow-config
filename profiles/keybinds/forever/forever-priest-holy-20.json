@@ -122,5 +122,15 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Abolish Disease",
+    "Devouring Plague",
+    "Divine Spirit",
+    "Greater Heal",
+    "Inner Focus",
+    "Mind Flay",
+    "Prayer of Healing",
+    "Shadow Protection"
   ]
 }

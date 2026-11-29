@@ -8,6 +8,7 @@ local UNIT, KEY_H, GAP = 50, 46, 4
 local NEUTRAL = { 0.45, 0.47, 0.52 }
 
 local db                         -- KeyKitDB (SavedVariables, account-wide)
+local char                       -- KeyKitCharDB (per-character: undo, direct, barsPlaced)
 local frame, importFrame
 local selected, layer = nil, "none"
 local keyFrames = {}             -- base key -> key widget
@@ -17,17 +18,37 @@ local function Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cffd4af5aKeyKit:|r " .. msg)
 end
 
-local function AllProfiles()
-  local all = {}
-  for _, p in ipairs(ns.PROFILES or {}) do all[#all + 1] = p end
-  for _, p in ipairs(db.personal) do all[#all + 1] = p end
-  return all
+local function CharId()
+  return UnitName("player") .. "-" .. GetRealmName()
+end
+
+-- Undo is only valid for the character that took the snapshot.
+local function UndoUsable()
+  local snap = char and char.undo
+  return snap ~= nil and snap.char == CharId()
 end
 
 ---------------------------------------------------------------------------
 -- Binding work
 ---------------------------------------------------------------------------
+-- BUTTON3 is always denied (pings: TOGGLEPINGLISTENER). BUTTON4, BUTTON5, and
+-- SHIFT-BUTTON3 are denied only on template/bar-button unbind and stale-direct
+-- reset (SoftSetBinding). Profile-owned YAML binds still go through SetOne, so
+-- Mage/Rogue/etc. Mouse 4/5 spells apply exactly as before this series.
+local BIND_ALWAYS_DENY = { BUTTON3 = true }
+local BIND_TEMPLATE_DENY = {
+  BUTTON3 = true, BUTTON4 = true, BUTTON5 = true, ["SHIFT-BUTTON3"] = true,
+}
+
+-- Template/bar unbind path only. Never used for a profile's own SetBindingSpell.
+local function SoftSetBinding(key, cmd)
+  if BIND_TEMPLATE_DENY[key] then return false end
+  if cmd then return SetBinding(key, cmd) end
+  return SetBinding(key)
+end
+
 local function SetOne(key, kind, value)
+  if BIND_ALWAYS_DENY[key] then return false end
   if kind == "spell" then return SetBindingSpell and SetBindingSpell(key, value) end
   if kind == "item" then return SetBindingItem and SetBindingItem(key, value) end
   if kind == "macro" then return SetBindingMacro(key, value) end
@@ -146,6 +167,31 @@ local function Formless()
   return FORMLESS[class] == true
 end
 
+-- True when a profile places at least one spell on a Ctrl key. Formless classes
+-- whose profiles never use Ctrl (Paladin, Shaman) skip bars 9 and 10.
+local function ProfileHasCtrl(p)
+  if not p or not p.binds then return false end
+  for _, b in ipairs(p.binds) do
+    if b.layer == "ctrl" then return true end
+  end
+  return false
+end
+
+-- Ctrl block (bars 9+10) only for formless classes with Ctrl binds on the
+-- selected profile, or on any class-default profile when nothing is selected.
+local function WantCtrlBlock()
+  if not Formless() then return false end
+  local _, class = UnitClass("player")
+  local cls = class and class:lower()
+  if selected and selected.class == cls then
+    return ProfileHasCtrl(selected)
+  end
+  for _, p in ipairs(ns.PROFILES or {}) do
+    if p.class == cls and ProfileHasCtrl(p) then return true end
+  end
+  return false
+end
+
 -- Key -> bar button: the wow-config bindings template (ns.BAR_KEYS, generated),
 -- plus the full Shift and Ctrl layers (ns.FORMLESS_KEYS) for classes that have them.
 local barKeys
@@ -193,10 +239,10 @@ local PAIRS = {
 -- Template binding of a formless-layer key that is not a bar button.
 local TEMPLATE_OTHER = { ["SHIFT-B"] = "OPENALLBAGS" }
 
-local function OnBar(layer, cmd)
-  if layer == "none" or layer == "alt" then return true end
-  if layer == "ctrl" and not Formless() then return false end
-  return MOD_BAR[layer] ~= nil and MOD_BAR[layer][(ns.BarSlots(cmd))] == true
+local function OnBar(modLayer, cmd)
+  if modLayer == "none" or modLayer == "alt" then return true end
+  if modLayer == "ctrl" and not Formless() then return false end
+  return MOD_BAR[modLayer] ~= nil and MOD_BAR[modLayer][(ns.BarSlots(cmd))] == true
 end
 
 -- A block shows both its bars or neither: add the partner of any bar in t, so a
@@ -229,6 +275,31 @@ local RACIALS = {
   "Cultivation", "Skysight", "Walk on Air",
 }
 
+-- When a talent swap's `known` spell is learned, it takes the key that held
+-- `takes_slot_of` (preview and Apply). The displaced spell stays in junk.
+local function ApplyTalentSwaps(binds)
+  local swaps = ns.TALENT_SWAPS
+  if not swaps or #swaps == 0 then return binds end
+  local _, token = UnitClass("player")
+  local cls = token and token:lower()
+  local out = {}
+  for _, b in ipairs(binds) do
+    local bb = b
+    if b.kind == "spell" and b.value then
+      for _, swap in ipairs(swaps) do
+        if swap.class == cls and b.value == swap.takes_slot_of and KnownSpell(swap.known) then
+          bb = {}
+          for k, v in pairs(b) do bb[k] = v end
+          bb.value, bb.label = swap.known, swap.known
+          break
+        end
+      end
+    end
+    out[#out + 1] = bb
+  end
+  return out
+end
+
 -- The profile's binds plus this character's racials on the racial keys.
 local function WithRacials(p)
   if not p then return {} end
@@ -250,7 +321,7 @@ local function WithRacials(p)
       i = i + 1
     end
   end
-  return binds
+  return ApplyTalentSwaps(binds)
 end
 
 local function InCombat(what)
@@ -284,20 +355,22 @@ end
 --     centered over the Plain and Alt blocks at the same height: x 0, y 199.
 -- A bar's position is set once per layout version, so a bar you move stays where
 -- you put it. Out of combat only.
-local BAR_LAYOUT_VERSION = 4       -- bump to place the bars again, once
+local BAR_LAYOUT_VERSION = 5       -- bump to place the bars again, once
 local BAR_SETUP = {
   -- name = { mover, full = position, compact = bar 2's position for form classes,
-  --          row = buttons in a one-row utility bar, formless = formless classes only }
+  --          row = buttons in a one-row utility bar, formless = formless classes only,
+  --          ctrl = Ctrl block only when the profile uses Ctrl binds }
   bar6  = { mover = "ElvAB_6",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,4", row = 12 },
   bar7  = { mover = "ElvAB_7",  full = "BOTTOM,ElvUIParent,BOTTOM,234,4", row = 6 },
   bar1  = { mover = "ElvAB_1",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,121" },
   bar3  = { mover = "ElvAB_3",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,43" },
   bar4  = { mover = "ElvAB_4",  full = "BOTTOM,ElvUIParent,BOTTOM,117,121" },
   bar5  = { mover = "ElvAB_5",  full = "BOTTOM,ElvUIParent,BOTTOM,117,43" },
-  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,121", compact = "BOTTOM,ElvUIParent,BOTTOM,-442,4" },
+  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,121",
+            compact = "BOTTOM,ElvUIParent,BOTTOM,-442,4" },
   bar8  = { mover = "ElvAB_8",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,43", formless = true },
-  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,351,121", formless = true },
-  bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,351,43", formless = true },
+  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,351,121", formless = true, ctrl = true },
+  bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,351,43", formless = true, ctrl = true },
 }
 -- The stance bar is not one of the ten bars: ElvUI gives it a mover (ShiftAB) and no
 -- AB.handledBars entry. Only its position is set here, never its button settings.
@@ -332,10 +405,19 @@ local function SetupBars()
   local E = ElvUI and ElvUI[1]
   local AB = E and E.GetModule and E:GetModule("ActionBars", true)
   if not (AB and AB.handledBars and AB.UpdateButtonSettings and E.db and E.db.actionbar) then return end
-  db.barsPlaced = db.barsPlaced or {}
+  char.barsPlaced = char.barsPlaced or {}
   local formless = Formless()
+  local wantCtrl = WantCtrlBlock()
   for name, s in pairs(BAR_SETUP) do
-    local want = formless or not s.formless
+    -- Ctrl bars (9+10) need a formless class that actually binds Ctrl. Other
+    -- formless-only bars (Shift bar 8) stay on for every formless class.
+    -- Utility row (bar6/7) stays on: Ash has not confirmed those slots are empty.
+    local want
+    if s.ctrl then
+      want = wantCtrl
+    else
+      want = formless or not s.formless
+    end
     -- Only bar 2 has a second position. Every other bar sits in the same place for
     -- every class, so it keeps one tag and is not placed again on a class change.
     local compact = not formless and s.compact ~= nil
@@ -358,11 +440,11 @@ local function SetupBars()
         for k, v in pairs(set) do
           if bar[k] ~= v then bar[k] = v changed = true end
         end
-        local place = at ~= nil and db.barsPlaced[name] ~= tag
+        local place = at ~= nil and char.barsPlaced[name] ~= tag
         if place then
           E.db.movers = E.db.movers or {}
           E.db.movers[s.mover] = at
-          db.barsPlaced[name] = tag
+          char.barsPlaced[name] = tag
           changed = true
         end
         if changed then
@@ -377,11 +459,11 @@ local function SetupBars()
   -- Like bar 2, the stance bar has one position per class kind, so it is placed
   -- again when the class kind changes. Skipped until ElvUI has made its mover.
   local kind = formless and "full" or "compact"
-  if db.barsPlaced.stanceBar ~= STANCE_LAYOUT_VERSION .. kind
+  if char.barsPlaced.stanceBar ~= STANCE_LAYOUT_VERSION .. kind
      and E.CreatedMovers and E.CreatedMovers[STANCE_MOVER] then
     E.db.movers = E.db.movers or {}
     E.db.movers[STANCE_MOVER] = STANCE_AT[kind]
-    db.barsPlaced.stanceBar = STANCE_LAYOUT_VERSION .. kind
+    char.barsPlaced.stanceBar = STANCE_LAYOUT_VERSION .. kind
     E:SetMoverPoints(STANCE_MOVER)
   end
   -- Pet bar: settings plus one shared position. Skipped until ElvUI has made its mover.
@@ -396,11 +478,11 @@ local function SetupBars()
     for k, v in pairs(set) do
       if pet[k] ~= v then pet[k] = v changed = true end
     end
-    local place = db.barsPlaced.barPet ~= PET_LAYOUT_VERSION
+    local place = char.barsPlaced.barPet ~= PET_LAYOUT_VERSION
     if place then
       E.db.movers = E.db.movers or {}
       E.db.movers[PET_MOVER] = PET_AT
-      db.barsPlaced.barPet = PET_LAYOUT_VERSION
+      char.barsPlaced.barPet = PET_LAYOUT_VERSION
       changed = true
     end
     if changed then
@@ -415,8 +497,11 @@ local function Apply()
   if InCombat("Apply again") then return end
   SetupBars()
   -- Snapshot every key and bar slot this touches, so Undo can put them back.
-  local snap = { set = GetCurrentBindingSet(), keys = {}, slots = {}, profile = selected.title, direct = {} }
-  for k in pairs(db.direct) do snap.direct[k] = true end
+  local snap = {
+    set = GetCurrentBindingSet(), keys = {}, slots = {}, profile = selected.title,
+    direct = {}, char = CharId(),
+  }
+  for k in pairs(char.direct) do snap.direct[k] = true end
   local function SaveKey(key)
     if snap.keys[key] == nil then snap.keys[key] = GetBindingAction(key) or "" end
   end
@@ -448,8 +533,7 @@ local function Apply()
     local bar = ns.BarSlots(cmd)
     if bar and useBars[bar] and (GetBindingAction(key) or "") ~= cmd then
       SaveKey(key)
-      SetBinding(key, cmd)
-      rebound = rebound + 1
+      if SoftSetBinding(key, cmd) then rebound = rebound + 1 end
     end
   end
   for bar in pairs(useBars) do
@@ -458,8 +542,7 @@ local function Apply()
       for _, key in ipairs({ GetBindingKey(cmd) }) do
         if BarKeys()[key] ~= cmd and not profileKeys[key] then
           SaveKey(key)
-          SetBinding(key)
-          rebound = rebound + 1
+          if SoftSetBinding(key) then rebound = rebound + 1 end
         end
       end
     end
@@ -473,8 +556,7 @@ local function Apply()
         local want = (ns.BAR_KEYS or {})[key] or TEMPLATE_OTHER[key]
         if want ~= cmd then
           SaveKey(key)
-          if want then SetBinding(key, want) else SetBinding(key) end
-          rebound = rebound + 1
+          if SoftSetBinding(key, want) then rebound = rebound + 1 end
         end
       end
     end
@@ -512,12 +594,11 @@ local function Apply()
   -- 2. Keys an earlier Apply bound straight to a spell, that this profile
   --    leaves empty: give them back their wow-config binding (or none).
   local reset = 0
-  for key in pairs(db.direct) do
+  for key in pairs(char.direct) do
     if not inProfile[key] then
       SaveKey(key)
-      local cmd = BarKeys()[key]
-      if cmd then SetBinding(key, cmd) else SetBinding(key) end
-      db.direct[key] = nil
+      SoftSetBinding(key, BarKeys()[key])
+      char.direct[key] = nil
       reset = reset + 1
     end
   end
@@ -548,15 +629,15 @@ local function Apply()
         SaveSlot(step.slot)
         PlaceAction(step.slot)
         ClearCursor()
-        if GetBindingAction(b.key) ~= step.cmd then SetBinding(b.key, step.cmd) end
-        db.direct[b.key] = nil
+        if GetBindingAction(b.key) ~= step.cmd then SoftSetBinding(b.key, step.cmd) end
+        char.direct[b.key] = nil
         placed = placed + 1
       else
         ClearCursor()
         skipped[#skipped + 1] = b.key .. " " .. b.value
       end
     elseif SetOne(b.key, b.kind, b.value) then
-      db.direct[b.key] = true
+      char.direct[b.key] = true
       bound = bound + 1
     else
       skipped[#skipped + 1] = b.key .. " " .. b.value
@@ -586,7 +667,8 @@ local function Apply()
 
   local which = frame.charOnly:GetChecked() and CHARACTER or ACCOUNT
   SaveBindings(which)
-  db.undo = snap
+  char.undo = snap
+  char.appliedProfileId = selected.id
   frame.undo:Enable()
   local msg = ("Applied %s: placed %d on bars, %d placeholders, %d keys bound, saved for %s."):format(
     selected.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")
@@ -603,22 +685,26 @@ local function Apply()
 end
 
 local function Undo()
-  local snap = db.undo
-  if not snap then return end
+  if not UndoUsable() then
+    if frame then frame.undo:Disable() end
+    return
+  end
+  local snap = char.undo
   if InCombat("Undo") then return end
   for slot, old in pairs(snap.slots or {}) do
     RestoreSlot(slot, old.kind, old.id)
   end
   for key, action in pairs(snap.keys) do
     if action == "" then
-      SetBinding(key)
+      -- Undo clear is not a template/stale path: only BUTTON3 stays denied.
+      if not BIND_ALWAYS_DENY[key] then SetBinding(key) end
     else
       SetOne(key, ns.ActionToEntry(action))
     end
   end
-  if snap.direct then db.direct = snap.direct end
+  if snap.direct then char.direct = snap.direct end
   SaveBindings(snap.set or GetCurrentBindingSet())
-  db.undo = nil
+  char.undo = nil
   frame.undo:Disable()
   local msg = "Put back the keys and bar buttons from before " .. (snap.profile or "the last Apply") .. "."
   SetStatus(msg)
@@ -1025,7 +1111,7 @@ local function BuildFrame()
     f.clearBars:SetChecked(db.clearBars)
     f.placeholders:SetChecked(db.placeholders)
     f.showAll:SetChecked(db.showAll)
-    if db.undo then f.undo:Enable() else f.undo:Disable() end
+    if UndoUsable() then f.undo:Enable() else f.undo:Disable() end
     RefreshList()
     RefreshPreview()
   end)
@@ -1045,10 +1131,17 @@ loader:SetScript("OnEvent", function(self, event, name)
   if name ~= ADDON then return end
   KeyKitDB = KeyKitDB or {}
   KeyKitDB.personal = KeyKitDB.personal or {}
-  KeyKitDB.direct = KeyKitDB.direct or {}      -- keys KeyKit bound straight to a spell
+  -- Old account-wide undo/direct/barsPlaced belonged to an unknown character: drop.
+  KeyKitDB.undo = nil
+  KeyKitDB.direct = nil
+  KeyKitDB.barsPlaced = nil
   if KeyKitDB.clearBars == nil then KeyKitDB.clearBars = true end
   if KeyKitDB.placeholders == nil then KeyKitDB.placeholders = true end
   db = KeyKitDB
+  KeyKitCharDB = KeyKitCharDB or {}
+  KeyKitCharDB.direct = KeyKitCharDB.direct or {}
+  KeyKitCharDB.barsPlaced = KeyKitCharDB.barsPlaced or {}
+  char = KeyKitCharDB
   self:UnregisterEvent("ADDON_LOADED")
 end)
 

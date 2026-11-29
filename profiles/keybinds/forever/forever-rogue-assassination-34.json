@@ -134,5 +134,11 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Ambush",
+    "Backstab",
+    "Expose Armor",
+    "Premeditation"
   ]
 }

@@ -140,5 +140,10 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Blind",
+    "Expose Armor",
+    "Premeditation"
   ]
 }

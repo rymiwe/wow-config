@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Tracked pre-commit hook for KeyKit. Enable with:
+#   git config core.hooksPath .githooks
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+exec "$ROOT/scripts/keykit-check.sh"

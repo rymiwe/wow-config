@@ -146,5 +146,18 @@
       "action": "Pet ability 1",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Aspect of the Beast",
+    "Aspect of the Cheetah",
+    "Aspect of the Falcon",
+    "Aspect of the Pack",
+    "Aspect of the Wild",
+    "Enchanted Flare",
+    "Freezing Trap",
+    "Immolation Trap",
+    "Rapid Fire",
+    "Track Hidden",
+    "Tranquilizing Shot"
   ]
 }

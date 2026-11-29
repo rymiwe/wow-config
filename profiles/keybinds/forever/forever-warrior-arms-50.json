@@ -176,5 +176,14 @@
       "action": "Mocking Blow",
       "role": "cc"
     }
+  ],
+  "junk": [
+    "Death Wish",
+    "Disarm",
+    "Hamstring",
+    "Intimidating Shout",
+    "Revenge",
+    "Shield Block",
+    "Sunder Armor"
   ]
 }

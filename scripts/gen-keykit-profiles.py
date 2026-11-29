@@ -58,6 +58,11 @@ SPELL_ALIASES = {"Feral Charge (Bear)": "Feral Charge"}
 # Actions KeyKit can show but not set: rings from other addons, cursor tricks.
 PREVIEW_ONLY = {"raid markers"}
 
+# Non-spells that must not enter the OPie junk drawer.
+JUNK_SKIP = {
+    "Attack", "Hearthstone", "Follow", "Pet ability 1", "Stay or Move To", "Mine!",
+}
+
 
 def norm_mod(mod):
     if mod in (None, "", "none"):
@@ -141,7 +146,7 @@ def load(path: Path) -> dict:
 #       at_60:
 #         "KEY": "Spell"
 
-_LINE = re.compile(r'^( *)(?:"([^"]*)"|([A-Za-z_0-9]+)):(?: (.*))?$')
+_LINE = re.compile(r'^( *)(?:"([^"]*)"|([A-Za-z_0-9-]+)):(?: (.*))?$')
 
 
 def _scalar(raw: str):
@@ -153,18 +158,36 @@ def _scalar(raw: str):
     raise ValueError(f"unexpected value {raw!r}")
 
 
+_SKIP_TOP = frozenset({"vanishing-spell-gate", "talent-swaps"})
+
+
 def read_keymaps(path: Path = KEYMAPS) -> dict:
+    """Return class -> spec -> {changes, at_60}.
+
+    Skips vanishing-spell-gate (see read_vanishing_gate) and talent-swaps
+    (see read_talent_swaps).
+    """
     data: dict = {}
     cls = spec = section = level = None
+    skipping = False
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         m = _LINE.match(line)
+        if skipping:
+            if m and len(m.group(1)) == 0 and m.group(4) is None:
+                skipping = False
+                # fall through to treat this top-level key
+            else:
+                continue
         if not m:
             raise ValueError(f"{path.name}:{n}: cannot read {line!r}")
         indent, key = len(m.group(1)), m.group(2) if m.group(2) is not None else m.group(3)
         value = m.group(4)
         where = f"{path.name}:{n}"
+        if indent == 0 and value is None and key in _SKIP_TOP:
+            skipping, cls, spec, section, level = True, None, None, None, None
+            continue
         if indent == 0 and value is None:
             cls = key
             data[cls] = {}
@@ -183,6 +206,117 @@ def read_keymaps(path: Path = KEYMAPS) -> dict:
         else:
             raise ValueError(f"{where}: unexpected line {line!r}")
     return data
+
+
+_SWAP_CLASS = re.compile(r'^  - class: ([A-Za-z_]+)$')
+_SWAP_FIELD = re.compile(r'^    (known|takes_slot_of): (.*)$')
+
+
+def read_talent_swaps(path: Path = KEYMAPS) -> list[dict]:
+    """Return [{class, known, takes_slot_of}, ...] from the talent-swaps block."""
+    swaps: list[dict] = []
+    in_block = False
+    current: dict | None = None
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = _LINE.match(line)
+        if m and len(m.group(1)) == 0 and m.group(4) is None:
+            key = m.group(2) if m.group(2) is not None else m.group(3)
+            if key == "talent-swaps":
+                in_block, current = True, None
+                continue
+            if in_block:
+                break
+        if not in_block:
+            continue
+        mc = _SWAP_CLASS.match(line)
+        if mc:
+            current = {"class": mc.group(1)}
+            swaps.append(current)
+            continue
+        mf = _SWAP_FIELD.match(line)
+        if mf and current is not None:
+            current[mf.group(1)] = _scalar(mf.group(2))
+            continue
+        raise ValueError(f"{path.name}:{n}: unexpected talent-swaps line {line!r}")
+    for i, s in enumerate(swaps):
+        if not s.get("known") or not s.get("takes_slot_of"):
+            raise ValueError(f"talent-swaps[{i}] needs known and takes_slot_of")
+    return swaps
+
+
+def read_vanishing_gate(path: Path = KEYMAPS) -> dict[str, dict[str, str]]:
+    """Return {'waive': {class/spec/spell: note}, 'pending-ryan': {...}} from YAML."""
+    gate: dict[str, dict[str, str]] = {"waive": {}, "pending-ryan": {}}
+    bucket = None
+    in_gate = False
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = _LINE.match(line)
+        if not m:
+            raise ValueError(f"{path.name}:{n}: cannot read {line!r}")
+        indent, key = len(m.group(1)), m.group(2) if m.group(2) is not None else m.group(3)
+        value = m.group(4)
+        where = f"{path.name}:{n}"
+        if indent == 0 and value is None and key == "vanishing-spell-gate":
+            in_gate, bucket = True, None
+            continue
+        if not in_gate:
+            continue
+        if indent == 0 and value is None:
+            break
+        if indent == 2 and value is None and key in gate:
+            bucket = key
+        elif indent == 4 and bucket is not None and value is not None:
+            gate[bucket][key] = _scalar(value)
+        else:
+            raise ValueError(f"{where}: unexpected vanishing-spell-gate line {line!r}")
+    return gate
+
+
+def sibling_kept_vanishings(data: dict) -> list[dict]:
+    """Spells that leave a spec forever while a sibling still has them at 60."""
+    at60 = {
+        cls: {spec: set(body["at_60"].values()) for spec, body in specs.items()}
+        for cls, specs in data.items()
+    }
+    out: list[dict] = []
+    for cls, specs in data.items():
+        for spec, body in specs.items():
+            levels = sorted(body["changes"])
+            state: dict[str, str] = {}
+            brackets: list[tuple[int, set[str]]] = []
+            for lvl in levels:
+                for raw, spell in body["changes"][lvl].items():
+                    if spell is None:
+                        state.pop(raw, None)
+                    else:
+                        state[raw] = spell
+                brackets.append((lvl, set(state.values())))
+            for i in range(len(brackets) - 1):
+                lvl_a, set_a = brackets[i]
+                lvl_b, set_b = brackets[i + 1]
+                later: set[str] = set()
+                for j in range(i + 1, len(brackets)):
+                    later |= brackets[j][1]
+                for spell in sorted(set_a - set_b):
+                    if spell in later:
+                        continue
+                    keepers = sorted(s for s, spells in at60[cls].items() if s != spec and spell in spells)
+                    if not keepers:
+                        continue
+                    out.append({
+                        "class": cls,
+                        "spec": spec,
+                        "spell": spell,
+                        "gone_from": lvl_b,
+                        "prev_level": lvl_a,
+                        "kept_by": keepers,
+                        "key": f"{cls}/{spec}/{spell}",
+                    })
+    return out
 
 
 def split_key(raw: str):
@@ -263,11 +397,26 @@ def _pretty_key(raw: str) -> str:
     return f"{mod.capitalize()}-{key}" if mod else key
 
 
-def keymap_profiles(data: dict, paladin_roles: dict) -> tuple[dict[str, dict], list[str]]:
+def keymap_profiles(data: dict, paladin_roles: dict,
+                    talent_swaps: list[dict] | None = None) -> tuple[dict[str, dict], list[str]]:
     """Return ({filename: profile}, problems). Each step is cumulative."""
     out: dict[str, dict] = {}
     problems: list[str] = []
+    swap_names_by_class: dict[str, set[str]] = {}
+    for swap in talent_swaps or []:
+        cls = swap.get("class")
+        if not cls:
+            continue
+        swap_names_by_class.setdefault(cls, set())
+        for key in ("known", "takes_slot_of"):
+            if swap.get(key):
+                swap_names_by_class[cls].add(swap[key])
+    universes = {
+        cls: class_spell_universe(data, cls, swap_names_by_class.get(cls))
+        for cls in data
+    }
     for cls, specs in data.items():
+        universe = universes[cls]
         for spec, body in specs.items():
             levels = sorted(body["changes"])
             state: dict[str, str] = {}
@@ -288,6 +437,13 @@ def keymap_profiles(data: dict, paladin_roles: dict) -> tuple[dict[str, dict], l
                 binds = {}
                 for raw, spell in state.items():
                     binds[split_key(raw)] = spell
+                bind_list = [
+                    dict(
+                        {"key": key, "mod": mod, "action": spell, "role": role_for(spell, paladin_roles)},
+                        **({"item": spell} if spell == "Hearthstone" else {}),
+                    )
+                    for (key, mod), spell in sorted(binds.items(), key=_bind_sort)
+                ]
                 pid = f"forever-{cls}-{slug(spec)}-{lvl:02d}"
                 out[pid + ".json"] = {
                     "id": pid,
@@ -309,13 +465,8 @@ def keymap_profiles(data: dict, paladin_roles: dict) -> tuple[dict[str, dict], l
                         "Each step builds on the one before, so applying the next step over this one is safe.",
                         "Talent spells are not included. Put those on an empty key yourself.",
                     ],
-                    "binds": [
-                        dict(
-                            {"key": key, "mod": mod, "action": spell, "role": role_for(spell, paladin_roles)},
-                            **({"item": spell} if spell == "Hearthstone" else {}),
-                        )
-                        for (key, mod), spell in sorted(binds.items(), key=_bind_sort)
-                    ],
+                    "binds": bind_list,
+                    "junk": profile_junk(universe, bind_list),
                 }
             want = {split_key(k): v for k, v in body["at_60"].items()}
             got = {split_key(k): v for k, v in state.items()}
@@ -395,10 +546,63 @@ def formless_keys(data: dict) -> dict[str, str]:
     return out
 
 
-def render(profiles: list[tuple[Path, dict]], formless: dict[str, str]) -> tuple[str, list[str]]:
+def look_only_binds(p: dict) -> list[dict]:
+    """Preview-only OPie labels injected at render time (not stored in JSON)."""
+    extra: list[dict] = []
+    if p.get("class") == "paladin":
+        extra.append({"key": "MOUSE4", "mod": None, "action": "Auras (OPie)", "role": "buff"})
+        extra.append({"key": "MOUSE5", "mod": None, "action": "Blessings (OPie)", "role": "buff"})
+    extra.append({"key": "MOUSE3", "mod": "shift", "action": "Junk drawer (OPie)", "role": "utility"})
+    return extra
+
+
+def junkable_spell(name: str | None) -> bool:
+    """True only for a single real spell name safe to /cast in the junk drawer."""
+    if not name or name in JUNK_SKIP:
+        return False
+    if name in SPELL_ALIASES:
+        name = SPELL_ALIASES[name]
+    low = name.lower()
+    if low in COMMANDS or low in PREVIEW_ONLY:
+        return False
+    # Look-only labels, compound keymap notes, items — not one castable spell.
+    if "(" in name or " or " in low:
+        return False
+    return True
+
+
+def class_spell_universe(data: dict, cls: str, talent_swap_names: set[str] | None = None) -> set[str]:
+    """Every spell name that appears in this class's YAML, plus talent-swap names."""
+    names: set[str] = set()
+    for body in data.get(cls, {}).values():
+        for step in body["changes"].values():
+            for spell in step.values():
+                if junkable_spell(spell):
+                    names.add(SPELL_ALIASES.get(spell, spell))
+        for spell in body["at_60"].values():
+            if junkable_spell(spell):
+                names.add(SPELL_ALIASES.get(spell, spell))
+    for name in talent_swap_names or ():
+        if junkable_spell(name):
+            names.add(name)
+    return names
+
+
+def profile_junk(universe: set[str], binds: list[dict]) -> list[str]:
+    bound = set()
+    for b in binds:
+        action = b.get("action")
+        if junkable_spell(action):
+            bound.add(SPELL_ALIASES.get(action, action))
+    return sorted(universe - bound)
+
+
+
+def render(profiles: list[tuple[Path, dict]], formless: dict[str, str],
+           talent_swaps: list[dict] | None = None) -> tuple[str, list[str]]:
     out = [
-        "-- GENERATED by scripts/gen-keykit-profiles.py from profiles/keybinds/*.json.",
-        "-- Do not edit by hand: edit the JSON and re-run the script.",
+        "-- GENERATED by scripts/gen-keykit-profiles.py from profiles/source/forever-keymaps.yaml",
+        "-- (and profiles/keybinds/*.json). Do not edit by hand: edit the YAML and re-run the script.",
         "local _, ns = ...",
         "ns.PROFILES = {",
     ]
@@ -420,7 +624,7 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str]) -> tuple
         out.append(f"    credit = {lua_str(src.get('credit', ''))},")
         out.append("    binds = {")
         applied = preview = 0
-        for b in p["binds"]:
+        for b in list(p["binds"]) + look_only_binds(p):
             mod = norm_mod(b["mod"])
             base = wow_key(b["key"])
             kind, value = apply_target(b)
@@ -438,8 +642,24 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str]) -> tuple
                 preview += 1
             out.append("      { " + ", ".join(fields) + " },")
         out.append("    },")
+        junk = p.get("junk") or []
+        if junk:
+            out.append("    junk = {")
+            for spell in junk:
+                out.append(f"      {lua_str(spell)},")
+            out.append("    },")
         out.append("  },")
         report.append((p["class"], applied, preview))
+    out.append("}")
+    out.append("ns.TALENT_SWAPS = {")
+    for swap in talent_swaps or []:
+        out.append(
+            "  { "
+            f"class = {lua_str(swap['class'])}, "
+            f"known = {lua_str(swap['known'])}, "
+            f"takes_slot_of = {lua_str(swap['takes_slot_of'])}"
+            " },"
+        )
     out.append("}")
     keys = bar_keys()
     out.append(f"-- Key -> bar button, from {BINDINGS.relative_to(ROOT).as_posix()}")
@@ -460,18 +680,21 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str]) -> tuple
         c[2] += preview
     lines = [f"  {cls}: {n} profiles, {a} binds, {pv} preview-only" for cls, (n, a, pv) in sorted(by_class.items())]
     lines.append(f"  {BINDINGS.name}: {len(keys)} keys fire action-bar buttons, plus {len(formless)} Shift and Ctrl keys for formless classes")
+    lines.append(f"  talent-swaps: {len(talent_swaps or [])}")
     return "\n".join(out) + "\n", lines
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true", help="Exit 1 if anything is stale or a spec does not add up")
+    ap.add_argument("--check", action="store_true",
+                    help="Exit 1 if stale, a spec does not add up, or a new sibling-kept vanish appears")
     args = ap.parse_args(argv)
     rc = 0
 
     # 1. YAML -> JSON
     keymaps = read_keymaps()
-    generated, problems = keymap_profiles(keymaps, PALADIN_ROLES)
+    talent_swaps = read_talent_swaps()
+    generated, problems = keymap_profiles(keymaps, PALADIN_ROLES, talent_swaps=talent_swaps)
     shift_bar = {k for k, c in bar_keys().items() if c.startswith("ELVUIBAR2BUTTON")}
     missing = sorted(k for k in used_keys(keymaps, "shift") if f"SHIFT-{k}" not in shift_bar)
     if missing:
@@ -508,14 +731,39 @@ def main(argv=None) -> int:
     if not files:
         print(f"No profiles in {PROFILE_DIR}", file=sys.stderr)
         return 1
-    text, report = render([(f, load(f)) for f in files], formless_keys(keymaps))
+    text, report = render([(f, load(f)) for f in files], formless_keys(keymaps), talent_swaps)
     rel = OUT.relative_to(ROOT)
     if args.check:
         current = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
         if current != text:
             print(f"{rel} is stale; run scripts/gen-keykit-profiles.py", file=sys.stderr)
-            return 1
-        print(f"{rel} is up to date ({len(files)} profiles)")
+            rc = 1
+        else:
+            print(f"{rel} is up to date ({len(files)} profiles)")
+
+        # 3. Sibling-kept vanishing spells
+        gate = read_vanishing_gate()
+        found = sibling_kept_vanishings(keymaps)
+        by_key = {v["key"]: v for v in found}
+        pending_keys = list(gate["pending-ryan"])
+        waive_keys = set(gate["waive"])
+        listed_pending = []
+        for key in pending_keys:
+            v = by_key.get(key)
+            if v:
+                listed_pending.append(v)
+            else:
+                print(f"pending-ryan not detected as sibling-kept vanish: {key}", file=sys.stderr)
+                rc = 1
+        for v in listed_pending:
+            print(f"pending-ryan: {v['spell']} ({v['spec']} {v['class']}) "
+                  f"gone from {v['gone_from']}; kept by {', '.join(v['kept_by'])}")
+        new_vanishes = [v for v in found if v["key"] not in waive_keys and v["key"] not in gate["pending-ryan"]]
+        for v in new_vanishes:
+            print(f"ERROR new sibling-kept vanish: {v['spell']} ({v['spec']} {v['class']}) "
+                  f"gone from {v['gone_from']}; kept by {', '.join(v['kept_by'])}", file=sys.stderr)
+            rc = 1
+        # pending-ryan alone must not fail the check (pre-commit can run --check).
         return rc
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(text, encoding="utf-8", newline="\n")

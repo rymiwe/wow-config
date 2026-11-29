@@ -128,5 +128,12 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Blind",
+    "Cheap Shot",
+    "Expose Armor",
+    "Kidney Shot",
+    "Premeditation"
   ]
 }

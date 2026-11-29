@@ -224,5 +224,18 @@
       "action": "Remove Curse",
       "role": "heal"
     }
+  ],
+  "junk": [
+    "Abolish Poison",
+    "Demoralizing Roar",
+    "Enrage",
+    "Faerie Fire",
+    "Insect Swarm",
+    "Maul",
+    "Moonfire",
+    "Pounce",
+    "Starfire",
+    "Tranquility",
+    "Wrath"
   ]
 }

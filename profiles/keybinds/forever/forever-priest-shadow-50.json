@@ -146,5 +146,11 @@
       "action": "Abolish Disease",
       "role": "heal"
     }
+  ],
+  "junk": [
+    "Greater Heal",
+    "Holy Fire",
+    "Inner Focus",
+    "Smite"
   ]
 }

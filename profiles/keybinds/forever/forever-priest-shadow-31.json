@@ -134,5 +134,13 @@
       "action": "Prayer of Healing",
       "role": "heal"
     }
+  ],
+  "junk": [
+    "Abolish Disease",
+    "Greater Heal",
+    "Holy Fire",
+    "Inner Focus",
+    "Mind Flay",
+    "Smite"
   ]
 }

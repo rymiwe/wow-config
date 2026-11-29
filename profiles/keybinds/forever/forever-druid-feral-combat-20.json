@@ -164,5 +164,28 @@
       "action": "Hibernate",
       "role": "cc"
     }
+  ],
+  "junk": [
+    "Abolish Poison",
+    "Barkskin",
+    "Challenging Roar",
+    "Dash",
+    "Dire Bear Form",
+    "Ferocious Bite",
+    "Frenzied Regeneration",
+    "Hurricane",
+    "Innervate",
+    "Insect Swarm",
+    "Moonfire",
+    "Pounce",
+    "Rake",
+    "Ravage",
+    "Remove Curse",
+    "Starfire",
+    "Tiger's Fury",
+    "Track Humanoids",
+    "Tranquility",
+    "Travel Form",
+    "Wrath"
   ]
 }

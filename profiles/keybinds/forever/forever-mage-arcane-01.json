@@ -50,5 +50,26 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Amplify Magic",
+    "Arcane Explosion",
+    "Arcane Missiles",
+    "Blink",
+    "Cone of Cold",
+    "Counterspell",
+    "Dampen Magic",
+    "Evocation",
+    "Fire Blast",
+    "Fire Ward",
+    "Flamestrike",
+    "Frost Nova",
+    "Frost Ward",
+    "Frostbolt",
+    "Polymorph",
+    "Polymorph: Cow",
+    "Presence of Mind",
+    "Remove Lesser Curse",
+    "Scorch"
   ]
 }

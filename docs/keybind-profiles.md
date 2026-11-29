@@ -147,7 +147,17 @@ python3 scripts/gen-keykit-profiles.py --check  # fails if anything is out of da
 
 Never edit the generated files in `profiles/keybinds/forever/` by hand. **Adding a profile for everyone** else works the same way: add a JSON file to `profiles/keybinds/` and run the generator.
 
-The JSON stays the source. Never edit `Profiles.lua` by hand. Plain-English actions such as `Autorun`, `Strafe Left`, and `Bags` become WoW binding commands. Anything with a parenthesis, such as `Blessings (OPie)`, is look-only. Everything else is treated as a spell name.
+The YAML (`profiles/source/forever-keymaps.yaml`) is the source for Ryan's Forever keys. Never edit `Profiles.lua` by hand. Plain-English actions such as `Autorun`, `Strafe Left`, and `Bags` become WoW binding commands. Anything with a parenthesis, such as `Blessings (OPie)`, is look-only. Everything else is treated as a spell name.
+
+**Look-only OPie mouse keys (injected at render time, not in the YAML):** Paladin profiles show `Mouse 4` = `Auras (OPie)` and `Mouse 5` = `Blessings (OPie)`. Every class shows `Shift Mouse 3` = `Junk drawer (OPie)`. Those labels are preview-only; KeyKit Apply never binds them. Middle mouse (`BUTTON3`) stays `TOGGLEPINGLISTENER` (pings). KeyKit's Apply deny list also refuses to clear or rebind `BUTTON3`, `BUTTON4`, `BUTTON5`, and `SHIFT-BUTTON3`.
+
+Each profile also carries a `junk` list: every spell name in that class's YAML minus the spells on that profile's keys (skipping Attack, Hearthstone, pet commands, and look-only labels). The OPie junk drawer on `SHIFT-BUTTON3` opens from that list for the applied (or level-matched) profile.
+
+**Talent swaps** (`talent-swaps` in the YAML): when the character knows `known` (for example Seal of Command), KeyKit preview and Apply put it on the key that held `takes_slot_of` (Seal of Righteousness). The displaced spell goes to the junk drawer. Do not edit `changes` / `at_60` for these.
+
+**Visible bars (couch trim):** Plain (bars 1+3), Shift (2+8), and Alt (4+5) stay. The Ctrl block (9+10) is on only when the class profile has Ctrl binds (Mage yes; Paladin and Shaman no). The utility row (6+7) stays on until Ash confirms those slots are empty. Form-class compact bar2 is unchanged.
+
+**Anchor lint:** `scripts/check-keykit-anchors.py` (run from `scripts/keykit-check.sh`) fails if a KeyKit `BAR_SETUP` / `STANCE_AT` / `PET_AT` string is not `POINT,ElvUIParent,POINT,x,y` with an edge `POINT`, or if a tracked Forever ElvUI mover for those bars, stance, pet, minimap, or chat uses a non-edge point or a bad parent. Unit-frame movers are ignored.
 
 Profiles from other sites carry a **source link only**. Never copy their maps in (see the PullCall section above).
 

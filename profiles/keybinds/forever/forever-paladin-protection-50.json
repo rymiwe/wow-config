@@ -200,5 +200,10 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Seal of Command",
+    "Seal of Justice",
+    "Seal of the Crusader"
   ]
 }

@@ -170,5 +170,15 @@
       "action": "Disarm",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Death Wish",
+    "Hamstring",
+    "Intimidating Shout",
+    "Pummel",
+    "Recklessness",
+    "Revenge",
+    "Shield Block",
+    "Sunder Armor"
   ]
 }

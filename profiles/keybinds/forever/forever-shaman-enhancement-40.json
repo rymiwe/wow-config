@@ -158,5 +158,11 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Chain Lightning",
+    "Grace of Air Totem",
+    "Lightning Bolt",
+    "Stormstrike"
   ]
 }

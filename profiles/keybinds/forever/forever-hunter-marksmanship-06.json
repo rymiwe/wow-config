@@ -68,5 +68,26 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Aspect of the Beast",
+    "Aspect of the Cheetah",
+    "Aspect of the Falcon",
+    "Aspect of the Hawk",
+    "Aspect of the Pack",
+    "Aspect of the Wild",
+    "Dismember",
+    "Enchanted Flare",
+    "Freezing Trap",
+    "Immolation Trap",
+    "Mend Pet",
+    "Mongoose Bite",
+    "Multi-Shot",
+    "Rapid Fire",
+    "Track Hidden",
+    "Track Humanoids",
+    "Track Undead",
+    "Tranquilizing Shot",
+    "Wing Clip"
   ]
 }

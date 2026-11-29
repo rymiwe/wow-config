@@ -158,5 +158,16 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Cleanse",
+    "Divine Shield",
+    "Fire Resistance Aura",
+    "Frost Resistance Aura",
+    "Hammer of Wrath",
+    "Holy Wrath",
+    "Lay on Hands",
+    "Seal of Command",
+    "Seal of Justice"
   ]
 }

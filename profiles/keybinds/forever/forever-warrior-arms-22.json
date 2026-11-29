@@ -140,5 +140,20 @@
       "action": "Intimidating Shout",
       "role": "cc"
     }
+  ],
+  "junk": [
+    "Berserker Rage",
+    "Berserker Stance",
+    "Death Wish",
+    "Execute",
+    "Hamstring",
+    "Intercept",
+    "Pummel",
+    "Recklessness",
+    "Revenge",
+    "Shield Block",
+    "Shield Wall",
+    "Sunder Armor",
+    "Whirlwind"
   ]
 }

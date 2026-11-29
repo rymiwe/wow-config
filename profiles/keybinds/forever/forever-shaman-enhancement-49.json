@@ -158,5 +158,11 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Chain Lightning",
+    "Frost Shock",
+    "Lightning Bolt",
+    "Stormstrike"
   ]
 }

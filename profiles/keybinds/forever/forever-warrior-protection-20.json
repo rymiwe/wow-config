@@ -128,5 +128,22 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Berserker Rage",
+    "Berserker Stance",
+    "Cleave",
+    "Death Wish",
+    "Demoralizing Shout",
+    "Execute",
+    "Hamstring",
+    "Intercept",
+    "Intimidating Shout",
+    "Overpower",
+    "Pummel",
+    "Recklessness",
+    "Shield Wall",
+    "Sunder Armor",
+    "Whirlwind"
   ]
 }

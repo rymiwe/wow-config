@@ -194,5 +194,23 @@
       "action": "Remove Curse",
       "role": "heal"
     }
+  ],
+  "junk": [
+    "Abolish Poison",
+    "Barkskin",
+    "Dire Bear Form",
+    "Frenzied Regeneration",
+    "Hurricane",
+    "Innervate",
+    "Insect Swarm",
+    "Maul",
+    "Moonfire",
+    "Pounce",
+    "Ravage",
+    "Starfire",
+    "Track Humanoids",
+    "Tranquility",
+    "Travel Form",
+    "Wrath"
   ]
 }

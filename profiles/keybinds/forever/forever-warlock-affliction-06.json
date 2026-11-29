@@ -86,5 +86,22 @@
       "action": "Pet ability 1",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Bane of Agony",
+    "Bane of Doom",
+    "Banish",
+    "Death Coil",
+    "Demon Armor",
+    "Detect Invisibility",
+    "Drain Life",
+    "Health Funnel",
+    "Hellfire",
+    "Howl of Terror",
+    "Inferno",
+    "Rain of Fire",
+    "Shadow Ward",
+    "Soul Fire",
+    "Unending Breath"
   ]
 }

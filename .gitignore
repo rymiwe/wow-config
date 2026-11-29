@@ -6,6 +6,9 @@
 !.gitleaksignore
 !.gitattributes
 !README.md
+!.luacheckrc
+!.githooks/
+!.githooks/**
 
 # Allow per-flavor traversal (matches _anniversary_, _classic_era_, _retail_, _ptr_, etc.)
 !_*/
