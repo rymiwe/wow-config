@@ -149,6 +149,8 @@ Never edit the generated files in `profiles/keybinds/forever/` by hand. **Adding
 
 The YAML (`profiles/source/forever-keymaps.yaml`) is the source for Ryan's Forever keys. Never edit `Profiles.lua` by hand. Plain-English actions such as `Autorun`, `Strafe Left`, and `Bags` become WoW binding commands. Anything with a parenthesis, such as `Blessings (OPie)`, is look-only. Everything else is treated as a spell name.
 
+**Look-only OPie mouse keys (injected at render time, not in the YAML):** Paladin profiles show `Mouse 4` = `Auras (OPie)` and `Mouse 5` = `Blessings (OPie)`. Those labels are preview-only; KeyKit Apply never binds them. Middle mouse (`BUTTON3`) stays `TOGGLEPINGLISTENER` (pings). KeyKit's Apply deny list also refuses to clear or rebind `BUTTON3`, `BUTTON4`, `BUTTON5`, and `SHIFT-BUTTON3`.
+
 Profiles from other sites carry a **source link only**. Never copy their maps in (see the PullCall section above).
 
 ### Copying everything between characters

@@ -58,6 +58,8 @@ globals = {
   "C_Timer",
   "Enum",
   "ElvUI",
+  -- OPie (OptionalDeps; Rings.lua)
+  "OPie",
   -- WoW Lua helpers
   "date",
   "debugstack",

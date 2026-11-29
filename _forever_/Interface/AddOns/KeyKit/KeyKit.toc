@@ -2,9 +2,11 @@
 ## Title: KeyKit
 ## Notes: Pick a keybind profile, preview it on a keyboard, apply it with one click. /keykit or /kk
 ## Version: 1.10
+## OptionalDeps: OPie
 ## SavedVariables: KeyKitDB
 ## SavedVariablesPerCharacter: KeyKitCharDB
 
 Core.lua
 Profiles.lua
+Rings.lua
 KeyKit.lua

@@ -31,7 +31,24 @@ end
 ---------------------------------------------------------------------------
 -- Binding work
 ---------------------------------------------------------------------------
+-- BUTTON3 is always denied (pings: TOGGLEPINGLISTENER). BUTTON4, BUTTON5, and
+-- SHIFT-BUTTON3 are denied only on template/bar-button unbind and stale-direct
+-- reset (SoftSetBinding). Profile-owned YAML binds still go through SetOne, so
+-- Mage/Rogue/etc. Mouse 4/5 spells apply exactly as before this series.
+local BIND_ALWAYS_DENY = { BUTTON3 = true }
+local BIND_TEMPLATE_DENY = {
+  BUTTON3 = true, BUTTON4 = true, BUTTON5 = true, ["SHIFT-BUTTON3"] = true,
+}
+
+-- Template/bar unbind path only. Never used for a profile's own SetBindingSpell.
+local function SoftSetBinding(key, cmd)
+  if BIND_TEMPLATE_DENY[key] then return false end
+  if cmd then return SetBinding(key, cmd) end
+  return SetBinding(key)
+end
+
 local function SetOne(key, kind, value)
+  if BIND_ALWAYS_DENY[key] then return false end
   if kind == "spell" then return SetBindingSpell and SetBindingSpell(key, value) end
   if kind == "item" then return SetBindingItem and SetBindingItem(key, value) end
   if kind == "macro" then return SetBindingMacro(key, value) end
@@ -491,8 +508,7 @@ local function Apply()
     local bar = ns.BarSlots(cmd)
     if bar and useBars[bar] and (GetBindingAction(key) or "") ~= cmd then
       SaveKey(key)
-      SetBinding(key, cmd)
-      rebound = rebound + 1
+      if SoftSetBinding(key, cmd) then rebound = rebound + 1 end
     end
   end
   for bar in pairs(useBars) do
@@ -501,8 +517,7 @@ local function Apply()
       for _, key in ipairs({ GetBindingKey(cmd) }) do
         if BarKeys()[key] ~= cmd and not profileKeys[key] then
           SaveKey(key)
-          SetBinding(key)
-          rebound = rebound + 1
+          if SoftSetBinding(key) then rebound = rebound + 1 end
         end
       end
     end
@@ -516,8 +531,7 @@ local function Apply()
         local want = (ns.BAR_KEYS or {})[key] or TEMPLATE_OTHER[key]
         if want ~= cmd then
           SaveKey(key)
-          if want then SetBinding(key, want) else SetBinding(key) end
-          rebound = rebound + 1
+          if SoftSetBinding(key, want) then rebound = rebound + 1 end
         end
       end
     end
@@ -558,8 +572,7 @@ local function Apply()
   for key in pairs(char.direct) do
     if not inProfile[key] then
       SaveKey(key)
-      local cmd = BarKeys()[key]
-      if cmd then SetBinding(key, cmd) else SetBinding(key) end
+      SoftSetBinding(key, BarKeys()[key])
       char.direct[key] = nil
       reset = reset + 1
     end
@@ -591,7 +604,7 @@ local function Apply()
         SaveSlot(step.slot)
         PlaceAction(step.slot)
         ClearCursor()
-        if GetBindingAction(b.key) ~= step.cmd then SetBinding(b.key, step.cmd) end
+        if GetBindingAction(b.key) ~= step.cmd then SoftSetBinding(b.key, step.cmd) end
         char.direct[b.key] = nil
         placed = placed + 1
       else
@@ -657,7 +670,8 @@ local function Undo()
   end
   for key, action in pairs(snap.keys) do
     if action == "" then
-      SetBinding(key)
+      -- Undo clear is not a template/stale path: only BUTTON3 stays denied.
+      if not BIND_ALWAYS_DENY[key] then SetBinding(key) end
     else
       SetOne(key, ns.ActionToEntry(action))
     end

@@ -10,6 +10,9 @@ export PATH="${HOME}/.local/bin:${HOME}/.luarocks/bin:/home/linuxbrew/.linuxbrew
 echo "==> python3 scripts/gen-keykit-profiles.py --check"
 python3 scripts/gen-keykit-profiles.py --check
 
+echo "==> python3 scripts/test-keykit-mouse-deny.py"
+python3 scripts/test-keykit-mouse-deny.py
+
 if ! command -v luacheck >/dev/null 2>&1; then
   echo "ERROR: luacheck not found on PATH. Install user-level, e.g.:" >&2
   echo "  luarocks --lua-dir=\$(brew --prefix lua@5.4) --lua-version=5.4 --local install luacheck" >&2
@@ -20,6 +23,7 @@ echo "==> luacheck KeyKit Lua"
 luacheck \
   _forever_/Interface/AddOns/KeyKit/KeyKit.lua \
   _forever_/Interface/AddOns/KeyKit/Core.lua \
-  _forever_/Interface/AddOns/KeyKit/Profiles.lua
+  _forever_/Interface/AddOns/KeyKit/Profiles.lua \
+  _forever_/Interface/AddOns/KeyKit/Rings.lua
 
 echo "keykit-check: ok"
