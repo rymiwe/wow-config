@@ -28,6 +28,7 @@ globals = {
   "UnitLevel",
   "GetRealmName",
   "InCombatLockdown",
+  "RegisterStateDriver",
   "SetBinding",
   "SetBindingSpell",
   "SetBindingItem",

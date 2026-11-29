@@ -153,6 +153,8 @@ The YAML (`profiles/source/forever-keymaps.yaml`) is the source for Ryan's Forev
 
 Each profile also carries a `junk` list: every spell name in that class's YAML minus the spells on that profile's keys (skipping Attack, Hearthstone, pet commands, and look-only labels). The OPie junk drawer on `SHIFT-BUTTON3` opens from that list for the applied (or level-matched) profile.
 
+**Middle mouse and modifiers (KeyKit 1.14):** plain Mouse 3 is still Blizzard's ping (tap to ping, hold for the ping wheel). Shift-Mouse 3 and Ctrl-Mouse 3 open only their OPie rings: while Shift, Ctrl, Alt or Meta is held, KeyKit's ping guard (`PingGuard.lua`) temporarily override-binds bare `BUTTON3` to a do-nothing secure button through a secure state driver, so the ping wheel doesn't open on top of the ring. It works in combat, isn't a saved keybind (Apply and Undo never touch it), and changes no CVars. On classes without a Ctrl-Mouse 3 ring, Ctrl-Mouse 3 now does nothing instead of pinging.
+
 **Talent swaps** (`talent-swaps` in the YAML): when the character knows `known` (for example Seal of Command), KeyKit preview and Apply put it on the key that held `takes_slot_of` (Seal of Righteousness). The displaced spell goes to the junk drawer. Do not edit `changes` / `at_60` for these.
 
 **Visible bars (couch trim):** Plain (bars 1+3), Shift (2+8), and Alt (4+5) stay. The Ctrl block (9+10) is on only when the class profile has Ctrl binds (Mage yes; Paladin and Shaman no). The utility row (6+7) stays on until Ash confirms those slots are empty. Form-class compact bar2 is unchanged.
