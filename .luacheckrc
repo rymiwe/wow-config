@@ -77,6 +77,15 @@ globals = {
   "TradeSkillFrame",
   "CraftFrame",
   "ClassTrainerFrame",
+  -- Zygor (CouchUI.lua)
+  "ZygorGuidesViewerForeverSettings",
+  "ZygorGuidesViewerClassicSettings",
+  "ZygorGuidesViewerSettings",
+  "ZygorGuidesViewerFrame",
+  "ZGV",
+  "ElvUIParent",
+  "C_AddOns",
+  "IsAddOnLoaded",
   -- WoW Lua helpers
   "date",
   "debugstack",

@@ -1,4 +1,4 @@
--- KeyKit couch UI: chat dock and TSM task-list gate.
+-- KeyKit couch UI: chat dock, TSM task-list gate, Zygor corner anchor.
 -- Forever-safe login hooks. No-op when the target addon or frame is missing.
 
 local function DockChats()
@@ -94,6 +94,82 @@ local function HookTSMTaskList()
   C_Timer.After(3, SyncTSMTaskList)
 end
 
+---------------------------------------------------------------------------
+-- Zygor viewer: bottom-right corner, grows up, clear of the bar cluster.
+--
+-- At UIScale 0.75 on 1920x1080 the UI parent is 2560x1920 units (1920/0.75).
+-- Formless bar cluster: four 231-wide blocks, 3 apart = 933 wide, centers at
+-- ±117 / ±351, so the right edge sits at 351 + 115.5 = 466.5 from center
+-- (screen x = 1280 + 466.5 = 1746.5). That leaves 2560 - 1746.5 = 813.5 units
+-- on the right for minimap (~200) + Zygor. Minimap is already
+-- BOTTOMRIGHT,-4,49. Zygor anchors BOTTOMRIGHT,-280,260 (left of minimap,
+-- above the utility row / chat), resizeup so it grows up.
+---------------------------------------------------------------------------
+local ZYGOR_NAMES = {
+  "ZygorGuidesViewerForever",
+  "ZygorGuidesViewerClassicTBCAnniv",
+  "ZygorGuidesViewerClassic",
+  "ZygorGuidesViewer",
+}
+local ZYGOR_ANCHOR = { "BOTTOMRIGHT", "BOTTOMRIGHT", -280, 260 }
+
+local function ZygorSV()
+  return _G.ZygorGuidesViewerForeverSettings
+      or _G.ZygorGuidesViewerClassicSettings
+      or _G.ZygorGuidesViewerSettings
+end
+
+local function ApplyZygorAnchor()
+  local sv = ZygorSV()
+  if not sv or type(sv) ~= "table" then return false end
+  sv.char = sv.char or {}
+  local name = UnitName("player")
+  local realm = GetRealmName()
+  local keys = { name }
+  if realm and realm ~= "" then
+    keys[#keys + 1] = name .. " - " .. realm
+  end
+  for _, key in ipairs(keys) do
+    sv.char[key] = sv.char[key] or {}
+    sv.char[key].resizeup = true
+    sv.char[key].frame_anchor = {
+      ZYGOR_ANCHOR[1], nil, ZYGOR_ANCHOR[2], ZYGOR_ANCHOR[3], ZYGOR_ANCHOR[4],
+    }
+  end
+  local viewer = _G.ZygorGuidesViewerFrame or (_G.ZGV and _G.ZGV.Frame)
+  if viewer and viewer.ClearAllPoints then
+    local parent = ElvUIParent or UIParent
+    viewer:ClearAllPoints()
+    viewer:SetPoint(ZYGOR_ANCHOR[1], parent, ZYGOR_ANCHOR[2], ZYGOR_ANCHOR[3], ZYGOR_ANCHOR[4])
+  end
+  return true
+end
+
+local function ZygorInstalled()
+  if ZygorSV() then return true end
+  for _, n in ipairs(ZYGOR_NAMES) do
+    if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(n) then
+      return true
+    end
+    if IsAddOnLoaded and IsAddOnLoaded(n) then
+      return true
+    end
+  end
+  return false
+end
+
+local function StartZygor()
+  if not ZygorInstalled() then return end
+  if ApplyZygorAnchor() then return end
+  local attempts = 0
+  local function retry()
+    attempts = attempts + 1
+    if ApplyZygorAnchor() then return end
+    if attempts < 5 then C_Timer.After(1, retry) end
+  end
+  C_Timer.After(1, retry)
+end
+
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:RegisterEvent("ADDON_LOADED")
@@ -103,9 +179,13 @@ boot:SetScript("OnEvent", function(_, event, name)
        or name == "TradeSkillMaster" or (name and name:find("TradeSkillMaster", 1, true)) then
       HookTSMTaskList()
     end
+    for _, z in ipairs(ZYGOR_NAMES) do
+      if name == z then StartZygor() end
+    end
     return
   end
   C_Timer.After(0.5, DockChats)
   C_Timer.After(2, DockChats)
   HookTSMTaskList()
+  StartZygor()
 end)
