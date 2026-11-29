@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-holy-optimal-30",
   "title": "Holy Optimal paladin, level 30-33",
-  "subtitle": "New at 30: Alt-` Divine Intervention",
-  "summary": "Holy Optimal paladin keys as of level 30. New: Alt-` Divine Intervention.",
+  "subtitle": "New at 30: Alt-B Divine Intervention",
+  "summary": "Holy Optimal paladin keys as of level 30. New: Alt-B Divine Intervention.",
   "class": "paladin",
   "level": 30,
   "levels": "30-33",
@@ -20,10 +20,10 @@
   ],
   "binds": [
     {
-      "key": "4",
+      "key": "`",
       "mod": null,
-      "action": "Blessing of Freedom",
-      "role": "buff"
+      "action": "Hammer of Justice",
+      "role": "cc"
     },
     {
       "key": "Q",
@@ -68,12 +68,6 @@
       "role": "heal"
     },
     {
-      "key": "V",
-      "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
-    },
-    {
       "key": "Q",
       "mod": "shift",
       "action": "Seal of the Crusader",
@@ -98,12 +92,6 @@
       "role": "defensive"
     },
     {
-      "key": "`",
-      "mod": "alt",
-      "action": "Divine Intervention",
-      "role": "defensive"
-    },
-    {
       "key": "R",
       "mod": "alt",
       "action": "Lay on Hands",
@@ -116,10 +104,22 @@
       "role": "heal"
     },
     {
+      "key": "F",
+      "mod": "alt",
+      "action": "Blessing of Freedom",
+      "role": "buff"
+    },
+    {
       "key": "Z",
       "mod": "alt",
       "action": "Turn Undead",
       "role": "cc"
+    },
+    {
+      "key": "B",
+      "mod": "alt",
+      "action": "Divine Intervention",
+      "role": "defensive"
     },
     {
       "key": "H",

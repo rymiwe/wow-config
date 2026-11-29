@@ -20,6 +20,12 @@
   ],
   "binds": [
     {
+      "key": "`",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
+    },
+    {
       "key": "1",
       "mod": null,
       "action": "Hammer of the Righteous",
@@ -30,12 +36,6 @@
       "mod": null,
       "action": "Holy Shock",
       "role": "rotation"
-    },
-    {
-      "key": "4",
-      "mod": null,
-      "action": "Blessing of Freedom",
-      "role": "buff"
     },
     {
       "key": "5",
@@ -86,12 +86,6 @@
       "role": "heal"
     },
     {
-      "key": "V",
-      "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
-    },
-    {
       "key": "2",
       "mod": "shift",
       "action": "Oath of Light",
@@ -134,12 +128,6 @@
       "role": "defensive"
     },
     {
-      "key": "`",
-      "mod": "alt",
-      "action": "Divine Intervention",
-      "role": "defensive"
-    },
-    {
       "key": "R",
       "mod": "alt",
       "action": "Lay on Hands",
@@ -152,10 +140,22 @@
       "role": "heal"
     },
     {
+      "key": "F",
+      "mod": "alt",
+      "action": "Blessing of Freedom",
+      "role": "buff"
+    },
+    {
       "key": "Z",
       "mod": "alt",
       "action": "Turn Undead",
       "role": "cc"
+    },
+    {
+      "key": "B",
+      "mod": "alt",
+      "action": "Divine Intervention",
+      "role": "defensive"
     },
     {
       "key": "H",

@@ -1072,7 +1072,7 @@ paladin:
         "Shift Q": "Seal of the Crusader"
         "Shift G": "Divine Protection"
       8:
-        "V": "Hammer of Justice"
+        "`": "Hammer of Justice"
         "C": "Purify"
       10:
         "Shift T": "Blessing of Protection"
@@ -1080,7 +1080,7 @@ paladin:
       12:
         "Alt T": "Redemption"
       18:
-        "4": "Blessing of Freedom"
+        "Alt F": "Blessing of Freedom"
       20:
         "R": "Consecration"
         "F": "Flash of Light"
@@ -1088,7 +1088,7 @@ paladin:
       24:
         "Alt Z": "Turn Undead"
       30:
-        "Alt `": "Divine Intervention"
+        "Alt B": "Divine Intervention"
       34:
         "Shift G": "Divine Shield"
       40:
@@ -1111,7 +1111,6 @@ paladin:
     at_60:
       "1": "Hammer of the Righteous"
       "3": "Holy Shock"
-      "4": "Blessing of Freedom"
       "5": "Hammer of Wrath"
       "C": "Cleanse"
       "E": "Holy Strike"
@@ -1120,7 +1119,7 @@ paladin:
       "Q": "Judgement"
       "R": "Consecration"
       "T": "Exorcism"
-      "V": "Hammer of Justice"
+      "`": "Hammer of Justice"
       "Shift 5": "Holy Wrath"
       "Shift 2": "Oath of Light"
       "Shift E": "Light's Vigil"
@@ -1130,7 +1129,8 @@ paladin:
       "Shift R": "Holy Light"
       "Shift T": "Blessing of Protection"
       "Shift X": "Blessing of Sacrifice"
-      "Alt `": "Divine Intervention"
+      "Alt B": "Divine Intervention"
+      "Alt F": "Blessing of Freedom"
       "Alt H": "Hearthstone"
       "Alt R": "Lay on Hands"
       "Alt T": "Redemption"

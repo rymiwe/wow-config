@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-holy-optimal-18",
   "title": "Holy Optimal paladin, level 18-19",
-  "subtitle": "New at 18: 4 Blessing of Freedom",
-  "summary": "Holy Optimal paladin keys as of level 18. New: 4 Blessing of Freedom.",
+  "subtitle": "New at 18: Alt-F Blessing of Freedom",
+  "summary": "Holy Optimal paladin keys as of level 18. New: Alt-F Blessing of Freedom.",
   "class": "paladin",
   "level": 18,
   "levels": "18-19",
@@ -20,10 +20,10 @@
   ],
   "binds": [
     {
-      "key": "4",
+      "key": "`",
       "mod": null,
-      "action": "Blessing of Freedom",
-      "role": "buff"
+      "action": "Hammer of Justice",
+      "role": "cc"
     },
     {
       "key": "Q",
@@ -48,12 +48,6 @@
       "mod": null,
       "action": "Purify",
       "role": "heal"
-    },
-    {
-      "key": "V",
-      "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
     },
     {
       "key": "Q",
@@ -90,6 +84,12 @@
       "mod": "alt",
       "action": "Redemption",
       "role": "heal"
+    },
+    {
+      "key": "F",
+      "mod": "alt",
+      "action": "Blessing of Freedom",
+      "role": "buff"
     },
     {
       "key": "H",

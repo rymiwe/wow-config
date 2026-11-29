@@ -20,10 +20,10 @@
   ],
   "binds": [
     {
-      "key": "4",
+      "key": "`",
       "mod": null,
-      "action": "Blessing of Freedom",
-      "role": "buff"
+      "action": "Hammer of Justice",
+      "role": "cc"
     },
     {
       "key": "Q",
@@ -68,12 +68,6 @@
       "role": "heal"
     },
     {
-      "key": "V",
-      "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
-    },
-    {
       "key": "Q",
       "mod": "shift",
       "action": "Seal of the Crusader",
@@ -108,6 +102,12 @@
       "mod": "alt",
       "action": "Redemption",
       "role": "heal"
+    },
+    {
+      "key": "F",
+      "mod": "alt",
+      "action": "Blessing of Freedom",
+      "role": "buff"
     },
     {
       "key": "Z",

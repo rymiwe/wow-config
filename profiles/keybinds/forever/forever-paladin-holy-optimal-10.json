@@ -20,6 +20,12 @@
   ],
   "binds": [
     {
+      "key": "`",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
+    },
+    {
       "key": "Q",
       "mod": null,
       "action": "Judgement",
@@ -42,12 +48,6 @@
       "mod": null,
       "action": "Purify",
       "role": "heal"
-    },
-    {
-      "key": "V",
-      "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
     },
     {
       "key": "Q",

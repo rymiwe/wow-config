@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-holy-optimal-08",
   "title": "Holy Optimal paladin, level 8-9",
-  "subtitle": "New at 8: V Hammer of Justice, C Purify",
-  "summary": "Holy Optimal paladin keys as of level 8. New: V Hammer of Justice, C Purify.",
+  "subtitle": "New at 8: ` Hammer of Justice, C Purify",
+  "summary": "Holy Optimal paladin keys as of level 8. New: ` Hammer of Justice, C Purify.",
   "class": "paladin",
   "level": 8,
   "levels": "8-9",
@@ -19,6 +19,12 @@
     "Talent spells are not included. Put those on an empty key yourself."
   ],
   "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
+    },
     {
       "key": "Q",
       "mod": null,
@@ -42,12 +48,6 @@
       "mod": null,
       "action": "Purify",
       "role": "heal"
-    },
-    {
-      "key": "V",
-      "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
     },
     {
       "key": "Q",
