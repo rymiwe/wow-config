@@ -7,6 +7,10 @@ Bars + binds + CVars only. No SetupCore / class addons / ElvUIFixes here:
 those are Classic-API code and are not ported. Place spells on bars by hand
 (drag from the spellbook) -- the bar *positions* and *keys* match our layout.
 
+Visible action bars under KeyKit: utility row (6+7), Shift (2+8), Plain (1+3),
+Alt (4+5). Ctrl (9+10) only when the class profile has Ctrl binds. Form classes
+keep compact bar2 and no bars 8/9/10.
+
 | file | source | notes |
 |---|---|---|
 | `bindings-cache.wtf` | copy of `templates/bindings-cache.wtf` | Every Blizzard action it binds (ACTIONBUTTON, MULTIACTIONBAR2/3/4BUTTON, TOGGLEAUTORUN, STRAFE*, OPENALLBAGS) exists in Forever's `Bindings_*.xml` (wow-ui-source `forever` branch, 1.60.1.70790). `QUESTIE_TOGGLE_JOURNEY` comes from Questie. |

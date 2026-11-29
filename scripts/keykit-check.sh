@@ -13,6 +13,9 @@ python3 scripts/gen-keykit-profiles.py --check
 echo "==> python3 scripts/test-keykit-mouse-deny.py"
 python3 scripts/test-keykit-mouse-deny.py
 
+echo "==> python3 scripts/check-keykit-anchors.py"
+python3 scripts/check-keykit-anchors.py
+
 if ! command -v luacheck >/dev/null 2>&1; then
   echo "ERROR: luacheck not found on PATH. Install user-level, e.g.:" >&2
   echo "  luarocks --lua-dir=\$(brew --prefix lua@5.4) --lua-version=5.4 --local install luacheck" >&2
