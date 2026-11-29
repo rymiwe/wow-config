@@ -20,27 +20,47 @@ local function RegisterPaladinRings()
   if not (R and R.AddDefaultRing) then return end
   PALADIN_DONE = true
 
+  -- PaladinSelfBuffs (M4): auras+Righteous Fury show with no enemy target
+  -- ([noharm]: no target, friendly target, or unattackable target); seals show
+  -- only with an enemy target ([harm]). Conditions are evaluated in secure code
+  -- each time the ring opens, so it works in combat. One /cast per slice; main
+  -- seal stays on Q. Quick action is an opt-in OPie option (/opie: mark a seal
+  -- slice 'Allow as quick action' and enable 'Quick action if mouse remains
+  -- still' for this ring), off by default.
   R:AddDefaultRing("PaladinSelfBuffs", {
-    { id = "/cast [@player] {{spell:465}}", sliceToken = "KKAuraDevotion" },
-    { id = "/cast [@player] {{spell:7294}}", sliceToken = "KKAuraRetribution" },
-    { id = "/cast [@player] {{spell:19746}}", sliceToken = "KKAuraConcentration" },
-    { id = "/cast [@player] {{spell:19876}}", sliceToken = "KKAuraShadowRes" },
-    { id = "/cast [@player] {{spell:19888}}", sliceToken = "KKAuraFrostRes" },
-    { id = "/cast [@player] {{spell:19891}}", sliceToken = "KKAuraFireRes" },
-    { id = "/cast [@player] {{spell:25780}}", sliceToken = "KKRighteousFury" },
-    { id = "/cast {{spell:20154}}", sliceToken = "KKSealRighteousness" },
-    { id = "/cast {{spell:21082}}", sliceToken = "KKSealCrusader" },
+    { id = "/cast [@player] {{spell:465}}", sliceToken = "KKAuraDevotion",
+      show = "[noharm]" },
+    { id = "/cast [@player] {{spell:7294}}", sliceToken = "KKAuraRetribution",
+      show = "[noharm]" },
+    { id = "/cast [@player] {{spell:19746}}", sliceToken = "KKAuraConcentration",
+      show = "[noharm]" },
+    { id = "/cast [@player] {{spell:19876}}", sliceToken = "KKAuraShadowRes",
+      show = "[noharm]" },
+    { id = "/cast [@player] {{spell:19888}}", sliceToken = "KKAuraFrostRes",
+      show = "[noharm]" },
+    { id = "/cast [@player] {{spell:19891}}", sliceToken = "KKAuraFireRes",
+      show = "[noharm]" },
+    { id = "/cast [@player] {{spell:25780}}", sliceToken = "KKRighteousFury",
+      show = "[noharm]" },
+    { id = "/cast {{spell:20154}}", sliceToken = "KKSealRighteousness",
+      show = "[harm]" },
+    { id = "/cast {{spell:21082}}", sliceToken = "KKSealCrusader",
+      show = "[harm]" },
     { id = "/cast {{spell:1311649/1311656/20163/20419/20421/20422/20423}}",
-      sliceToken = "KKSealFury" },
-    { id = "/cast {{spell:20164}}", sliceToken = "KKSealJustice" },
-    { id = "/cast {{spell:20165}}", sliceToken = "KKSealLight" },
-    { id = "/cast {{spell:20166}}", sliceToken = "KKSealWisdom" },
-    { id = "/cast {{spell:20375}}", sliceToken = "KKSealCommand" },
-    name = "Auras & seals",
+      sliceToken = "KKSealFury", show = "[harm]" },
+    { id = "/cast {{spell:20164}}", sliceToken = "KKSealJustice",
+      show = "[harm]" },
+    { id = "/cast {{spell:20165}}", sliceToken = "KKSealLight",
+      show = "[harm]" },
+    { id = "/cast {{spell:20166}}", sliceToken = "KKSealWisdom",
+      show = "[harm]" },
+    { id = "/cast {{spell:20375}}", sliceToken = "KKSealCommand",
+      show = "[harm]" },
+    name = "Auras or seals",
     hotkey = "BUTTON4",
     limit = "PALADIN",
     _u = "KKPldSelf",
-    v = 2,
+    v = 3,
   })
 
   R:AddDefaultRing("PaladinBlessings", {
