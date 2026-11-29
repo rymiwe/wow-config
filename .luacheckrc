@@ -69,6 +69,14 @@ globals = {
   "RightChatPanel",
   "RightChatToggleButton",
   "RightChatDataPanel",
+  -- TSM / profession frames (CouchUI.lua)
+  "TSM",
+  "TSM_API",
+  "AuctionFrame",
+  "AuctionHouseFrame",
+  "TradeSkillFrame",
+  "CraftFrame",
+  "ClassTrainerFrame",
   -- WoW Lua helpers
   "date",
   "debugstack",
