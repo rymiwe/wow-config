@@ -153,6 +153,8 @@ The YAML (`profiles/source/forever-keymaps.yaml`) is the source for Ryan's Forev
 
 Each profile also carries a `junk` list: every spell name in that class's YAML minus the spells on that profile's keys (skipping Attack, Hearthstone, pet commands, and look-only labels). The OPie junk drawer on `SHIFT-BUTTON3` opens from that list for the applied (or level-matched) profile.
 
+**Talent swaps** (`talent-swaps` in the YAML): when the character knows `known` (for example Seal of Command), KeyKit preview and Apply put it on the key that held `takes_slot_of` (Seal of Righteousness). The displaced spell goes to the junk drawer. Do not edit `changes` / `at_60` for these.
+
 Profiles from other sites carry a **source link only**. Never copy their maps in (see the PullCall section above).
 
 ### Copying everything between characters

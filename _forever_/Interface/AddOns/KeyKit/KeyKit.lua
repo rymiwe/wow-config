@@ -275,6 +275,31 @@ local RACIALS = {
   "Cultivation", "Skysight", "Walk on Air",
 }
 
+-- When a talent swap's `known` spell is learned, it takes the key that held
+-- `takes_slot_of` (preview and Apply). The displaced spell stays in junk.
+local function ApplyTalentSwaps(binds)
+  local swaps = ns.TALENT_SWAPS
+  if not swaps or #swaps == 0 then return binds end
+  local _, token = UnitClass("player")
+  local cls = token and token:lower()
+  local out = {}
+  for _, b in ipairs(binds) do
+    local bb = b
+    if b.kind == "spell" and b.value then
+      for _, swap in ipairs(swaps) do
+        if swap.class == cls and b.value == swap.takes_slot_of and KnownSpell(swap.known) then
+          bb = {}
+          for k, v in pairs(b) do bb[k] = v end
+          bb.value, bb.label = swap.known, swap.known
+          break
+        end
+      end
+    end
+    out[#out + 1] = bb
+  end
+  return out
+end
+
 -- The profile's binds plus this character's racials on the racial keys.
 local function WithRacials(p)
   if not p then return {} end
@@ -296,7 +321,7 @@ local function WithRacials(p)
       i = i + 1
     end
   end
-  return binds
+  return ApplyTalentSwaps(binds)
 end
 
 local function InCombat(what)

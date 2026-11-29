@@ -37,6 +37,14 @@ vanishing-spell-gate:
     "warrior/Arms/Intimidating Shout": "cc; gone from 24; kept by Protection"
     "warrior/Fury/Intimidating Shout": "cc; gone from 60; kept by Protection"
 
+# Talent-gated replacements of an already-bound spell. When `known` is in the
+# spellbook, it takes the key that held `takes_slot_of`; the displaced spell
+# moves to the junk drawer. Do not edit class changes/at_60 for these.
+talent-swaps:
+  - class: paladin
+    known: "Seal of Command"
+    takes_slot_of: "Seal of Righteousness"
+
 druid:
   "Balance":
     changes:
