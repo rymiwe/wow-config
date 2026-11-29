@@ -90,4 +90,5 @@ globals = {
   "date",
   "debugstack",
   "tinsert",
+  "hooksecurefunc",
 }

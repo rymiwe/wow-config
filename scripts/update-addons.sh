@@ -6,9 +6,11 @@
 # Flavor-aware: defaults to _anniversary_ (unchanged behavior). Pass
 # --flavor _classic_era_ to refresh the Classic Era / SoD client instead, or
 # --flavor _forever_ for WoW: Forever (1.60.1, Interface 16001, exe Wow.exe).
-# The Forever set is ElvUI, Questie, BadBoy, OPie only (WeakAuras has no
-# Forever build yet; AMR/TotemTimers unconfirmed). WITH_BARTENDER4=1 also
-# fetches Bartender4 (off by default: it duplicates ElvUI's action bars).
+# The Forever set is ElvUI, Questie, OPie only (WeakAuras has no Forever
+# build yet; AMR/TotemTimers unconfirmed). WITH_BARTENDER4=1 also fetches
+# Bartender4 (off by default: it duplicates ElvUI's action bars).
+# QuestieTrace (ships inside the Questie zip) is skipped unless
+# WITH_QUESTIETRACE=1.
 # The Era set skips TotemTimers (Anniversary-only patched fork) and scrapes
 # the "Classic" AskMrRobot section instead of "TBC".
 #
@@ -22,6 +24,7 @@
 
 set -e
 
+OPIE_UPDATE_FAILED=0
 FLAVOR="${FLAVOR:-_anniversary_}"
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -151,8 +154,40 @@ fi
 if [[ "$FLAVOR" != "_forever_" ]]; then
     fetch_addon_zip "WeakAuras" "$(github_latest_zip WeakAuras/WeakAuras2)"
 fi
-fetch_addon_zip "Questie"   "$(github_latest_zip Questie/Questie)"
-fetch_addon_zip "BadBoy"    "$(github_latest_zip funkydude/BadBoy)"
+# Questie zip may also ship QuestieTrace; skip it unless opted in.
+install_questie_zip() {
+    local url="$1"
+    if [[ -z "$url" ]]; then
+        echo "WARN: Questie has no download URL (upstream changed?)" >&2
+        return 0
+    fi
+    local tmp extract dir base
+    tmp="$(mktemp "${TMPDIR:-/tmp}/addon-Questie.XXXXXX.zip")" || return 0
+    extract="$(mktemp -d "${TMPDIR:-/tmp}/questie-extract.XXXXXX")" || { rm -f "$tmp"; return 0; }
+    if curl -fsSL "$url" -o "$tmp" 2>/dev/null && unzip -qo "$tmp" -d "$extract" 2>/dev/null; then
+        for dir in "$extract"/*/; do
+            [[ -d "$dir" ]] || continue
+            base="$(basename "$dir")"
+            if [[ "$base" == "QuestieTrace" && "${WITH_QUESTIETRACE:-0}" != "1" ]]; then
+                echo "  Skipping QuestieTrace (set WITH_QUESTIETRACE=1 to install)"
+                continue
+            fi
+            rm -rf "$ADDONS_DIR/$base"
+            cp -R "$dir" "$ADDONS_DIR/$base"
+        done
+        echo "  Updated Questie"
+    else
+        echo "WARN: Questie download/unzip failed" >&2
+    fi
+    rm -f "$tmp"
+    rm -rf "$extract"
+    return 0
+}
+install_questie_zip "$(github_latest_zip Questie/Questie)"
+# BadBoy: Anniversary / Classic Era only (uninstalled from Forever).
+if [[ "$FLAVOR" != "_forever_" ]]; then
+    fetch_addon_zip "BadBoy"    "$(github_latest_zip funkydude/BadBoy)"
+fi
 
 if [[ "$FLAVOR" == "_forever_" && "${WITH_BARTENDER4:-0}" == "1" ]]; then
     fetch_addon_zip "Bartender4" "$(github_latest_zip Nevcairiel/Bartender4)"
@@ -163,16 +198,88 @@ if [[ "$FLAVOR" == "_anniversary_" ]]; then
     fetch_addon_zip "TotemTimers" "$(github_latest_zip taubut/TotemTimers_Fork)"
 fi
 
-opie_main="$(curl -fsSL https://www.townlong-yak.com/addons/opie 2>/dev/null || true)"
-opie_ver_path="$(echo "$opie_main" | grep -oE 'href="/addons/opie/release/[0-9.]+"' | head -1 | sed -E 's|^href="||; s|"$||')"
-if [[ -n "$opie_ver_path" ]]; then
-    opie_ver_page="$(curl -fsSL "https://www.townlong-yak.com${opie_ver_path}" 2>/dev/null || true)"
-    opie_zip_path="$(echo "$opie_ver_page" | grep -oE 'href="/addons/gate/[a-f0-9]+/opie/OPie-[0-9.]+\.zip"' | head -1 | sed -E 's|^href="||; s|"$||')"
-    if [[ -n "$opie_zip_path" ]]; then
-        rm -rf "$ADDONS_DIR/OPie"
-        fetch_addon_zip "OPie" "https://www.townlong-yak.com${opie_zip_path}"
+# OPie: never delete the installed copy until a candidate zip validates.
+# Candidates: (1) townlong-yak scrape (may yield HTML nowadays), (2) CurseForge
+# OPie 8.10.4 file id 9672530 via forgecdn (no API key).
+opie_zip_ok() {
+    local zip="$1"
+    local extract sig
+    [[ -f "$zip" ]] || return 1
+    # ZIP local-file header magic: PK\x03\x04
+    sig="$(dd if="$zip" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')"
+    [[ "$sig" == "504b0304" ]] || return 1
+    extract="$(mktemp -d "${TMPDIR:-/tmp}/opie-validate.XXXXXX")" || return 1
+    if unzip -qo "$zip" -d "$extract" 2>/dev/null && [[ -f "$extract/OPie/OPie.toc" ]]; then
+        rm -rf "$extract"
+        return 0
     fi
-fi
+    rm -rf "$extract"
+    return 1
+}
+
+install_opie_safe() {
+    local addons_dir="${1:?addons dir required}"
+    local candidates=()
+    local opie_main opie_ver_path opie_ver_page opie_zip_path
+    local url tmp extract backup new_opie installed=0
+
+    opie_main="$(curl -fsSL https://www.townlong-yak.com/addons/opie 2>/dev/null || true)"
+    opie_ver_path="$(echo "$opie_main" | grep -oE 'href="/addons/opie/release/[0-9.]+"' | head -1 | sed -E 's|^href="||; s|"$||' || true)"
+    if [[ -n "$opie_ver_path" ]]; then
+        opie_ver_page="$(curl -fsSL "https://www.townlong-yak.com${opie_ver_path}" 2>/dev/null || true)"
+        opie_zip_path="$(echo "$opie_ver_page" | grep -oE 'href="/addons/gate/[a-f0-9]+/opie/OPie-[0-9.]+\.zip"' | head -1 | sed -E 's|^href="||; s|"$||' || true)"
+        if [[ -n "$opie_zip_path" ]]; then
+            candidates+=("https://www.townlong-yak.com${opie_zip_path}")
+        fi
+    fi
+    candidates+=("https://mediafilez.forgecdn.net/files/9672/530/OPie-8.10.4.zip")
+
+    for url in "${candidates[@]}"; do
+        tmp="$(mktemp "${TMPDIR:-/tmp}/opie-candidate.XXXXXX.zip")" || continue
+        extract="$(mktemp -d "${TMPDIR:-/tmp}/opie-extract.XXXXXX")" || { rm -f "$tmp"; continue; }
+        backup=""
+        if curl -fsSL "$url" -o "$tmp" 2>/dev/null && opie_zip_ok "$tmp"; then
+            if unzip -qo "$tmp" -d "$extract" 2>/dev/null && [[ -d "$extract/OPie" ]]; then
+                new_opie="$extract/OPie"
+                if [[ -d "$addons_dir/OPie" ]]; then
+                    backup="$addons_dir/OPie.bak-$$"
+                    if mv "$addons_dir/OPie" "$backup"; then
+                        if mv "$new_opie" "$addons_dir/OPie"; then
+                            rm -rf "$backup"
+                            echo "  Updated OPie"
+                            installed=1
+                            rm -f "$tmp"
+                            rm -rf "$extract"
+                            break
+                        else
+                            mv "$backup" "$addons_dir/OPie" 2>/dev/null || true
+                        fi
+                    fi
+                else
+                    if mv "$new_opie" "$addons_dir/OPie"; then
+                        echo "  Updated OPie"
+                        installed=1
+                        rm -f "$tmp"
+                        rm -rf "$extract"
+                        break
+                    fi
+                fi
+            fi
+        fi
+        rm -f "$tmp"
+        rm -rf "$extract"
+        # failed candidate must not abort under set -e
+        true
+    done
+
+    if [[ "$installed" -ne 1 ]]; then
+        echo "ERROR: OPie update failed; existing OPie left in place" >&2
+        OPIE_UPDATE_FAILED=1
+    fi
+    return 0
+}
+
+install_opie_safe "$ADDONS_DIR"
 
 # AskMrRobot: scrape the section matching this flavor. Both TBC and Classic Era
 # builds ship as AskMrRobotClassic; the version differs per game version.
@@ -191,3 +298,6 @@ if [[ -n "$amr_section" ]]; then
 fi
 
 echo "Done. /reload in-game to load new versions."
+if [[ "$OPIE_UPDATE_FAILED" -eq 1 ]]; then
+    exit 1
+fi

@@ -7,8 +7,9 @@
 .DESCRIPTION
   Flavor-aware: defaults to _anniversary_ (unchanged behavior). Pass
   -Flavor _classic_era_ to refresh the Classic Era / SoD client instead, or
-  -Flavor _forever_ for WoW: Forever (ElvUI, Questie, BadBoy, OPie; set
-  $env:WITH_BARTENDER4=1 to add Bartender4).
+  -Flavor _forever_ for WoW: Forever (ElvUI, Questie, OPie; set
+  $env:WITH_BARTENDER4=1 to add Bartender4). QuestieTrace (ships inside the
+  Questie zip) is skipped unless $env:WITH_QUESTIETRACE=1.
   The Era set skips TotemTimers (Anniversary-only patched fork) and scrapes
   the "Classic" AskMrRobot section instead of "TBC".
 
@@ -34,6 +35,7 @@ param(
 )
 
 $ErrorActionPreference = "Continue"
+$script:AddonUpdateFailed = $false
 
 # A real install has WowClassic.exe inside the flavor folder; testing only for
 # the folder can latch onto a stray/dead <flavor> dir (e.g. an orphaned
@@ -160,8 +162,39 @@ if ($Flavor -eq "_classic_era_" -and $elvuiEraDev) {
 if ($Flavor -ne "_forever_") {
     Install-AddonZip "WeakAuras" (Get-GitHubLatestZipUrl "WeakAuras/WeakAuras2") $addonsDir
 }
-Install-AddonZip "Questie"   (Get-GitHubLatestZipUrl "Questie/Questie")     $addonsDir
-Install-AddonZip "BadBoy"    (Get-GitHubLatestZipUrl "funkydude/BadBoy")    $addonsDir
+# Questie zip may also ship QuestieTrace; skip it unless opted in.
+function Install-QuestieZip {
+    param([string]$Url, [string]$DestDir)
+    if (-not $Url) { Write-Warning "Questie has no download URL (upstream changed?)"; return }
+    $withTrace = ($env:WITH_QUESTIETRACE -eq "1")
+    $tmp = Join-Path $env:TEMP "addon-Questie.zip"
+    $extractDir = Join-Path $env:TEMP ("questie-extract-" + [guid]::NewGuid().ToString("N"))
+    try {
+        Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing
+        New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+        Expand-Archive -Path $tmp -DestinationPath $extractDir -Force
+        Get-ChildItem -LiteralPath $extractDir -Directory | ForEach-Object {
+            if ($_.Name -eq "QuestieTrace" -and -not $withTrace) {
+                Write-Host "  Skipping QuestieTrace (set WITH_QUESTIETRACE=1 to install)"
+                return
+            }
+            $to = Join-Path $DestDir $_.Name
+            if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
+            Copy-Item -LiteralPath $_.FullName -Destination $to -Recurse -Force
+        }
+        Write-Host "  Updated Questie"
+    } catch {
+        Write-Warning "Questie update failed: $_"
+    } finally {
+        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $extractDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+Install-QuestieZip (Get-GitHubLatestZipUrl "Questie/Questie") $addonsDir
+# BadBoy: Anniversary / Classic Era only (uninstalled from Forever).
+if ($Flavor -ne "_forever_") {
+    Install-AddonZip "BadBoy"    (Get-GitHubLatestZipUrl "funkydude/BadBoy")    $addonsDir
+}
 
 # Bartender4 (Forever-ready) is opt-in: it duplicates ElvUI action bars.
 if ($Flavor -eq "_forever_" -and $env:WITH_BARTENDER4 -eq "1") {
@@ -173,24 +206,98 @@ if ($Flavor -eq "_anniversary_") {
     Install-AddonZip "TotemTimers" (Get-GitHubLatestZipUrl "taubut/TotemTimers_Fork") $addonsDir
 }
 
-$opieDir = Join-Path $addonsDir "OPie"
-try {
-    $opieMain = Invoke-WebRequest -Uri "https://www.townlong-yak.com/addons/opie" -UseBasicParsing
-    if ($opieMain.Content -match 'href="(/addons/opie/release/[\d.]+)"') {
-        $opieVerPage = Invoke-WebRequest -Uri ("https://www.townlong-yak.com" + $matches[1]) -UseBasicParsing
-        if ($opieVerPage.Content -match 'href="(/addons/gate/[a-f0-9]+/opie/OPie-[\d.]+\.zip)"') {
-            $opieUrl = "https://www.townlong-yak.com" + $matches[1]
-            if (Test-Path $opieDir) { Remove-Item -Recurse -Force $opieDir }
-            Install-AddonZip "OPie" $opieUrl $addonsDir
-        } else {
-            Write-Warning "OPie zip URL not found on version page"
+# OPie: never delete the installed copy until a candidate zip validates.
+# Candidates: (1) townlong-yak scrape (may yield HTML nowadays), (2) CurseForge
+# OPie 8.10.4 file id 9672530 via forgecdn (no API key).
+function Test-OPieZip {
+    param([string]$ZipPath)
+    if (-not (Test-Path -LiteralPath $ZipPath)) { return $false }
+    $extractDir = $null
+    try {
+        $fs = [System.IO.File]::OpenRead($ZipPath)
+        try {
+            $b0 = $fs.ReadByte(); $b1 = $fs.ReadByte()
+            $b2 = $fs.ReadByte(); $b3 = $fs.ReadByte()
+            if ($b0 -ne 0x50 -or $b1 -ne 0x4B -or $b2 -ne 0x03 -or $b3 -ne 0x04) {
+                return $false
+            }
+        } finally {
+            $fs.Dispose()
         }
-    } else {
-        Write-Warning "OPie release page link not found on main page"
+        $extractDir = Join-Path $env:TEMP ("opie-validate-" + [guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+        Expand-Archive -Path $ZipPath -DestinationPath $extractDir -Force
+        return (Test-Path -LiteralPath (Join-Path $extractDir "OPie\OPie.toc"))
+    } catch {
+        return $false
+    } finally {
+        if ($extractDir) {
+            Remove-Item -LiteralPath $extractDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
     }
-} catch {
-    Write-Warning "OPie download failed: $_"
 }
+
+function Install-OPieSafe {
+    param([string]$AddonsDir)
+    $candidates = New-Object System.Collections.Generic.List[string]
+    try {
+        $opieMain = Invoke-WebRequest -Uri "https://www.townlong-yak.com/addons/opie" -UseBasicParsing
+        if ($opieMain.Content -match 'href="(/addons/opie/release/[\d.]+)"') {
+            $opieVerPage = Invoke-WebRequest -Uri ("https://www.townlong-yak.com" + $matches[1]) -UseBasicParsing
+            if ($opieVerPage.Content -match 'href="(/addons/gate/[a-f0-9]+/opie/OPie-[\d.]+\.zip)"') {
+                [void]$candidates.Add("https://www.townlong-yak.com" + $matches[1])
+            }
+        }
+    } catch {
+        # townlong scrape failed; CurseForge fallback still tried below
+    }
+    [void]$candidates.Add("https://mediafilez.forgecdn.net/files/9672/530/OPie-8.10.4.zip")
+
+    $opieDir = Join-Path $AddonsDir "OPie"
+    $installed = $false
+    foreach ($url in $candidates) {
+        $tmpZip = Join-Path $env:TEMP ("opie-candidate-" + [guid]::NewGuid().ToString("N") + ".zip")
+        $extractDir = Join-Path $env:TEMP ("opie-extract-" + [guid]::NewGuid().ToString("N"))
+        $backupDir = $null
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $tmpZip -UseBasicParsing
+            if (-not (Test-OPieZip -ZipPath $tmpZip)) { continue }
+            New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+            Expand-Archive -Path $tmpZip -DestinationPath $extractDir -Force
+            $newOpie = Join-Path $extractDir "OPie"
+            if (-not (Test-Path -LiteralPath $newOpie)) { continue }
+            $hadExisting = Test-Path -LiteralPath $opieDir
+            if ($hadExisting) {
+                $backupDir = Join-Path $AddonsDir ("OPie.bak-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+                Move-Item -LiteralPath $opieDir -Destination $backupDir -Force
+            }
+            try {
+                Move-Item -LiteralPath $newOpie -Destination $opieDir -Force
+                if ($backupDir -and (Test-Path -LiteralPath $backupDir)) {
+                    Remove-Item -LiteralPath $backupDir -Recurse -Force -ErrorAction SilentlyContinue
+                }
+                Write-Host "  Updated OPie"
+                $installed = $true
+                break
+            } catch {
+                if ($backupDir -and (Test-Path -LiteralPath $backupDir) -and -not (Test-Path -LiteralPath $opieDir)) {
+                    Move-Item -LiteralPath $backupDir -Destination $opieDir -Force -ErrorAction SilentlyContinue
+                }
+            }
+        } catch {
+            # try next candidate
+        } finally {
+            Remove-Item -LiteralPath $tmpZip -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $extractDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if (-not $installed) {
+        Write-Warning "ERROR: OPie update failed; existing OPie left in place"
+        $script:AddonUpdateFailed = $true
+    }
+}
+
+Install-OPieSafe -AddonsDir $addonsDir
 
 # AskMrRobot: scrape the section matching this flavor. Both TBC and Classic Era
 # builds ship as AskMrRobotClassic; the version differs per game version.
@@ -210,3 +317,4 @@ if ($amrSection) {
 
 Write-Host ""
 Write-Host "Done. /reload in-game to load new versions."
+if ($script:AddonUpdateFailed) { exit 1 }

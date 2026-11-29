@@ -111,7 +111,7 @@
 #
 # Never tracked: WTF/Config.wtf (machine-specific graphics/CVars), per-char
 # SavedVariables/ElvUI.lua (holds chat history), chat-cache.txt, macros, and
-# every other addon folder (ElvUI, Questie, BadBoy, OPie... install via scripts).
+# every other addon folder (ElvUI, Questie, OPie... install via scripts).
 #
 # Git can't re-include a file whose parent directory is ignored, so each
 # allowed level re-opens its directory (the `!.../` lines) before re-denying

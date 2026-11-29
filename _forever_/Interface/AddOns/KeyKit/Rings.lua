@@ -1,5 +1,6 @@
--- KeyKit OPie rings: Paladin M4/M5 buff rings, and a junk drawer on SHIFT-BUTTON3
--- for every class. Registers on ADDON_LOADED (SavedVariables ready), before
+-- KeyKit OPie rings: Paladin M4/M5 buff rings, a Paladin Ctrl-M3 target-context
+-- ring, and a junk drawer on SHIFT-BUTTON3 for every class. Registers on
+-- ADDON_LOADED (SavedVariables ready), before
 -- PLAYER_LOGIN (OPie locks AddDefaultRing after that).
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
@@ -83,6 +84,61 @@ local function RegisterPaladinRings()
     onOpen = 1,
     _u = "KKPldBls",
     v = 2,
+  })
+
+  -- PaladinTargetRing (Ctrl-M3, backup for M4/M5): one ring, three-way by target.
+  -- Enemy ([harm]): the seals (same set as M4). Friendly ([help], includes
+  -- yourself and dead friends): blessings on the current target, falling back to
+  -- yourself when the target is dead (no mouseover/focus step here). Anything
+  -- else ([noharm,nohelp]: no target, or a neutral/unattackable non-friendly
+  -- target): auras + Righteous Fury. The three conditions cover every case, so the
+  -- ring is never empty (same never-empty choice as M4).
+  R:AddDefaultRing("PaladinTargetRing", {
+    { id = "/cast {{spell:20154}}", sliceToken = "KKCtrlSealRighteousness",
+      show = "[harm]" },
+    { id = "/cast {{spell:21082}}", sliceToken = "KKCtrlSealCrusader",
+      show = "[harm]" },
+    { id = "/cast {{spell:1311649/1311656/20163/20419/20421/20422/20423}}",
+      sliceToken = "KKCtrlSealFury", show = "[harm]" },
+    { id = "/cast {{spell:20164}}", sliceToken = "KKCtrlSealJustice",
+      show = "[harm]" },
+    { id = "/cast {{spell:20165}}", sliceToken = "KKCtrlSealLight",
+      show = "[harm]" },
+    { id = "/cast {{spell:20166}}", sliceToken = "KKCtrlSealWisdom",
+      show = "[harm]" },
+    { id = "/cast {{spell:20375}}", sliceToken = "KKCtrlSealCommand",
+      show = "[harm]" },
+    { id = "/cast [@target,help,nodead][@player] {{spell:19740}}",
+      sliceToken = "KKCtrlBlsMight", show = "[help]" },
+    { id = "/cast [@target,help,nodead][@player] {{spell:19742}}",
+      sliceToken = "KKCtrlBlsWisdom", show = "[help]" },
+    { id = "/cast [@target,help,nodead][@player] {{spell:20217}}",
+      sliceToken = "KKCtrlBlsKings", show = "[help]" },
+    { id = "/cast [@target,help,nodead][@player] {{spell:25782}}",
+      sliceToken = "KKCtrlBlsGMight", show = "[help]" },
+    { id = "/cast [@target,help,nodead][@player] {{spell:25894}}",
+      sliceToken = "KKCtrlBlsGWisdom", show = "[help]" },
+    { id = "/cast [@target,help,nodead][@player] {{spell:25898}}",
+      sliceToken = "KKCtrlBlsGKings", show = "[help]" },
+    { id = "/cast [@player] {{spell:465}}", sliceToken = "KKCtrlAuraDevotion",
+      show = "[noharm,nohelp]" },
+    { id = "/cast [@player] {{spell:7294}}", sliceToken = "KKCtrlAuraRetribution",
+      show = "[noharm,nohelp]" },
+    { id = "/cast [@player] {{spell:19746}}", sliceToken = "KKCtrlAuraConcentration",
+      show = "[noharm,nohelp]" },
+    { id = "/cast [@player] {{spell:19876}}", sliceToken = "KKCtrlAuraShadowRes",
+      show = "[noharm,nohelp]" },
+    { id = "/cast [@player] {{spell:19888}}", sliceToken = "KKCtrlAuraFrostRes",
+      show = "[noharm,nohelp]" },
+    { id = "/cast [@player] {{spell:19891}}", sliceToken = "KKCtrlAuraFireRes",
+      show = "[noharm,nohelp]" },
+    { id = "/cast [@player] {{spell:25780}}", sliceToken = "KKCtrlRighteousFury",
+      show = "[noharm,nohelp]" },
+    name = "Seals, blessings or auras",
+    hotkey = "CTRL-BUTTON3",
+    limit = "PALADIN",
+    _u = "KKPldCtrl",
+    v = 1,
   })
 end
 

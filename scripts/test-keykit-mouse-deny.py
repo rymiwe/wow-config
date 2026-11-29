@@ -16,7 +16,7 @@ KEYKIT = ROOT / "_forever_" / "Interface" / "AddOns" / "KeyKit" / "KeyKit.lua"
 
 # Mirrors KeyKit.lua
 BIND_ALWAYS_DENY = {"BUTTON3"}
-BIND_TEMPLATE_DENY = {"BUTTON3", "BUTTON4", "BUTTON5", "SHIFT-BUTTON3"}
+BIND_TEMPLATE_DENY = {"BUTTON3", "BUTTON4", "BUTTON5", "SHIFT-BUTTON3", "CTRL-BUTTON3"}
 
 
 def soft_set_binding(key: str) -> bool:
@@ -61,6 +61,27 @@ def assert_source() -> None:
     )
     if not soft or "BIND_TEMPLATE_DENY" not in soft.group(1):
         raise AssertionError("SoftSetBinding must use BIND_TEMPLATE_DENY")
+    # CTRL-BUTTON3 is template-deny only (never always-deny).
+    tmpl = re.search(
+        r"local BIND_TEMPLATE_DENY = \{([^}]*)\}",
+        src,
+        re.S,
+    )
+    if not tmpl or '["CTRL-BUTTON3"] = true' not in tmpl.group(1):
+        raise AssertionError(
+            "BIND_TEMPLATE_DENY must contain [\"CTRL-BUTTON3\"] = true"
+        )
+    always = re.search(
+        r"local BIND_ALWAYS_DENY = \{([^}]*)\}",
+        src,
+        re.S,
+    )
+    if not always:
+        raise AssertionError("could not find BIND_ALWAYS_DENY in KeyKit.lua")
+    if "CTRL-BUTTON3" in always.group(1):
+        raise AssertionError(
+            "BIND_ALWAYS_DENY must not contain CTRL-BUTTON3"
+        )
 
 
 def undo_clear(key: str) -> bool:
@@ -71,7 +92,7 @@ def undo_clear(key: str) -> bool:
 def main() -> int:
     assert_source()
     # Profile-owned mouse binds must apply (Druid BUTTON5, Mage BUTTON4, etc.).
-    for key in ("BUTTON4", "BUTTON5", "SHIFT-BUTTON3"):
+    for key in ("BUTTON4", "BUTTON5", "SHIFT-BUTTON3", "CTRL-BUTTON3"):
         if not set_one(key):
             raise AssertionError(f"SetOne wrongly denies profile key {key}")
         if soft_set_binding(key):

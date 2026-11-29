@@ -31,13 +31,15 @@ end
 ---------------------------------------------------------------------------
 -- Binding work
 ---------------------------------------------------------------------------
--- BUTTON3 is always denied (pings: TOGGLEPINGLISTENER). BUTTON4, BUTTON5, and
--- SHIFT-BUTTON3 are denied only on template/bar-button unbind and stale-direct
--- reset (SoftSetBinding). Profile-owned YAML binds still go through SetOne, so
--- Mage/Rogue/etc. Mouse 4/5 spells apply exactly as before this series.
+-- BUTTON3 is always denied (pings: TOGGLEPINGLISTENER). BUTTON4, BUTTON5,
+-- SHIFT-BUTTON3, and CTRL-BUTTON3 are denied only on template/bar-button unbind
+-- and stale-direct reset (SoftSetBinding). Profile-owned YAML binds still go
+-- through SetOne, so Mage/Rogue/etc. Mouse 4/5 spells apply exactly as before
+-- this series.
 local BIND_ALWAYS_DENY = { BUTTON3 = true }
 local BIND_TEMPLATE_DENY = {
   BUTTON3 = true, BUTTON4 = true, BUTTON5 = true, ["SHIFT-BUTTON3"] = true,
+  ["CTRL-BUTTON3"] = true,
 }
 
 -- Template/bar unbind path only. Never used for a profile's own SetBindingSpell.

@@ -1,6 +1,6 @@
 @echo off
 REM Double-click to install the WoW: Forever kit (bars + binds + CVars + ElvUI
-REM profile + ElvUI/Questie/BadBoy/OPie). No SetupCore/class addons on Forever.
+REM profile + ElvUI/Questie/OPie). No SetupCore/class addons on Forever.
 echo.
 echo === wow-config: WoW Forever kit ===
 echo Make sure WoW is closed and you have launched WoW: Forever once.
