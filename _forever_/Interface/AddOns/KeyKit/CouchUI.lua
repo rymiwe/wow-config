@@ -1,5 +1,6 @@
--- KeyKit couch UI: chat dock, TSM task-list gate, Zygor corner anchor.
+-- KeyKit couch UI: chat dock, TSM task-list gate, Zygor one-time minimap placement.
 -- Forever-safe login hooks. No-op when the target addon or frame is missing.
+local _, ns = ...
 
 local function DockChats()
   if not FCF_DockFrame then return end
@@ -95,15 +96,17 @@ local function HookTSMTaskList()
 end
 
 ---------------------------------------------------------------------------
--- Zygor viewer: bottom-right corner, grows up, clear of the bar cluster.
+-- Zygor viewer: placed ONCE per character just above the ElvUI minimap.
 --
--- At UIScale 0.75 on 1920x1080 the UI parent is 2560x1920 units (1920/0.75).
--- Formless bar cluster: four 231-wide blocks, 3 apart = 933 wide, centers at
--- ±117 / ±351, so the right edge sits at 351 + 115.5 = 466.5 from center
--- (screen x = 1280 + 466.5 = 1746.5). That leaves 2560 - 1746.5 = 813.5 units
--- on the right for minimap (~200) + Zygor. Minimap is already
--- BOTTOMRIGHT,-4,49. Zygor anchors BOTTOMRIGHT,-280,260 (left of minimap,
--- above the utility row / chat), resizeup so it grows up.
+-- Zygor drags ZygorGuidesViewerFrameMaster (parent of ZGV.Frame) and saves
+-- it as ZGV.db.profile.frame_anchor = { point, nil, relPoint, x, y } against
+-- UIParent (Zygor Functions.lua SaveFrameAnchor / SetFrameAnchor). KeyKit
+-- puts the master's BOTTOMRIGHT ZYGOR_GAP above the minimap holder's
+-- TOPRIGHT, converts that to UIParent offsets (so it follows the minimap at
+-- any UI scale), writes it in Zygor's own format with resizeup (grows up),
+-- then sets KeyKitCharDB.zygorPlaced and never touches Zygor on login again.
+-- No hooks and no repeated SetPoint: Zygor owns the frame and saves your
+-- drags. /kk zygor re-snaps on demand (and re-saves).
 ---------------------------------------------------------------------------
 local ZYGOR_NAMES = {
   "ZygorGuidesViewerForever",
@@ -111,38 +114,11 @@ local ZYGOR_NAMES = {
   "ZygorGuidesViewerClassic",
   "ZygorGuidesViewer",
 }
-local ZYGOR_ANCHOR = { "BOTTOMRIGHT", "BOTTOMRIGHT", -280, 260 }
 
 local function ZygorSV()
   return _G.ZygorGuidesViewerForeverSettings
       or _G.ZygorGuidesViewerClassicSettings
       or _G.ZygorGuidesViewerSettings
-end
-
-local function ApplyZygorAnchor()
-  local sv = ZygorSV()
-  if not sv or type(sv) ~= "table" then return false end
-  sv.char = sv.char or {}
-  local name = UnitName("player")
-  local realm = GetRealmName()
-  local keys = { name }
-  if realm and realm ~= "" then
-    keys[#keys + 1] = name .. " - " .. realm
-  end
-  for _, key in ipairs(keys) do
-    sv.char[key] = sv.char[key] or {}
-    sv.char[key].resizeup = true
-    sv.char[key].frame_anchor = {
-      ZYGOR_ANCHOR[1], nil, ZYGOR_ANCHOR[2], ZYGOR_ANCHOR[3], ZYGOR_ANCHOR[4],
-    }
-  end
-  local viewer = _G.ZygorGuidesViewerFrame or (_G.ZGV and _G.ZGV.Frame)
-  if viewer and viewer.ClearAllPoints then
-    local parent = ElvUIParent or UIParent
-    viewer:ClearAllPoints()
-    viewer:SetPoint(ZYGOR_ANCHOR[1], parent, ZYGOR_ANCHOR[2], ZYGOR_ANCHOR[3], ZYGOR_ANCHOR[4])
-  end
-  return true
 end
 
 local function ZygorInstalled()
@@ -158,16 +134,53 @@ local function ZygorInstalled()
   return false
 end
 
-local function StartZygor()
-  if not ZygorInstalled() then return end
-  if ApplyZygorAnchor() then return end
-  local attempts = 0
-  local function retry()
-    attempts = attempts + 1
-    if ApplyZygorAnchor() then return end
-    if attempts < 5 then C_Timer.After(1, retry) end
+local ZYGOR_GAP = 4
+local ZYGOR_HOLDERS = { "ElvUI_MinimapHolder", "MMHolder", "Minimap" }
+
+local function MinimapHolder()
+  for _, n in ipairs(ZYGOR_HOLDERS) do
+    local f = _G[n]
+    if f and f.GetRight and f:GetRight() and f:GetTop() then return f end
   end
-  C_Timer.After(1, retry)
+end
+
+-- Place the viewer above the minimap and save it Zygor's way. True on success.
+local function SnapZygor()
+  local zgv = _G.ZGV
+  if not (zgv and zgv.db and zgv.db.profile and zgv.Frame) then return false end
+  local master = _G.ZygorGuidesViewerFrameMaster or zgv.Frame:GetParent()
+  local holder = MinimapHolder()
+  if not (master and master ~= UIParent and master.ClearAllPoints and holder) then
+    return false
+  end
+  local hs, ms = holder:GetEffectiveScale(), master:GetEffectiveScale()
+  local screenRight = UIParent:GetRight() * UIParent:GetEffectiveScale()
+  local x = (holder:GetRight() * hs - screenRight) / ms
+  local y = holder:GetTop() * hs / ms + ZYGOR_GAP
+  local anchor = { "BOTTOMRIGHT", nil, "BOTTOMRIGHT", x, y }
+  zgv.db.profile.resizeup = true
+  zgv.db.profile.frame_anchor = anchor
+  master:ClearAllPoints()
+  master:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", x, y)
+  KeyKitCharDB = KeyKitCharDB or {}
+  KeyKitCharDB.zygorPlaced = true
+  return true
+end
+ns.SnapZygor = SnapZygor
+
+-- Login: only until the first successful placement for this character.
+local function StartZygor()
+  if KeyKitCharDB and KeyKitCharDB.zygorPlaced then return end
+  if not ZygorInstalled() then return end
+  local attempts = 0
+  local function try()
+    if KeyKitCharDB and KeyKitCharDB.zygorPlaced then return end
+    attempts = attempts + 1
+    if SnapZygor() then return end
+    if attempts < 10 then C_Timer.After(1, try) end
+  end
+  -- Wait for Zygor's own frame_anchor restore and ElvUI's minimap layout.
+  C_Timer.After(3, try)
 end
 
 local boot = CreateFrame("Frame")
@@ -178,9 +191,6 @@ boot:SetScript("OnEvent", function(_, event, name)
     if name == "Blizzard_AuctionUI" or name == "Blizzard_AuctionHouseUI"
        or name == "TradeSkillMaster" or (name and name:find("TradeSkillMaster", 1, true)) then
       HookTSMTaskList()
-    end
-    for _, z in ipairs(ZYGOR_NAMES) do
-      if name == z then StartZygor() end
     end
     return
   end

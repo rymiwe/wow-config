@@ -1147,7 +1147,16 @@ end)
 
 SLASH_KEYKIT1 = "/keykit"
 SLASH_KEYKIT2 = "/kk"
-SlashCmdList.KEYKIT = function()
+SlashCmdList.KEYKIT = function(msg)
+  msg = (msg or ""):match("^%s*(.-)%s*$") or ""
+  if msg:lower() == "zygor" then
+    if ns.SnapZygor and ns.SnapZygor() then
+      print("KeyKit: Zygor viewer placed above the minimap. Drag it anywhere; KeyKit won't move it again.")
+    else
+      print("KeyKit: Zygor or the minimap isn't ready yet; try /kk zygor again in a moment.")
+    end
+    return
+  end
   if not frame then BuildFrame() end
   if frame:IsShown() then frame:Hide() else frame:Show() end
 end
