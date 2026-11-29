@@ -13,6 +13,9 @@ python3 scripts/gen-keykit-profiles.py --check
 echo "==> python3 scripts/test-keykit-mouse-deny.py"
 python3 scripts/test-keykit-mouse-deny.py
 
+echo "==> python3 scripts/test-keykit-ping-guard.py"
+python3 scripts/test-keykit-ping-guard.py
+
 echo "==> python3 scripts/check-keykit-anchors.py"
 python3 scripts/check-keykit-anchors.py
 
@@ -28,6 +31,7 @@ luacheck \
   _forever_/Interface/AddOns/KeyKit/Core.lua \
   _forever_/Interface/AddOns/KeyKit/Profiles.lua \
   _forever_/Interface/AddOns/KeyKit/Rings.lua \
-  _forever_/Interface/AddOns/KeyKit/CouchUI.lua
+  _forever_/Interface/AddOns/KeyKit/CouchUI.lua \
+  _forever_/Interface/AddOns/KeyKit/PingGuard.lua
 
 echo "keykit-check: ok"
