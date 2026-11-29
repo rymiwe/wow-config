@@ -183,6 +183,85 @@ local function StartZygor()
   C_Timer.After(3, try)
 end
 
+-- Zygor quest-item bar (ZygorGuidesViewer_ActionBar = ZGV.ActionBar.Frame): keep it
+-- on the guide window's left side (toward screen center), top edges aligned. Zygor's
+-- own snapped spot is above the window's top edge, which ends up on the step rows once
+-- the viewer grows upward. Anchored to UIParent at the window's current coordinates,
+-- like Zygor does, never to the window itself: a secure frame anchored to the viewer
+-- would make Zygor's own viewer moves blocked in combat. Re-applied from hooks only
+-- (no timer); in combat it is queued until PLAYER_REGEN_ENABLED. Zygor's saved
+-- actionbar_anchor and frame_anchor are left alone.
+local ITEMBAR_GAP = 4
+local itemBarPending = false
+local itemBarTableHooked = false
+local itemBarFrameHooked = false
+
+local function PlaceZygorItemBar()
+  local zgv = _G.ZGV
+  local bar = zgv and zgv.ActionBar and zgv.ActionBar.Frame
+  local guide = zgv and zgv.Frame
+  if not (bar and guide and bar.SetPoint) then return end
+  if InCombatLockdown() then
+    itemBarPending = true
+    return
+  end
+  local left, top = guide:GetLeft(), guide:GetTop()
+  if not (left and top) then return end
+  itemBarPending = false
+  local gs, bs = guide:GetEffectiveScale(), bar:GetEffectiveScale()
+  bar:ClearAllPoints()
+  bar:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", left * gs / bs - ITEMBAR_GAP, top * gs / bs)
+end
+
+local function HookZygorItemBarFrames()
+  if itemBarFrameHooked then return end
+  local zgv = _G.ZGV
+  local guide = zgv and zgv.Frame
+  local master = guide and guide.GetParent and guide:GetParent()
+  if not (master and master ~= UIParent) then return end
+  itemBarFrameHooked = true
+  guide:HookScript("OnSizeChanged", PlaceZygorItemBar)   -- viewer grows/shrinks
+  hooksecurefunc(master, "SetPoint", PlaceZygorItemBar)   -- frame_anchor restore, flip, /kk zygor
+  if type(guide.ResetWindow) == "function" then
+    hooksecurefunc(guide, "ResetWindow", PlaceZygorItemBar) -- Zygor's reset re-anchors the bar on top
+  end
+end
+
+local function HookZygorItemBar()
+  local zgv = _G.ZGV
+  local ab = zgv and zgv.ActionBar
+  if not ab then return end
+  if not itemBarTableHooked then
+    itemBarTableHooked = true
+    if type(ab.SavePosition) == "function" then
+      hooksecurefunc(ab, "SavePosition", PlaceZygorItemBar)   -- Zygor's own bar placement
+    end
+    if type(ab.SetScale) == "function" then
+      hooksecurefunc(ab, "SetScale", PlaceZygorItemBar)       -- bar scale changes the offsets
+    end
+    if type(ab.Initialise) == "function" then
+      hooksecurefunc(ab, "Initialise", function()            -- bar frame created
+        HookZygorItemBarFrames()
+        PlaceZygorItemBar()
+      end)
+    end
+    if type(zgv.ReanchorFrame) == "function" then
+      hooksecurefunc(zgv, "ReanchorFrame", PlaceZygorItemBar) -- resizeup flip
+    end
+    if type(zgv.AlignFrame) == "function" then
+      hooksecurefunc(zgv, "AlignFrame", PlaceZygorItemBar)    -- end of viewer drag
+    end
+  end
+  HookZygorItemBarFrames()
+  PlaceZygorItemBar()
+end
+
+local itemBarEvents = CreateFrame("Frame")
+itemBarEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+itemBarEvents:SetScript("OnEvent", function()
+  if itemBarPending then PlaceZygorItemBar() end
+end)
+
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:RegisterEvent("ADDON_LOADED")
@@ -192,10 +271,12 @@ boot:SetScript("OnEvent", function(_, event, name)
        or name == "TradeSkillMaster" or (name and name:find("TradeSkillMaster", 1, true)) then
       HookTSMTaskList()
     end
+    if name == "ZygorGuidesViewerForever" then HookZygorItemBar() end
     return
   end
   C_Timer.After(0.5, DockChats)
   C_Timer.After(2, DockChats)
   HookTSMTaskList()
   StartZygor()
+  HookZygorItemBar()
 end)
