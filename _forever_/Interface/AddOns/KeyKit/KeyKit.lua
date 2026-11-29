@@ -150,6 +150,31 @@ local function Formless()
   return FORMLESS[class] == true
 end
 
+-- True when a profile places at least one spell on a Ctrl key. Formless classes
+-- whose profiles never use Ctrl (Paladin, Shaman) skip bars 9 and 10.
+local function ProfileHasCtrl(p)
+  if not p or not p.binds then return false end
+  for _, b in ipairs(p.binds) do
+    if b.layer == "ctrl" then return true end
+  end
+  return false
+end
+
+-- Ctrl block (bars 9+10) only for formless classes with Ctrl binds on the
+-- selected profile, or on any class-default profile when nothing is selected.
+local function WantCtrlBlock()
+  if not Formless() then return false end
+  local _, class = UnitClass("player")
+  local cls = class and class:lower()
+  if selected and selected.class == cls then
+    return ProfileHasCtrl(selected)
+  end
+  for _, p in ipairs(ns.PROFILES or {}) do
+    if p.class == cls and ProfileHasCtrl(p) then return true end
+  end
+  return false
+end
+
 -- Key -> bar button: the wow-config bindings template (ns.BAR_KEYS, generated),
 -- plus the full Shift and Ctrl layers (ns.FORMLESS_KEYS) for classes that have them.
 local barKeys
@@ -288,10 +313,11 @@ end
 --     centered over the Plain and Alt blocks at the same height: x 0, y 199.
 -- A bar's position is set once per layout version, so a bar you move stays where
 -- you put it. Out of combat only.
-local BAR_LAYOUT_VERSION = 4       -- bump to place the bars again, once
+local BAR_LAYOUT_VERSION = 5       -- bump to place the bars again, once
 local BAR_SETUP = {
   -- name = { mover, full = position, compact = bar 2's position for form classes,
-  --          row = buttons in a one-row utility bar, formless = formless classes only }
+  --          row = buttons in a one-row utility bar, formless = formless classes only,
+  --          ctrl = Ctrl block only when the profile uses Ctrl binds }
   bar6  = { mover = "ElvAB_6",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,4", row = 12 },
   bar7  = { mover = "ElvAB_7",  full = "BOTTOM,ElvUIParent,BOTTOM,234,4", row = 6 },
   bar1  = { mover = "ElvAB_1",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,121" },
@@ -301,8 +327,8 @@ local BAR_SETUP = {
   bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,121",
             compact = "BOTTOM,ElvUIParent,BOTTOM,-442,4" },
   bar8  = { mover = "ElvAB_8",  full = "BOTTOM,ElvUIParent,BOTTOM,-351,43", formless = true },
-  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,351,121", formless = true },
-  bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,351,43", formless = true },
+  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,351,121", formless = true, ctrl = true },
+  bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,351,43", formless = true, ctrl = true },
 }
 -- The stance bar is not one of the ten bars: ElvUI gives it a mover (ShiftAB) and no
 -- AB.handledBars entry. Only its position is set here, never its button settings.
@@ -339,8 +365,17 @@ local function SetupBars()
   if not (AB and AB.handledBars and AB.UpdateButtonSettings and E.db and E.db.actionbar) then return end
   char.barsPlaced = char.barsPlaced or {}
   local formless = Formless()
+  local wantCtrl = WantCtrlBlock()
   for name, s in pairs(BAR_SETUP) do
-    local want = formless or not s.formless
+    -- Ctrl bars (9+10) need a formless class that actually binds Ctrl. Other
+    -- formless-only bars (Shift bar 8) stay on for every formless class.
+    -- Utility row (bar6/7) stays on: Ash has not confirmed those slots are empty.
+    local want
+    if s.ctrl then
+      want = wantCtrl
+    else
+      want = formless or not s.formless
+    end
     -- Only bar 2 has a second position. Every other bar sits in the same place for
     -- every class, so it keeps one tag and is not placed again on a class change.
     local compact = not formless and s.compact ~= nil
