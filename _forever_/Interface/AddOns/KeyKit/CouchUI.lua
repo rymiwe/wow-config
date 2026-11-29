@@ -2,15 +2,75 @@
 -- Forever-safe login hooks. No-op when the target addon or frame is missing.
 local _, ns = ...
 
+---------------------------------------------------------------------------
+-- Chat dock: close the unused chat slots, then dock only Loot / Trade.
+-- The client always has NUM_CHAT_WINDOWS (10) chat slots. Unused ones are
+-- hidden and unnamed (the tab says "Chat 6" ... "Chat 10"). Docking every
+-- CHAT_FRAMES entry (KeyKit 1.10-1.14) showed those slots and Voice as tabs
+-- and saved them docked in chat-cache.txt, so they came back every login.
+-- Anniversary ElvUIFixes prunes the same way. Never open or reset a chat
+-- window here; only close empty spare slots and dock by name.
+---------------------------------------------------------------------------
+local DOCK_CHAT_NAMES = { ["loot / trade"] = true, ["loot"] = true, ["trade"] = true }
+local SPARE_CHAT_NAMES = { ["voice"] = true }
+local warnedNoLootChat = false
+
+-- Lower-case, trimmed window name; "" when unnamed, nil when unknown.
+local function ChatWindowKey(index)
+  if not FCF_GetChatWindowInfo then return nil end
+  local name = FCF_GetChatWindowInfo(index)
+  if type(name) ~= "string" then return "" end
+  return (name:match("^%s*(.-)%s*$") or ""):lower()
+end
+
+-- True only when the window has no message groups and no channels.
+local function ChatWindowEmpty(index)
+  if not GetChatWindowMessages or not GetChatWindowChannels then return false end
+  return select("#", GetChatWindowMessages(index)) == 0
+     and select("#", GetChatWindowChannels(index)) == 0
+end
+
+-- Spare slot: unnamed, default "Chat N", or Voice, and empty. Never 1 or 2.
+local function IsSpareChatWindow(index)
+  if index <= 2 then return false end
+  local key = ChatWindowKey(index)
+  if key == nil then return false end
+  if key ~= "" and not key:match("^chat %d+$") and not SPARE_CHAT_NAMES[key] then
+    return false
+  end
+  return ChatWindowEmpty(index)
+end
+
+local function PruneSpareChatWindows()
+  if not FCF_Close then return end
+  for index = (NUM_CHAT_WINDOWS or 10), 3, -1 do
+    local chat = _G["ChatFrame" .. index]
+    if chat and (chat.isDocked or chat:IsShown()) and IsSpareChatWindow(index) then
+      pcall(FCF_Close, chat)
+    end
+  end
+end
+
+local function FindLootChat()
+  for index = 2, (NUM_CHAT_WINDOWS or 10) do
+    local key = ChatWindowKey(index)
+    if key and DOCK_CHAT_NAMES[key] then
+      local chat = _G["ChatFrame" .. index]
+      if chat then return chat end
+    end
+  end
+  return nil
+end
+
 local function DockChats()
   if not FCF_DockFrame then return end
-  for _, frameName in ipairs(CHAT_FRAMES or {}) do
-    local chat = _G[frameName]
-    if chat and chat ~= ChatFrame1 then
-      if not chat.isDocked then
-        FCF_DockFrame(chat)
-      end
-    end
+  PruneSpareChatWindows()
+  local loot = FindLootChat()
+  if loot then
+    if not loot.isDocked then FCF_DockFrame(loot) end
+  elseif not warnedNoLootChat then
+    warnedNoLootChat = true
+    print("|cff33ff99KeyKit|r: no Loot / Trade chat window found; chat tabs left as they are.")
   end
   if FCF_DockUpdate then FCF_DockUpdate() end
   if GeneralDockManager and ChatFrame1 then

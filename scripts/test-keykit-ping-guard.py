@@ -193,8 +193,9 @@ def assert_across_keykit() -> None:
 
 def assert_toc_and_check() -> None:
     toc = TOC.read_text(encoding="utf-8")
-    if "## Version: 1.14" not in toc:
-        fail('KeyKit.toc must have "## Version: 1.14"')
+    ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 14):
+        fail('KeyKit.toc must have "## Version: 1.14" or later')
     if "PingGuard.lua" not in toc:
         fail("KeyKit.toc must list PingGuard.lua")
     sh = CHECK_SH.read_text(encoding="utf-8")
