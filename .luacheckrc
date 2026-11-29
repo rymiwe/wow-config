@@ -64,6 +64,11 @@ globals = {
   -- Chat dock (CouchUI.lua)
   "FCF_DockFrame",
   "FCF_DockUpdate",
+  "FCF_Close",
+  "FCF_GetChatWindowInfo",
+  "GetChatWindowMessages",
+  "GetChatWindowChannels",
+  "NUM_CHAT_WINDOWS",
   "CHAT_FRAMES",
   "ChatFrame1",
   "GeneralDockManager",
