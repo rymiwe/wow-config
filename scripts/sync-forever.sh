@@ -17,7 +17,7 @@
 #   WTF/Config.wtf (graphics/CVars are per machine), per-character ElvUI.lua
 #   (chat history), per-character KeyKit.lua (Undo / direct / barsPlaced),
 #   chat-cache.txt, macros, and every other addon folder
-#   (ElvUI, Questie, BadBoy, OPie... - update those with update-addons.sh).
+#   (ElvUI, Questie, OPie... - update those with update-addons.sh).
 #
 # UIScale: ElvUI stores the UI scale inside the account ElvUI.lua. Each
 # screen needs its own (Deck 0.7111, BLD 0.6). When this script writes the

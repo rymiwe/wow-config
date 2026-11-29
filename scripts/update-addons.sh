@@ -6,9 +6,9 @@
 # Flavor-aware: defaults to _anniversary_ (unchanged behavior). Pass
 # --flavor _classic_era_ to refresh the Classic Era / SoD client instead, or
 # --flavor _forever_ for WoW: Forever (1.60.1, Interface 16001, exe Wow.exe).
-# The Forever set is ElvUI, Questie, BadBoy, OPie only (WeakAuras has no
-# Forever build yet; AMR/TotemTimers unconfirmed). WITH_BARTENDER4=1 also
-# fetches Bartender4 (off by default: it duplicates ElvUI's action bars).
+# The Forever set is ElvUI, Questie, OPie only (WeakAuras has no Forever
+# build yet; AMR/TotemTimers unconfirmed). WITH_BARTENDER4=1 also fetches
+# Bartender4 (off by default: it duplicates ElvUI's action bars).
 # The Era set skips TotemTimers (Anniversary-only patched fork) and scrapes
 # the "Classic" AskMrRobot section instead of "TBC".
 #
@@ -152,7 +152,10 @@ if [[ "$FLAVOR" != "_forever_" ]]; then
     fetch_addon_zip "WeakAuras" "$(github_latest_zip WeakAuras/WeakAuras2)"
 fi
 fetch_addon_zip "Questie"   "$(github_latest_zip Questie/Questie)"
-fetch_addon_zip "BadBoy"    "$(github_latest_zip funkydude/BadBoy)"
+# BadBoy: Anniversary / Classic Era only (uninstalled from Forever).
+if [[ "$FLAVOR" != "_forever_" ]]; then
+    fetch_addon_zip "BadBoy"    "$(github_latest_zip funkydude/BadBoy)"
+fi
 
 if [[ "$FLAVOR" == "_forever_" && "${WITH_BARTENDER4:-0}" == "1" ]]; then
     fetch_addon_zip "Bartender4" "$(github_latest_zip Nevcairiel/Bartender4)"

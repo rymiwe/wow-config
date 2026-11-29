@@ -7,7 +7,7 @@
 .DESCRIPTION
   Flavor-aware: defaults to _anniversary_ (unchanged behavior). Pass
   -Flavor _classic_era_ to refresh the Classic Era / SoD client instead, or
-  -Flavor _forever_ for WoW: Forever (ElvUI, Questie, BadBoy, OPie; set
+  -Flavor _forever_ for WoW: Forever (ElvUI, Questie, OPie; set
   $env:WITH_BARTENDER4=1 to add Bartender4).
   The Era set skips TotemTimers (Anniversary-only patched fork) and scrapes
   the "Classic" AskMrRobot section instead of "TBC".
@@ -161,7 +161,10 @@ if ($Flavor -ne "_forever_") {
     Install-AddonZip "WeakAuras" (Get-GitHubLatestZipUrl "WeakAuras/WeakAuras2") $addonsDir
 }
 Install-AddonZip "Questie"   (Get-GitHubLatestZipUrl "Questie/Questie")     $addonsDir
-Install-AddonZip "BadBoy"    (Get-GitHubLatestZipUrl "funkydude/BadBoy")    $addonsDir
+# BadBoy: Anniversary / Classic Era only (uninstalled from Forever).
+if ($Flavor -ne "_forever_") {
+    Install-AddonZip "BadBoy"    (Get-GitHubLatestZipUrl "funkydude/BadBoy")    $addonsDir
+}
 
 # Bartender4 (Forever-ready) is opt-in: it duplicates ElvUI action bars.
 if ($Flavor -eq "_forever_" -and $env:WITH_BARTENDER4 -eq "1") {
