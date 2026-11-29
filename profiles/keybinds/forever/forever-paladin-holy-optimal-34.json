@@ -1,0 +1,157 @@
+{
+  "id": "forever-paladin-holy-optimal-34",
+  "title": "Holy Optimal paladin, level 34-39",
+  "subtitle": "New at 34: Shift-G Divine Shield",
+  "summary": "Holy Optimal paladin keys as of level 34. New: Shift-G Divine Shield.",
+  "class": "paladin",
+  "level": 34,
+  "levels": "34-39",
+  "spec": "Holy Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "2",
+      "mod": null,
+      "action": "Holy Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "3",
+      "mod": null,
+      "action": "Consecration",
+      "role": "rotation"
+    },
+    {
+      "key": "4",
+      "mod": null,
+      "action": "Exorcism",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Seal of Righteousness",
+      "role": "buff"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Flash of Light",
+      "role": "heal"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Blessing of Freedom",
+      "role": "buff"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Judgement",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Purify",
+      "role": "heal"
+    },
+    {
+      "key": "Q",
+      "mod": "shift",
+      "action": "Seal of the Crusader",
+      "role": "buff"
+    },
+    {
+      "key": "R",
+      "mod": "shift",
+      "action": "Holy Light",
+      "role": "heal"
+    },
+    {
+      "key": "T",
+      "mod": "shift",
+      "action": "Blessing of Protection",
+      "role": "buff"
+    },
+    {
+      "key": "G",
+      "mod": "shift",
+      "action": "Divine Shield",
+      "role": "defensive"
+    },
+    {
+      "key": "`",
+      "mod": "alt",
+      "action": "Divine Intervention",
+      "role": "defensive"
+    },
+    {
+      "key": "R",
+      "mod": "alt",
+      "action": "Lay on Hands",
+      "role": "heal"
+    },
+    {
+      "key": "T",
+      "mod": "alt",
+      "action": "Redemption",
+      "role": "heal"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Turn Undead",
+      "role": "cc"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Blessing of Kings",
+    "Blessing of Might",
+    "Blessing of Sacrifice",
+    "Blessing of Wisdom",
+    "Cleanse",
+    "Concentration Aura",
+    "Devotion Aura",
+    "Divine Favor",
+    "Divine Protection",
+    "Fire Resistance Aura",
+    "Frost Resistance Aura",
+    "Hammer of Wrath",
+    "Hammer of the Righteous",
+    "Holy Shock",
+    "Holy Wrath",
+    "Light's Vigil",
+    "Oath of Light",
+    "Retribution Aura",
+    "Righteous Fury",
+    "Seal of Command",
+    "Seal of Fury",
+    "Seal of Justice",
+    "Shadow Resistance Aura"
+  ]
+}
