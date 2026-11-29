@@ -60,6 +60,15 @@ globals = {
   "ElvUI",
   -- OPie (OptionalDeps; Rings.lua)
   "OPie",
+  -- Chat dock (CouchUI.lua)
+  "FCF_DockFrame",
+  "FCF_DockUpdate",
+  "CHAT_FRAMES",
+  "ChatFrame1",
+  "GeneralDockManager",
+  "RightChatPanel",
+  "RightChatToggleButton",
+  "RightChatDataPanel",
   -- WoW Lua helpers
   "date",
   "debugstack",
