@@ -8,7 +8,8 @@
   Flavor-aware: defaults to _anniversary_ (unchanged behavior). Pass
   -Flavor _classic_era_ to refresh the Classic Era / SoD client instead, or
   -Flavor _forever_ for WoW: Forever (ElvUI, Questie, OPie; set
-  $env:WITH_BARTENDER4=1 to add Bartender4).
+  $env:WITH_BARTENDER4=1 to add Bartender4). QuestieTrace (ships inside the
+  Questie zip) is skipped unless $env:WITH_QUESTIETRACE=1.
   The Era set skips TotemTimers (Anniversary-only patched fork) and scrapes
   the "Classic" AskMrRobot section instead of "TBC".
 
@@ -161,7 +162,35 @@ if ($Flavor -eq "_classic_era_" -and $elvuiEraDev) {
 if ($Flavor -ne "_forever_") {
     Install-AddonZip "WeakAuras" (Get-GitHubLatestZipUrl "WeakAuras/WeakAuras2") $addonsDir
 }
-Install-AddonZip "Questie"   (Get-GitHubLatestZipUrl "Questie/Questie")     $addonsDir
+# Questie zip may also ship QuestieTrace; skip it unless opted in.
+function Install-QuestieZip {
+    param([string]$Url, [string]$DestDir)
+    if (-not $Url) { Write-Warning "Questie has no download URL (upstream changed?)"; return }
+    $withTrace = ($env:WITH_QUESTIETRACE -eq "1")
+    $tmp = Join-Path $env:TEMP "addon-Questie.zip"
+    $extractDir = Join-Path $env:TEMP ("questie-extract-" + [guid]::NewGuid().ToString("N"))
+    try {
+        Invoke-WebRequest -Uri $Url -OutFile $tmp -UseBasicParsing
+        New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+        Expand-Archive -Path $tmp -DestinationPath $extractDir -Force
+        Get-ChildItem -LiteralPath $extractDir -Directory | ForEach-Object {
+            if ($_.Name -eq "QuestieTrace" -and -not $withTrace) {
+                Write-Host "  Skipping QuestieTrace (set WITH_QUESTIETRACE=1 to install)"
+                return
+            }
+            $to = Join-Path $DestDir $_.Name
+            if (Test-Path -LiteralPath $to) { Remove-Item -LiteralPath $to -Recurse -Force }
+            Copy-Item -LiteralPath $_.FullName -Destination $to -Recurse -Force
+        }
+        Write-Host "  Updated Questie"
+    } catch {
+        Write-Warning "Questie update failed: $_"
+    } finally {
+        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $extractDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+Install-QuestieZip (Get-GitHubLatestZipUrl "Questie/Questie") $addonsDir
 # BadBoy: Anniversary / Classic Era only (uninstalled from Forever).
 if ($Flavor -ne "_forever_") {
     Install-AddonZip "BadBoy"    (Get-GitHubLatestZipUrl "funkydude/BadBoy")    $addonsDir

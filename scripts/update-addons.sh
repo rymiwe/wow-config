@@ -9,6 +9,8 @@
 # The Forever set is ElvUI, Questie, OPie only (WeakAuras has no Forever
 # build yet; AMR/TotemTimers unconfirmed). WITH_BARTENDER4=1 also fetches
 # Bartender4 (off by default: it duplicates ElvUI's action bars).
+# QuestieTrace (ships inside the Questie zip) is skipped unless
+# WITH_QUESTIETRACE=1.
 # The Era set skips TotemTimers (Anniversary-only patched fork) and scrapes
 # the "Classic" AskMrRobot section instead of "TBC".
 #
@@ -152,7 +154,36 @@ fi
 if [[ "$FLAVOR" != "_forever_" ]]; then
     fetch_addon_zip "WeakAuras" "$(github_latest_zip WeakAuras/WeakAuras2)"
 fi
-fetch_addon_zip "Questie"   "$(github_latest_zip Questie/Questie)"
+# Questie zip may also ship QuestieTrace; skip it unless opted in.
+install_questie_zip() {
+    local url="$1"
+    if [[ -z "$url" ]]; then
+        echo "WARN: Questie has no download URL (upstream changed?)" >&2
+        return 0
+    fi
+    local tmp extract dir base
+    tmp="$(mktemp "${TMPDIR:-/tmp}/addon-Questie.XXXXXX.zip")" || return 0
+    extract="$(mktemp -d "${TMPDIR:-/tmp}/questie-extract.XXXXXX")" || { rm -f "$tmp"; return 0; }
+    if curl -fsSL "$url" -o "$tmp" 2>/dev/null && unzip -qo "$tmp" -d "$extract" 2>/dev/null; then
+        for dir in "$extract"/*/; do
+            [[ -d "$dir" ]] || continue
+            base="$(basename "$dir")"
+            if [[ "$base" == "QuestieTrace" && "${WITH_QUESTIETRACE:-0}" != "1" ]]; then
+                echo "  Skipping QuestieTrace (set WITH_QUESTIETRACE=1 to install)"
+                continue
+            fi
+            rm -rf "$ADDONS_DIR/$base"
+            cp -R "$dir" "$ADDONS_DIR/$base"
+        done
+        echo "  Updated Questie"
+    else
+        echo "WARN: Questie download/unzip failed" >&2
+    fi
+    rm -f "$tmp"
+    rm -rf "$extract"
+    return 0
+}
+install_questie_zip "$(github_latest_zip Questie/Questie)"
 # BadBoy: Anniversary / Classic Era only (uninstalled from Forever).
 if [[ "$FLAVOR" != "_forever_" ]]; then
     fetch_addon_zip "BadBoy"    "$(github_latest_zip funkydude/BadBoy)"

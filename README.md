@@ -96,7 +96,8 @@ WoW: Forever (client 1.60.1, Interface 16001, folder `_forever_`, exe `Wow.exe`)
 runs the modern addon API, so SetupCore and the class addons are **not** installed
 there. The kit ships our **bar layout, keybinds, CVars and ElvUI profile**, plus
 ElvUI, Questie and OPie (all have Forever builds). WeakAuras has no
-Forever build yet; Bartender4 is opt-in (`WITH_BARTENDER4=1`). Zygor is paid:
+Forever build yet; Bartender4 is opt-in (`WITH_BARTENDER4=1`); QuestieTrace is
+opt-in (`WITH_QUESTIETRACE=1`). Zygor is paid:
 install it with the Zygor client into `_forever_`.
 
 Launch WoW: Forever once first (creates `_forever_/WTF/Account/...`), close it, then:
