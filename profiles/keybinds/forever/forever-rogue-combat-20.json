@@ -122,5 +122,13 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Blind",
+    "Cheap Shot",
+    "Distract",
+    "Kidney Shot",
+    "Premeditation",
+    "Vanish"
   ]
 }

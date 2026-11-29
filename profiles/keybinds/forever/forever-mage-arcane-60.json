@@ -164,5 +164,9 @@
       "action": "Frost Ward",
       "role": "defensive"
     }
+  ],
+  "junk": [
+    "Fireball",
+    "Presence of Mind"
   ]
 }

@@ -212,5 +212,19 @@
       "action": "Innervate",
       "role": "buff"
     }
+  ],
+  "junk": [
+    "Claw",
+    "Demoralizing Roar",
+    "Enrage",
+    "Faerie Fire",
+    "Ferocious Bite",
+    "Insect Swarm",
+    "Maul",
+    "Rake",
+    "Ravage",
+    "Rip",
+    "Tiger's Fury",
+    "Tranquility"
   ]
 }

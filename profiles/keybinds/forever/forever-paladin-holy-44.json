@@ -176,5 +176,12 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Holy Wrath",
+    "Lay on Hands",
+    "Seal of Fury",
+    "Seal of Justice",
+    "Seal of the Crusader"
   ]
 }

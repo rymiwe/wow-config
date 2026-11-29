@@ -170,5 +170,14 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Cleanse",
+    "Divine Intervention",
+    "Divine Shield",
+    "Fire Resistance Aura",
+    "Frost Resistance Aura",
+    "Hammer of Wrath",
+    "Holy Wrath"
   ]
 }

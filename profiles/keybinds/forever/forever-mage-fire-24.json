@@ -152,5 +152,11 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Cone of Cold",
+    "Frostbolt",
+    "Polymorph: Cow",
+    "Presence of Mind"
   ]
 }

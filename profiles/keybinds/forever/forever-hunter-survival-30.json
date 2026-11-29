@@ -170,5 +170,14 @@
       "action": "Pet ability 1",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Aspect of the Falcon",
+    "Aspect of the Pack",
+    "Aspect of the Wild",
+    "Enchanted Flare",
+    "Freezing Trap",
+    "Immolation Trap",
+    "Tranquilizing Shot"
   ]
 }

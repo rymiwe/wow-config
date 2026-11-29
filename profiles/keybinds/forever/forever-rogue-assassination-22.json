@@ -116,5 +116,14 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Ambush",
+    "Backstab",
+    "Blind",
+    "Cheap Shot",
+    "Expose Armor",
+    "Kidney Shot",
+    "Premeditation"
   ]
 }

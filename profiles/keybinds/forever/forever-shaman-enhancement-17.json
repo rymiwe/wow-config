@@ -86,5 +86,22 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Chain Lightning",
+    "Cure Disease",
+    "Flame Shock",
+    "Frost Shock",
+    "Frostbrand Weapon",
+    "Ghost Wolf",
+    "Grace of Air Totem",
+    "Lesser Healing Wave",
+    "Mana Spring Totem",
+    "Stormstrike",
+    "Water Breathing",
+    "Water Walking",
+    "Windfury Totem",
+    "Windfury Weapon"
   ]
 }

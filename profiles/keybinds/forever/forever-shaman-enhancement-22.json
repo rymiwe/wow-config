@@ -128,5 +128,16 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Chain Lightning",
+    "Grace of Air Totem",
+    "Lightning Bolt",
+    "Mana Spring Totem",
+    "Stormstrike",
+    "Water Walking",
+    "Windfury Totem",
+    "Windfury Weapon"
   ]
 }

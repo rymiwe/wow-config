@@ -116,5 +116,16 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Abolish Disease",
+    "Divine Spirit",
+    "Greater Heal",
+    "Holy Fire",
+    "Inner Focus",
+    "Mind Flay",
+    "Prayer of Healing",
+    "Shadow Protection",
+    "Smite"
   ]
 }

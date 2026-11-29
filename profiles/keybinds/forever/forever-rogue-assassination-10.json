@@ -80,5 +80,20 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Ambush",
+    "Backstab",
+    "Blind",
+    "Cheap Shot",
+    "Distract",
+    "Expose Armor",
+    "Garrote",
+    "Instant Poison",
+    "Kick",
+    "Kidney Shot",
+    "Premeditation",
+    "Rupture",
+    "Vanish"
   ]
 }

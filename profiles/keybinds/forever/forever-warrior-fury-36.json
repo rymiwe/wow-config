@@ -170,5 +170,15 @@
       "action": "Intimidating Shout",
       "role": "cc"
     }
+  ],
+  "junk": [
+    "Cleave",
+    "Death Wish",
+    "Demoralizing Shout",
+    "Hamstring",
+    "Pummel",
+    "Recklessness",
+    "Revenge",
+    "Shield Block"
   ]
 }

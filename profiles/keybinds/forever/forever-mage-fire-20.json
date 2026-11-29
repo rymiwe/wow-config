@@ -134,5 +134,14 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Cone of Cold",
+    "Counterspell",
+    "Frost Ward",
+    "Frostbolt",
+    "Polymorph: Cow",
+    "Presence of Mind",
+    "Scorch"
   ]
 }

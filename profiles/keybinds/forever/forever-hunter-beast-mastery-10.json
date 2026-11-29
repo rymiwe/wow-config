@@ -110,5 +110,24 @@
       "action": "Pet ability 1",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Aspect of the Beast",
+    "Aspect of the Cheetah",
+    "Aspect of the Falcon",
+    "Aspect of the Pack",
+    "Aspect of the Wild",
+    "Dismember",
+    "Enchanted Flare",
+    "Freezing Trap",
+    "Immolation Trap",
+    "Mend Pet",
+    "Mongoose Bite",
+    "Multi-Shot",
+    "Rapid Fire",
+    "Track Hidden",
+    "Track Undead",
+    "Tranquilizing Shot",
+    "Wing Clip"
   ]
 }

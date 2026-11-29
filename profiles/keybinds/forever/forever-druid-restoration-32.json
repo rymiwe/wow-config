@@ -176,5 +176,25 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Barkskin",
+    "Claw",
+    "Demoralizing Roar",
+    "Dire Bear Form",
+    "Enrage",
+    "Faerie Fire",
+    "Ferocious Bite",
+    "Frenzied Regeneration",
+    "Hurricane",
+    "Innervate",
+    "Insect Swarm",
+    "Maul",
+    "Pounce",
+    "Rake",
+    "Ravage",
+    "Rip",
+    "Tiger's Fury",
+    "Tranquility"
   ]
 }

@@ -116,5 +116,17 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Blink",
+    "Cone of Cold",
+    "Counterspell",
+    "Evocation",
+    "Fire Ward",
+    "Fireball",
+    "Frost Ward",
+    "Polymorph: Cow",
+    "Presence of Mind",
+    "Scorch"
   ]
 }

@@ -176,5 +176,14 @@
       "action": "Mocking Blow",
       "role": "cc"
     }
+  ],
+  "junk": [
+    "Disarm",
+    "Intimidating Shout",
+    "Overpower",
+    "Rend",
+    "Revenge",
+    "Shield Block",
+    "Sunder Armor"
   ]
 }

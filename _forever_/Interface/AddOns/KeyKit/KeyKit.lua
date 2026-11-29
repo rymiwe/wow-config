@@ -643,6 +643,7 @@ local function Apply()
   local which = frame.charOnly:GetChecked() and CHARACTER or ACCOUNT
   SaveBindings(which)
   char.undo = snap
+  char.appliedProfileId = selected.id
   frame.undo:Enable()
   local msg = ("Applied %s: placed %d on bars, %d placeholders, %d keys bound, saved for %s."):format(
     selected.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")

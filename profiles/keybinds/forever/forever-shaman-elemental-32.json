@@ -146,5 +146,12 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Frost Shock",
+    "Grace of Air Totem",
+    "Stormstrike",
+    "Windfury Totem"
   ]
 }

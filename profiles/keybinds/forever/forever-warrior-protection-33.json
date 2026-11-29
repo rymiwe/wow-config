@@ -164,5 +164,16 @@
       "action": "Intimidating Shout",
       "role": "cc"
     }
+  ],
+  "junk": [
+    "Cleave",
+    "Death Wish",
+    "Demoralizing Shout",
+    "Hamstring",
+    "Overpower",
+    "Pummel",
+    "Recklessness",
+    "Sunder Armor",
+    "Whirlwind"
   ]
 }

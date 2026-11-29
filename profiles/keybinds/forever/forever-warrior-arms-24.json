@@ -140,5 +140,20 @@
       "action": "Disarm",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Berserker Rage",
+    "Berserker Stance",
+    "Death Wish",
+    "Hamstring",
+    "Intercept",
+    "Intimidating Shout",
+    "Pummel",
+    "Recklessness",
+    "Revenge",
+    "Shield Block",
+    "Shield Wall",
+    "Sunder Armor",
+    "Whirlwind"
   ]
 }

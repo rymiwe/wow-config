@@ -134,5 +134,14 @@
       "action": "Pet ability 1",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Bane of Doom",
+    "Death Coil",
+    "Howl of Terror",
+    "Inferno",
+    "Shadow Bolt",
+    "Shadow Ward",
+    "Soul Fire"
   ]
 }

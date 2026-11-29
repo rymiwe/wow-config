@@ -92,5 +92,20 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Abolish Disease",
+    "Devouring Plague",
+    "Dispel Magic",
+    "Divine Spirit",
+    "Flash Heal",
+    "Greater Heal",
+    "Heal",
+    "Holy Fire",
+    "Inner Focus",
+    "Mind Flay",
+    "Prayer of Healing",
+    "Shackle Undead",
+    "Shadow Protection"
   ]
 }

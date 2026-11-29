@@ -58,6 +58,11 @@ SPELL_ALIASES = {"Feral Charge (Bear)": "Feral Charge"}
 # Actions KeyKit can show but not set: rings from other addons, cursor tricks.
 PREVIEW_ONLY = {"raid markers"}
 
+# Non-spells that must not enter the OPie junk drawer.
+JUNK_SKIP = {
+    "Attack", "Hearthstone", "Follow", "Pet ability 1", "Stay or Move To", "Mine!",
+}
+
 
 def norm_mod(mod):
     if mod in (None, "", "none"):
@@ -349,11 +354,26 @@ def _pretty_key(raw: str) -> str:
     return f"{mod.capitalize()}-{key}" if mod else key
 
 
-def keymap_profiles(data: dict, paladin_roles: dict) -> tuple[dict[str, dict], list[str]]:
+def keymap_profiles(data: dict, paladin_roles: dict,
+                    talent_swaps: list[dict] | None = None) -> tuple[dict[str, dict], list[str]]:
     """Return ({filename: profile}, problems). Each step is cumulative."""
     out: dict[str, dict] = {}
     problems: list[str] = []
+    swap_names_by_class: dict[str, set[str]] = {}
+    for swap in talent_swaps or []:
+        cls = swap.get("class")
+        if not cls:
+            continue
+        swap_names_by_class.setdefault(cls, set())
+        for key in ("known", "takes_slot_of"):
+            if swap.get(key):
+                swap_names_by_class[cls].add(swap[key])
+    universes = {
+        cls: class_spell_universe(data, cls, swap_names_by_class.get(cls))
+        for cls in data
+    }
     for cls, specs in data.items():
+        universe = universes[cls]
         for spec, body in specs.items():
             levels = sorted(body["changes"])
             state: dict[str, str] = {}
@@ -374,6 +394,13 @@ def keymap_profiles(data: dict, paladin_roles: dict) -> tuple[dict[str, dict], l
                 binds = {}
                 for raw, spell in state.items():
                     binds[split_key(raw)] = spell
+                bind_list = [
+                    dict(
+                        {"key": key, "mod": mod, "action": spell, "role": role_for(spell, paladin_roles)},
+                        **({"item": spell} if spell == "Hearthstone" else {}),
+                    )
+                    for (key, mod), spell in sorted(binds.items(), key=_bind_sort)
+                ]
                 pid = f"forever-{cls}-{slug(spec)}-{lvl:02d}"
                 out[pid + ".json"] = {
                     "id": pid,
@@ -395,13 +422,8 @@ def keymap_profiles(data: dict, paladin_roles: dict) -> tuple[dict[str, dict], l
                         "Each step builds on the one before, so applying the next step over this one is safe.",
                         "Talent spells are not included. Put those on an empty key yourself.",
                     ],
-                    "binds": [
-                        dict(
-                            {"key": key, "mod": mod, "action": spell, "role": role_for(spell, paladin_roles)},
-                            **({"item": spell} if spell == "Hearthstone" else {}),
-                        )
-                        for (key, mod), spell in sorted(binds.items(), key=_bind_sort)
-                    ],
+                    "binds": bind_list,
+                    "junk": profile_junk(universe, bind_list),
                 }
             want = {split_key(k): v for k, v in body["at_60"].items()}
             got = {split_key(k): v for k, v in state.items()}
@@ -487,7 +509,50 @@ def look_only_binds(p: dict) -> list[dict]:
     if p.get("class") == "paladin":
         extra.append({"key": "MOUSE4", "mod": None, "action": "Auras (OPie)", "role": "buff"})
         extra.append({"key": "MOUSE5", "mod": None, "action": "Blessings (OPie)", "role": "buff"})
+    extra.append({"key": "MOUSE3", "mod": "shift", "action": "Junk drawer (OPie)", "role": "utility"})
     return extra
+
+
+def junkable_spell(name: str | None) -> bool:
+    """True only for a single real spell name safe to /cast in the junk drawer."""
+    if not name or name in JUNK_SKIP:
+        return False
+    if name in SPELL_ALIASES:
+        name = SPELL_ALIASES[name]
+    low = name.lower()
+    if low in COMMANDS or low in PREVIEW_ONLY:
+        return False
+    # Look-only labels, compound keymap notes, items — not one castable spell.
+    if "(" in name or " or " in low:
+        return False
+    return True
+
+
+def class_spell_universe(data: dict, cls: str, talent_swap_names: set[str] | None = None) -> set[str]:
+    """Every spell name that appears in this class's YAML, plus talent-swap names."""
+    names: set[str] = set()
+    for body in data.get(cls, {}).values():
+        for step in body["changes"].values():
+            for spell in step.values():
+                if junkable_spell(spell):
+                    names.add(SPELL_ALIASES.get(spell, spell))
+        for spell in body["at_60"].values():
+            if junkable_spell(spell):
+                names.add(SPELL_ALIASES.get(spell, spell))
+    for name in talent_swap_names or ():
+        if junkable_spell(name):
+            names.add(name)
+    return names
+
+
+def profile_junk(universe: set[str], binds: list[dict]) -> list[str]:
+    bound = set()
+    for b in binds:
+        action = b.get("action")
+        if junkable_spell(action):
+            bound.add(SPELL_ALIASES.get(action, action))
+    return sorted(universe - bound)
+
 
 
 def render(profiles: list[tuple[Path, dict]], formless: dict[str, str]) -> tuple[str, list[str]]:
@@ -533,6 +598,12 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str]) -> tuple
                 preview += 1
             out.append("      { " + ", ".join(fields) + " },")
         out.append("    },")
+        junk = p.get("junk") or []
+        if junk:
+            out.append("    junk = {")
+            for spell in junk:
+                out.append(f"      {lua_str(spell)},")
+            out.append("    },")
         out.append("  },")
         report.append((p["class"], applied, preview))
     out.append("}")
@@ -567,7 +638,7 @@ def main(argv=None) -> int:
 
     # 1. YAML -> JSON
     keymaps = read_keymaps()
-    generated, problems = keymap_profiles(keymaps, PALADIN_ROLES)
+    generated, problems = keymap_profiles(keymaps, PALADIN_ROLES, talent_swaps=None)
     shift_bar = {k for k, c in bar_keys().items() if c.startswith("ELVUIBAR2BUTTON")}
     missing = sorted(k for k in used_keys(keymaps, "shift") if f"SHIFT-{k}" not in shift_bar)
     if missing:

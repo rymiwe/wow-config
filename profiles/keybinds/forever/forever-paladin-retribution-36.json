@@ -182,5 +182,12 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Cleanse",
+    "Hammer of Wrath",
+    "Holy Wrath",
+    "Seal of Fury",
+    "Seal of Justice"
   ]
 }

@@ -158,5 +158,10 @@
       "action": "Frost Ward",
       "role": "defensive"
     }
+  ],
+  "junk": [
+    "Fireball",
+    "Polymorph: Cow",
+    "Presence of Mind"
   ]
 }

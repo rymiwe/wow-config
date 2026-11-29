@@ -116,5 +116,17 @@
       "action": "Pet ability 1",
       "role": "rotation"
     }
+  ],
+  "junk": [
+    "Bane of Doom",
+    "Banish",
+    "Death Coil",
+    "Detect Invisibility",
+    "Hellfire",
+    "Howl of Terror",
+    "Inferno",
+    "Shadow Bolt",
+    "Shadow Ward",
+    "Soul Fire"
   ]
 }

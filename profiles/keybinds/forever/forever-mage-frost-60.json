@@ -158,5 +158,10 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Arcane Missiles",
+    "Fireball",
+    "Presence of Mind"
   ]
 }

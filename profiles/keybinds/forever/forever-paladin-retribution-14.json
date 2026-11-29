@@ -116,5 +116,22 @@
       "role": "utility",
       "item": "Hearthstone"
     }
+  ],
+  "junk": [
+    "Blessing of Kings",
+    "Cleanse",
+    "Concentration Aura",
+    "Consecration",
+    "Divine Intervention",
+    "Divine Shield",
+    "Exorcism",
+    "Fire Resistance Aura",
+    "Flash of Light",
+    "Frost Resistance Aura",
+    "Hammer of Wrath",
+    "Holy Wrath",
+    "Retribution Aura",
+    "Seal of Justice",
+    "Shadow Resistance Aura"
   ]
 }

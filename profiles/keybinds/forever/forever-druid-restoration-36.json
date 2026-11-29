@@ -188,5 +188,23 @@
       "action": "Pounce",
       "role": "cc"
     }
+  ],
+  "junk": [
+    "Barkskin",
+    "Claw",
+    "Demoralizing Roar",
+    "Dire Bear Form",
+    "Enrage",
+    "Faerie Fire",
+    "Ferocious Bite",
+    "Hurricane",
+    "Innervate",
+    "Insect Swarm",
+    "Maul",
+    "Rake",
+    "Ravage",
+    "Rip",
+    "Tiger's Fury",
+    "Tranquility"
   ]
 }
