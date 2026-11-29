@@ -3,23 +3,19 @@ KeyKitDB = {
 ["barsPlaced"] = {
 ["bar3"] = "4full",
 ["bar6"] = "4full",
-["bar2"] = "4compact",
+["bar2"] = "4full",
 ["bar10"] = "4full",
 ["bar8"] = "4full",
 ["bar5"] = "4full",
 ["bar7"] = "4full",
 ["bar1"] = "4full",
 ["bar9"] = "4full",
-["stanceBar"] = "5compact",
+["stanceBar"] = "5full",
 ["barPet"] = 1,
 ["bar4"] = "4full",
 },
-["clearBars"] = true,
 ["direct"] = {
 ["ALT-H"] = true,
-},
-["placeholders"] = true,
-["personal"] = {
 },
 ["undo"] = {
 ["profile"] = "Feral Combat druid, level 16-17",
@@ -247,4 +243,8 @@ nil,
 ["ALT-H"] = true,
 },
 },
+["placeholders"] = true,
+["personal"] = {
+},
+["clearBars"] = true,
 }

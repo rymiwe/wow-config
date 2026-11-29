@@ -158,12 +158,12 @@ ElvDB = {
 ["bagWidth"] = 516,
 ["countFont"] = "Expressway",
 ["itemLevelFont"] = "Expressway",
+["clearSearchOnClose"] = true,
+["bagSize"] = 36,
+["transparent"] = true,
 ["vendorGrays"] = {
 ["enable"] = true,
 },
-["bagSize"] = 36,
-["transparent"] = true,
-["clearSearchOnClose"] = true,
 },
 ["auras"] = {
 ["colorDebuffs"] = false,
@@ -232,7 +232,7 @@ ElvDB = {
 ["TalkingHeadFrameMover"] = "TOP,ElvUIParent,TOP,0,-107",
 ["ReputationBarMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,4",
 ["ElvAB_4"] = "BOTTOM,ElvUIParent,BOTTOM,117,121",
-["MirrorTimer2Mover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-310,-247",
+["BNETMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,279",
 ["AltPowerBarMover"] = "TOP,ElvUIParent,TOP,0,-19",
 ["ElvUF_Raid2Mover"] = "TOPLEFT,ElvUIParent,TOPLEFT,192,-295",
 ["MinimapClusterMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,254",
@@ -240,15 +240,15 @@ ElvDB = {
 ["RaidBuffReminderMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,353,16",
 ["AddonCompartmentMover"] = "RIGHT,ElvUI_MinimapHolder,RIGHT,-5,10",
 ["ObjectiveFrameMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-79,-293",
-["BNETMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,279",
-["ShiftAB"] = "BOTTOM,ElvUIParent,BOTTOM,0,199",
+["MirrorTimer2Mover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-310,-247",
+["ShiftAB"] = "BOTTOM,ElvUIParent,BOTTOM,351,199",
 ["ShardTransferMover"] = "TOPLEFT,UIParent,TOPLEFT,4,-613",
 ["ElvUF_TankMover"] = "TOPLEFT,ElvUIParent,TOPLEFT,4,-186",
 ["ElvUF_TargetCastbarMover"] = "BOTTOM,ElvUIParent,BOTTOM,136,216",
 ["ElvAB_10"] = "BOTTOM,ElvUIParent,BOTTOM,351,43",
 ["ElvAB_6"] = "BOTTOM,ElvUIParent,BOTTOM,-117,4",
 ["tokenHolderMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-3,-164",
-["ElvUF_PlayerMover"] = "BOTTOM,ElvUIParent,BOTTOM,-136,230",
+["PlayerPowerBarMover"] = "BOTTOM,ElvUIParent,BOTTOM,0,340",
 ["ElvAB_7"] = "BOTTOM,ElvUIParent,BOTTOM,234,4",
 ["RightChatMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-233,26",
 ["HonorBarMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,4,4",
@@ -265,7 +265,7 @@ ElvDB = {
 ["SquareMinimapButtonBarMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-4,-280",
 ["AzeriteBarMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,2,12",
 ["LocationMover"] = "TOP,ElvUIParent,TOP,0,-7",
-["MirrorTimer3Mover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-310,-265",
+["MicroBarAnchor"] = "TOP,ElvUIParent,TOP,1,-19",
 ["ElvUIBagMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,49",
 ["TorghastChoiceToggle"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-419,4",
 ["VehicleLeaveButton"] = "BOTTOM,ElvUIParent,BOTTOM,0,200",
@@ -276,10 +276,10 @@ ElvDB = {
 ["AutoButtonBar4Mover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-279,286",
 ["PlayerNameplate"] = "BOTTOM,ElvUIParent,BOTTOM,0,359",
 ["PrivateRaidWarningMover"] = "TOP,ElvUIParent,TOP,0,-240",
-["EventToastMover"] = "TOP,ElvUIParent,TOP,0,-150",
-["MicrobarMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,4,18",
 ["ClassBarMover"] = "BOTTOM,ElvUIParent,BOTTOM,0,302",
 ["PrivateAurasMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-4,-177",
+["EventToastMover"] = "TOP,ElvUIParent,TOP,0,-150",
+["MicrobarMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,4,18",
 ["UIErrorsFrameMover"] = "TOP,ElvUIParent,TOP,0,-195",
 ["BelowMinimapContainerMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-43,17",
 ["ElvAB_9"] = "BOTTOM,ElvUIParent,BOTTOM,351,121",
@@ -292,7 +292,7 @@ ElvDB = {
 ["SquareMinimapBar"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-2,-185",
 ["AdditionalPowerMover"] = "BOTTOM,ElvUIParent,BOTTOM,-136,291",
 ["ElvAB_1"] = "BOTTOM,ElvUIParent,BOTTOM,-117,121",
-["ElvAB_2"] = "BOTTOM,ElvUIParent,BOTTOM,-442,4",
+["ElvAB_2"] = "BOTTOM,ElvUIParent,BOTTOM,-351,121",
 ["SalvageCrateMover"] = "TOPLEFT,ElvUIParent,TOPLEFT,2,-483",
 ["ElvUF_BodyGuardMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,4,444",
 ["ElvUF_FocusMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-572,369",
@@ -303,7 +303,7 @@ ElvDB = {
 ["ArtifactBarMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,463,21",
 ["TargetPowerBarMover"] = "BOTTOM,ElvUIParent,BOTTOM,231,215",
 ["ArenaHeaderMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-365,-252",
-["MicroBarAnchor"] = "TOP,ElvUIParent,TOP,1,-19",
+["MirrorTimer3Mover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-310,-265",
 ["TotemTrackerMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,534,4",
 ["VOICECHAT"] = "TOPLEFT,ElvUIParent,TOPLEFT,487,-290",
 ["AutoButtonBar2Mover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-127,248",
@@ -313,7 +313,7 @@ ElvDB = {
 ["PvPMover"] = "TOP,ElvUIParent,TOP,0,-28",
 ["BossHeaderMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-365,-252",
 ["TotemBarMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,560,31",
-["PlayerPowerBarMover"] = "BOTTOM,ElvUIParent,BOTTOM,0,340",
+["ElvUF_PlayerMover"] = "BOTTOM,ElvUIParent,BOTTOM,-136,230",
 ["ElvUF_PartyMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,4,279",
 ["AlertFrameMover"] = "TOP,ElvUIParent,TOP,0,-95",
 ["DebuffsMover"] = "TOPLEFT,ElvUIParent,TOPLEFT,4,-4",
@@ -434,38 +434,19 @@ ElvDB = {
 ["raid2"] = {
 ["enable"] = false,
 },
-["pet"] = {
-["debuffs"] = {
-["attachTo"] = "BUFFS",
-["enable"] = true,
-["priority"] = "Blacklist,Friendly:Dispellable,Personal,CCDebuffs",
-},
+["targettarget"] = {
 ["name"] = {
 ["attachTextTo"] = "InfoPanel",
 },
-["threatStyle"] = "NONE",
-["healPrediction"] = {
+["power"] = {
 ["enable"] = false,
 },
+["disableMouseoverGlow"] = true,
 ["infoPanel"] = {
 ["enable"] = true,
-["height"] = 14,
 ["transparent"] = true,
 },
 ["height"] = 25,
-["buffs"] = {
-["priority"] = "Blacklist,Personal,Dispellable",
-},
-["castbar"] = {
-["yOffsetTime"] = -10,
-["xOffsetTime"] = -2,
-["height"] = 8,
-["yOffsetText"] = -10,
-["xOffsetText"] = 2,
-["iconSize"] = 26,
-["iconAttached"] = false,
-["width"] = 130,
-},
 },
 ["player"] = {
 ["portrait"] = {
@@ -597,11 +578,14 @@ ElvDB = {
 ["sizeOverride"] = 33,
 ["perrow"] = 4,
 },
+["portrait"] = {
+["width"] = 25,
+["style"] = "Class",
+},
 ["pvpTrinket"] = {
 ["xOffset"] = 7,
 ["size"] = 32,
 },
-["pvpSpecIcon"] = false,
 ["spacing"] = 15,
 ["pvpclassificationindicator"] = {
 ["size"] = 32,
@@ -627,10 +611,7 @@ ElvDB = {
 ["xOffset"] = -2,
 ["text_format"] = "[healthcolor][health:percent-with-absorbs]",
 },
-["portrait"] = {
-["width"] = 25,
-["style"] = "Class",
-},
+["pvpSpecIcon"] = false,
 ["height"] = 27,
 ["buffs"] = {
 ["xOffset"] = -4,
@@ -650,19 +631,38 @@ ElvDB = {
 ["iconPosition"] = "RIGHT",
 },
 },
-["targettarget"] = {
+["pet"] = {
+["debuffs"] = {
+["attachTo"] = "BUFFS",
+["enable"] = true,
+["priority"] = "Blacklist,Friendly:Dispellable,Personal,CCDebuffs",
+},
 ["name"] = {
 ["attachTextTo"] = "InfoPanel",
 },
-["power"] = {
+["threatStyle"] = "NONE",
+["healPrediction"] = {
 ["enable"] = false,
 },
-["disableMouseoverGlow"] = true,
 ["infoPanel"] = {
 ["enable"] = true,
+["height"] = 14,
 ["transparent"] = true,
 },
 ["height"] = 25,
+["buffs"] = {
+["priority"] = "Blacklist,Personal,Dispellable",
+},
+["castbar"] = {
+["yOffsetTime"] = -10,
+["xOffsetTime"] = -2,
+["height"] = 8,
+["yOffsetText"] = -10,
+["xOffsetText"] = 2,
+["iconSize"] = 26,
+["iconAttached"] = false,
+["width"] = 130,
+},
 },
 ["boss"] = {
 ["debuffs"] = {
@@ -784,6 +784,7 @@ ElvDB = {
 ["showGrid"] = false,
 },
 ["bar8"] = {
+["enabled"] = true,
 ["buttonsPerRow"] = 6,
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
@@ -793,6 +794,7 @@ ElvDB = {
 ["desaturateOnCooldown"] = true,
 ["fontOutline"] = "OUTLINE",
 ["bar9"] = {
+["enabled"] = true,
 ["buttonsPerRow"] = 6,
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
@@ -832,6 +834,7 @@ ElvDB = {
 ["backdrop"] = false,
 },
 ["bar10"] = {
+["enabled"] = true,
 ["buttonsPerRow"] = 6,
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
@@ -847,7 +850,7 @@ ElvDB = {
 },
 ["bar2"] = {
 ["enabled"] = true,
-["buttonsPerRow"] = 4,
+["buttonsPerRow"] = 6,
 ["visibility"] = "[vehicleui][overridebar][petbattle][possessbar] hide; show",
 ["point"] = "TOPLEFT",
 ["buttonSpacing"] = 3,
@@ -991,6 +994,10 @@ ElvDB = {
 ["yOffset"] = -9,
 ["format"] = "[name]",
 },
+["title"] = {
+["format"] = "[npctitle]",
+},
+["markHealers"] = false,
 ["health"] = {
 ["height"] = 6,
 ["text"] = {
@@ -1010,10 +1017,6 @@ ElvDB = {
 ["keepSizeRatio"] = false,
 ["maxDuration"] = 0,
 },
-["title"] = {
-["format"] = "[npctitle]",
-},
-["markHealers"] = false,
 },
 ["FRIENDLY_PLAYER"] = {
 ["debuffs"] = {
@@ -1059,6 +1062,10 @@ ElvDB = {
 ["yOffset"] = -9,
 ["format"] = "[name]",
 },
+["title"] = {
+["format"] = "[npctitle]",
+},
+["markHealers"] = false,
 ["health"] = {
 ["height"] = 6,
 ["text"] = {
@@ -1077,10 +1084,6 @@ ElvDB = {
 ["numAuras"] = 4,
 ["keepSizeRatio"] = false,
 },
-["title"] = {
-["format"] = "[npctitle]",
-},
-["markHealers"] = false,
 },
 },
 ["colors"] = {
@@ -1169,7 +1172,7 @@ nil,
 },
 ["global"] = {
 ["general"] = {
-["UIScale"] = 0.7000000000000001,
+["UIScale"] = 0.65,
 },
 ["datatexts"] = {
 ["customPanels"] = {
