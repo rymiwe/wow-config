@@ -89,7 +89,7 @@
       "key": "2",
       "mod": "shift",
       "action": "Oath of Light",
-      "role": "rotation"
+      "role": "buff"
     },
     {
       "key": "Q",
@@ -113,7 +113,7 @@
       "key": "F",
       "mod": "shift",
       "action": "Divine Favor",
-      "role": "rotation"
+      "role": "buff"
     },
     {
       "key": "G",

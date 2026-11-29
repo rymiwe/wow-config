@@ -95,7 +95,7 @@
       "key": "2",
       "mod": "shift",
       "action": "Oath of Light",
-      "role": "rotation"
+      "role": "buff"
     },
     {
       "key": "5",
@@ -113,7 +113,7 @@
       "key": "E",
       "mod": "shift",
       "action": "Light's Vigil",
-      "role": "rotation"
+      "role": "heal"
     },
     {
       "key": "R",
@@ -131,7 +131,7 @@
       "key": "F",
       "mod": "shift",
       "action": "Divine Favor",
-      "role": "rotation"
+      "role": "buff"
     },
     {
       "key": "G",
