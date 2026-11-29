@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-holy-optimal-06",
   "title": "Holy Optimal paladin, level 6-7",
-  "subtitle": "New at 6: 2 Holy Strike, Shift-Q Seal of the Crusader, Shift-G Divine Protection",
-  "summary": "Holy Optimal paladin keys as of level 6. New: 2 Holy Strike, Shift-Q Seal of the Crusader, Shift-G Divine Protection.",
+  "subtitle": "New at 6: E Holy Strike, Shift-Q Seal of the Crusader, Shift-G Divine Protection",
+  "summary": "Holy Optimal paladin keys as of level 6. New: E Holy Strike, Shift-Q Seal of the Crusader, Shift-G Divine Protection.",
   "class": "paladin",
   "level": 6,
   "levels": "6-7",
@@ -20,22 +20,22 @@
   ],
   "binds": [
     {
-      "key": "2",
+      "key": "Q",
+      "mod": null,
+      "action": "Judgement",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
       "mod": null,
       "action": "Holy Strike",
       "role": "rotation"
     },
     {
-      "key": "Q",
+      "key": "G",
       "mod": null,
       "action": "Seal of Righteousness",
       "role": "buff"
-    },
-    {
-      "key": "F",
-      "mod": null,
-      "action": "Judgement",
-      "role": "rotation"
     },
     {
       "key": "Q",

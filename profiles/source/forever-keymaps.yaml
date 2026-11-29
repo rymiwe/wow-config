@@ -1062,17 +1062,17 @@ paladin:
   "Holy Optimal":
     changes:
       1:
-        "Q": "Seal of Righteousness"
+        "G": "Seal of Righteousness"
         "Shift R": "Holy Light"
         "Alt H": "Hearthstone"
       4:
-        "F": "Judgement"
+        "Q": "Judgement"
       6:
-        "2": "Holy Strike"
+        "E": "Holy Strike"
         "Shift Q": "Seal of the Crusader"
         "Shift G": "Divine Protection"
       8:
-        "G": "Hammer of Justice"
+        "V": "Hammer of Justice"
         "C": "Purify"
       10:
         "Shift T": "Blessing of Protection"
@@ -1080,11 +1080,11 @@ paladin:
       12:
         "Alt T": "Redemption"
       18:
-        "T": "Blessing of Freedom"
+        "4": "Blessing of Freedom"
       20:
-        "R": "Flash of Light"
-        "3": "Consecration"
-        "4": "Exorcism"
+        "R": "Consecration"
+        "F": "Flash of Light"
+        "T": "Exorcism"
       24:
         "Alt Z": "Turn Undead"
       30:
@@ -1099,7 +1099,7 @@ paladin:
       42:
         "C": "Cleanse"
       43:
-        "E": "Holy Shock"
+        "3": "Holy Shock"
       44:
         "5": "Hammer of Wrath"
       46:
@@ -1110,17 +1110,17 @@ paladin:
         "Shift E": "Light's Vigil"
     at_60:
       "1": "Hammer of the Righteous"
-      "2": "Holy Strike"
-      "3": "Consecration"
-      "4": "Exorcism"
+      "3": "Holy Shock"
+      "4": "Blessing of Freedom"
       "5": "Hammer of Wrath"
       "C": "Cleanse"
-      "E": "Holy Shock"
-      "F": "Judgement"
-      "G": "Hammer of Justice"
-      "Q": "Seal of Righteousness"
-      "R": "Flash of Light"
-      "T": "Blessing of Freedom"
+      "E": "Holy Strike"
+      "F": "Flash of Light"
+      "G": "Seal of Righteousness"
+      "Q": "Judgement"
+      "R": "Consecration"
+      "T": "Exorcism"
+      "V": "Hammer of Justice"
       "Shift 5": "Holy Wrath"
       "Shift 2": "Oath of Light"
       "Shift E": "Light's Vigil"

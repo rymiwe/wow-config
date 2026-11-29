@@ -20,34 +20,34 @@
   ],
   "binds": [
     {
-      "key": "2",
-      "mod": null,
-      "action": "Holy Strike",
-      "role": "rotation"
-    },
-    {
       "key": "Q",
-      "mod": null,
-      "action": "Seal of Righteousness",
-      "role": "buff"
-    },
-    {
-      "key": "F",
       "mod": null,
       "action": "Judgement",
       "role": "rotation"
     },
     {
+      "key": "E",
+      "mod": null,
+      "action": "Holy Strike",
+      "role": "rotation"
+    },
+    {
       "key": "G",
       "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
+      "action": "Seal of Righteousness",
+      "role": "buff"
     },
     {
       "key": "C",
       "mod": null,
       "action": "Purify",
       "role": "heal"
+    },
+    {
+      "key": "V",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
     },
     {
       "key": "Q",

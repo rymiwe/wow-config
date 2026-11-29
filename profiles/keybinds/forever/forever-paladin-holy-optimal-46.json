@@ -26,22 +26,16 @@
       "role": "rotation"
     },
     {
-      "key": "2",
-      "mod": null,
-      "action": "Holy Strike",
-      "role": "rotation"
-    },
-    {
       "key": "3",
       "mod": null,
-      "action": "Consecration",
+      "action": "Holy Shock",
       "role": "rotation"
     },
     {
       "key": "4",
       "mod": null,
-      "action": "Exorcism",
-      "role": "rotation"
+      "action": "Blessing of Freedom",
+      "role": "buff"
     },
     {
       "key": "5",
@@ -52,44 +46,50 @@
     {
       "key": "Q",
       "mod": null,
-      "action": "Seal of Righteousness",
-      "role": "buff"
+      "action": "Judgement",
+      "role": "rotation"
     },
     {
       "key": "E",
       "mod": null,
-      "action": "Holy Shock",
+      "action": "Holy Strike",
       "role": "rotation"
     },
     {
       "key": "R",
       "mod": null,
-      "action": "Flash of Light",
-      "role": "heal"
+      "action": "Consecration",
+      "role": "rotation"
     },
     {
       "key": "T",
       "mod": null,
-      "action": "Blessing of Freedom",
-      "role": "buff"
+      "action": "Exorcism",
+      "role": "rotation"
     },
     {
       "key": "F",
       "mod": null,
-      "action": "Judgement",
-      "role": "rotation"
+      "action": "Flash of Light",
+      "role": "heal"
     },
     {
       "key": "G",
       "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
+      "action": "Seal of Righteousness",
+      "role": "buff"
     },
     {
       "key": "C",
       "mod": null,
       "action": "Cleanse",
       "role": "heal"
+    },
+    {
+      "key": "V",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
     },
     {
       "key": "2",

@@ -26,58 +26,58 @@
       "role": "rotation"
     },
     {
-      "key": "2",
-      "mod": null,
-      "action": "Holy Strike",
-      "role": "rotation"
-    },
-    {
-      "key": "3",
-      "mod": null,
-      "action": "Consecration",
-      "role": "rotation"
-    },
-    {
       "key": "4",
-      "mod": null,
-      "action": "Exorcism",
-      "role": "rotation"
-    },
-    {
-      "key": "Q",
-      "mod": null,
-      "action": "Seal of Righteousness",
-      "role": "buff"
-    },
-    {
-      "key": "R",
-      "mod": null,
-      "action": "Flash of Light",
-      "role": "heal"
-    },
-    {
-      "key": "T",
       "mod": null,
       "action": "Blessing of Freedom",
       "role": "buff"
     },
     {
-      "key": "F",
+      "key": "Q",
       "mod": null,
       "action": "Judgement",
       "role": "rotation"
     },
     {
+      "key": "E",
+      "mod": null,
+      "action": "Holy Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Consecration",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Exorcism",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Flash of Light",
+      "role": "heal"
+    },
+    {
       "key": "G",
       "mod": null,
-      "action": "Hammer of Justice",
-      "role": "cc"
+      "action": "Seal of Righteousness",
+      "role": "buff"
     },
     {
       "key": "C",
       "mod": null,
       "action": "Purify",
       "role": "heal"
+    },
+    {
+      "key": "V",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
     },
     {
       "key": "2",
