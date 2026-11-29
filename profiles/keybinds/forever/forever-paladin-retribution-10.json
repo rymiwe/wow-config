@@ -112,11 +112,14 @@
     }
   ],
   "junk": [
+    "Blessing of Freedom",
     "Blessing of Kings",
+    "Blessing of Sacrifice",
     "Blessing of Wisdom",
     "Cleanse",
     "Concentration Aura",
     "Consecration",
+    "Divine Favor",
     "Divine Intervention",
     "Divine Shield",
     "Exorcism",
@@ -124,10 +127,16 @@
     "Flash of Light",
     "Frost Resistance Aura",
     "Hammer of Wrath",
+    "Hammer of the Righteous",
+    "Holy Shock",
     "Holy Wrath",
+    "Light's Vigil",
+    "Oath of Light",
+    "Redemption",
     "Retribution Aura",
     "Seal of Command",
     "Seal of Justice",
-    "Shadow Resistance Aura"
+    "Shadow Resistance Aura",
+    "Turn Undead"
   ]
 }

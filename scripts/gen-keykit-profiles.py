@@ -480,13 +480,15 @@ PALADIN_ROLES = {
     "Attack": "rotation", "Blessing of Kings": "buff", "Blessing of Might": "buff",
     "Blessing of Protection": "buff", "Blessing of Wisdom": "buff", "Cleanse": "heal",
     "Concentration Aura": "buff", "Consecration": "rotation", "Devotion Aura": "buff",
-    "Divine Intervention": "defensive", "Divine Protection": "defensive", "Divine Shield": "defensive",
-    "Exorcism": "rotation", "Fire Resistance Aura": "buff", "Flash of Light": "heal",
-    "Frost Resistance Aura": "buff", "Hammer of Justice": "cc", "Hammer of Wrath": "rotation",
-    "Hearthstone": "utility", "Holy Light": "heal", "Holy Strike": "rotation", "Holy Wrath": "rotation",
-    "Judgement": "rotation", "Lay on Hands": "heal", "Purify": "heal", "Retribution Aura": "buff",
-    "Righteous Fury": "buff", "Seal of Fury": "buff", "Seal of Justice": "buff",
-    "Seal of Righteousness": "buff", "Seal of the Crusader": "buff", "Shadow Resistance Aura": "buff",
+    "Divine Favor": "buff", "Divine Intervention": "defensive", "Divine Protection": "defensive",
+    "Divine Shield": "defensive", "Exorcism": "rotation", "Fire Resistance Aura": "buff",
+    "Flash of Light": "heal", "Frost Resistance Aura": "buff", "Hammer of Justice": "cc",
+    "Hammer of Wrath": "rotation", "Hearthstone": "utility", "Holy Light": "heal",
+    "Holy Strike": "rotation", "Holy Wrath": "rotation", "Judgement": "rotation",
+    "Lay on Hands": "heal", "Light's Vigil": "heal", "Oath of Light": "buff", "Purify": "heal",
+    "Retribution Aura": "buff", "Righteous Fury": "buff", "Seal of Fury": "buff",
+    "Seal of Justice": "buff", "Seal of Righteousness": "buff", "Seal of the Crusader": "buff",
+    "Shadow Resistance Aura": "buff",
 }
 
 

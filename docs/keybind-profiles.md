@@ -114,7 +114,7 @@ KeyKit is a small addon for **WoW: Forever** (its TOC also lists Classic Era and
 
 KeyKit will not apply, clear bars, or undo in combat; it tells you to wait until the fight is over.
 
-Talent spells (Holy Shock and the like) are not in the profiles on purpose. Put them on an empty key yourself.
+Default profiles still leave talent spells off the keys; put them on an empty key yourself if you want them. The opt-in Holy Optimal paladin profile puts Holy Shock, Oath of Light, Divine Favor, Light's Vigil, and Hammer of the Righteous on keys, and Apply skips any spell the character does not know. Holy Optimal is a separate `/kk` header next to Holy, Protection, and Retribution: Alt for Lay on Hands / Divine Intervention / Redemption, and no Ctrl binds.
 
 **"Main Hand 0.0" bar across the action bars?** That is WoW: Forever's own swing timer (the Blizzard_SwingTimer UI; ElvUI only restyles it). Its on/off setting is saved per account, not in `Config.wtf`, so the kit cannot ship it. Type `/console showSwingTimer 0` once to hide it.
 
@@ -149,7 +149,7 @@ Never edit the generated files in `profiles/keybinds/forever/` by hand. **Adding
 
 The YAML (`profiles/source/forever-keymaps.yaml`) is the source for Ryan's Forever keys. Never edit `Profiles.lua` by hand. Plain-English actions such as `Autorun`, `Strafe Left`, and `Bags` become WoW binding commands. Anything with a parenthesis, such as `Blessings (OPie)`, is look-only. Everything else is treated as a spell name.
 
-**Look-only OPie mouse keys (injected at render time, not in the YAML):** Paladin profiles show `Mouse 4` = `Auras (OPie)` and `Mouse 5` = `Blessings (OPie)`. Every class shows `Shift Mouse 3` = `Junk drawer (OPie)`. Those labels are preview-only; KeyKit Apply never binds them. Middle mouse (`BUTTON3`) stays `TOGGLEPINGLISTENER` (pings). KeyKit's Apply deny list also refuses to clear or rebind `BUTTON3`, `BUTTON4`, `BUTTON5`, and `SHIFT-BUTTON3`.
+**Look-only OPie mouse keys (injected at render time, not in the YAML):** Paladin profiles show `Mouse 4` = `Auras (OPie)` and `Mouse 5` = `Blessings (OPie)`. The M4 auras-and-seals ring includes Seal of Light and Seal of Wisdom. Every class shows `Shift Mouse 3` = `Junk drawer (OPie)`. Those labels are preview-only; KeyKit Apply never binds them. Middle mouse (`BUTTON3`) stays `TOGGLEPINGLISTENER` (pings) and is never cleared or rebound. `BUTTON4`, `BUTTON5`, and `SHIFT-BUTTON3` are protected on the template and stale-clear path, but a profile's own M4/M5 binds still apply.
 
 Each profile also carries a `junk` list: every spell name in that class's YAML minus the spells on that profile's keys (skipping Attack, Hearthstone, pet commands, and look-only labels). The OPie junk drawer on `SHIFT-BUTTON3` opens from that list for the applied (or level-matched) profile.
 
