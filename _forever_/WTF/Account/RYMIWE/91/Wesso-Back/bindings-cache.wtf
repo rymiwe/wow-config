@@ -13,7 +13,7 @@ bind 2 ACTIONBUTTON3
 bind 3 ACTIONBUTTON4
 bind 4 ACTIONBUTTON5
 bind 5 ACTIONBUTTON6
-bind 6 SPELL Attack
+bind 6 NONE
 bind 7 NONE
 bind 8 NONE
 bind 9 NONE

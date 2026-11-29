@@ -1,7 +1,7 @@
 
 KeyKitDB = {
-["clearBars"] = true,
-["placeholders"] = true,
 ["personal"] = {
 },
+["placeholders"] = true,
+["clearBars"] = true,
 }
