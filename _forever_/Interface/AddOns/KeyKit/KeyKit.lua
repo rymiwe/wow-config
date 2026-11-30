@@ -140,8 +140,10 @@ end
 -- Placeholder: an empty account-wide macro put on bar buttons a key fires but
 -- the profile leaves empty, so the bars show which buttons the keys use.
 -- Unique name, because the empty checks key off it. KeyKit treats a slot
--- holding it as empty: Clear clears it, Apply places over it.
+-- holding it as empty: Clear clears it, Apply places over it. Off by default
+-- since 1.20; with the box unticked, Apply lifts every pad off the bars.
 local PAD_NAME, PAD_ICON = "KK_pad", 135864
+local LAST_SLOT = 180          -- highest action slot KeyKit's bars use (Core.lua BAR_BASE)
 
 local function IsPad(slot)
   local t, id = GetActionInfo(slot)
@@ -357,6 +359,11 @@ end
 --     centered over the Plain and Alt blocks at the same height: x 0, y 199.
 -- A bar's position is set once per layout version, so a bar you move stays where
 -- you put it. Out of combat only.
+-- Movers are account-wide but the tags are per character, so a form-class
+-- character can leave bar 2 and the stance bar at its compact spots for a
+-- formless one (or the reverse). When a mover sits exactly on the other kind's
+-- position, it is moved to this character's. Any other position is left alone:
+-- it may be a bar you dragged.
 local BAR_LAYOUT_VERSION = 5       -- bump to place the bars again, once
 local BAR_SETUP = {
   -- name = { mover, full = position, compact = bar 2's position for form classes,
@@ -386,6 +393,10 @@ local STANCE_LAYOUT_VERSION = 5
 local PET_MOVER = "PetAB"
 local PET_AT = "BOTTOM,ElvUIParent,BOTTOM,0,199"
 local PET_LAYOUT_VERSION = 1
+-- Shown only while a pet is out. ElvUI's own Forever default
+-- (Defaults/Profile.lua), written out so the bar stays hidden whatever the
+-- profile had: [pet] show; hide, plus hidden in a vehicle, override or possess bar.
+local PET_VISIBILITY = "[novehicleui,pet,nooverridebar,nopossessbar] show; hide"
 
 -- ElvUI swaps bar 1 to another page in a form or stance (bear form shows page 9,
 -- cat 7, a warrior's stances 7 to 9, shadowform 7). KeyKit profiles have one plain
@@ -427,9 +438,11 @@ local function SetupBars()
     local tag = BAR_LAYOUT_VERSION .. (compact and "compact" or "full")
     local set = { buttons = s.row or 12, buttonsPerRow = s.row or (compact and 4 or 6),
                   buttonSize = 36, buttonSpacing = 3, backdrop = false }
-    -- Block bars fill from the top left and hide empty slots. The utility row keeps
-    -- its own settings for those.
-    if not s.row then set.point = "TOPLEFT" set.showGrid = false end
+    -- Every bar hides empty slots (an empty slot keeps its place, it just isn't
+    -- drawn). Block bars also fill from the top left. Nothing here touches what
+    -- is on a bar's buttons, so items on the utility row stay.
+    set.showGrid = false
+    if not s.row then set.point = "TOPLEFT" end
     local bar = E.db.actionbar[name]
     if bar and AB.handledBars[name] then
       local changed = bar.enabled ~= want
@@ -443,6 +456,11 @@ local function SetupBars()
           if bar[k] ~= v then bar[k] = v changed = true end
         end
         local place = at ~= nil and char.barsPlaced[name] ~= tag
+        local other = compact and s.full or s.compact
+        if not place and at ~= nil and other ~= nil and other ~= at
+           and E.db.movers and E.db.movers[s.mover] == other then
+          place = true       -- another character's layout left it there
+        end
         if place then
           E.db.movers = E.db.movers or {}
           E.db.movers[s.mover] = at
@@ -459,9 +477,11 @@ local function SetupBars()
     end
   end
   -- Like bar 2, the stance bar has one position per class kind, so it is placed
-  -- again when the class kind changes. Skipped until ElvUI has made its mover.
+  -- again when the class kind changes, or when it sits exactly on the other
+  -- kind's spot. Skipped until ElvUI has made its mover.
   local kind = formless and "full" or "compact"
-  if char.barsPlaced.stanceBar ~= STANCE_LAYOUT_VERSION .. kind
+  local stolen = E.db.movers and E.db.movers[STANCE_MOVER] == STANCE_AT[formless and "compact" or "full"]
+  if (char.barsPlaced.stanceBar ~= STANCE_LAYOUT_VERSION .. kind or stolen)
      and E.CreatedMovers and E.CreatedMovers[STANCE_MOVER] then
     E.db.movers = E.db.movers or {}
     E.db.movers[STANCE_MOVER] = STANCE_AT[kind]
@@ -475,7 +495,8 @@ local function SetupBars()
     local set = {
       buttons = 10, buttonsPerRow = 10, point = "TOPLEFT",
       buttonSize = 36, buttonSpacing = 3, keepSizeRatio = false,
-      buttonHeight = 22, backdrop = false,
+      buttonHeight = 22, backdrop = false, showGrid = false,
+      visibility = PET_VISIBILITY,
     }
     for k, v in pairs(set) do
       if pet[k] ~= v then pet[k] = v changed = true end
@@ -649,8 +670,20 @@ local function Apply()
   -- 5. Fill with placeholders (checkbox): every empty button a key fires, on
   --    the bars this profile uses. Unlearned spells leave theirs empty, so
   --    they get one too.
-  local pads, padsFull = 0, false
-  if db.placeholders then
+  local pads, padsFull, unpadded = 0, false, 0
+  if not db.placeholders then
+    -- Box unticked: lift every pad off every bar (not only this profile's), so
+    -- turning placeholders off clears an earlier Apply's pads. Only KK_pad goes.
+    for slot = 1, LAST_SLOT do
+      if IsPad(slot) then
+        SaveSlot(slot)
+        ClearCursor()
+        PickupAction(slot)
+        ClearCursor()
+        unpadded = unpadded + 1
+      end
+    end
+  else
     local padIdx = EnsurePad()
     padsFull = not padIdx
     for key, cmd in pairs(padIdx and BarKeys() or {}) do
@@ -676,6 +709,7 @@ local function Apply()
     selected.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")
   if cleared > 0 then msg = msg .. (" Cleared %d bar buttons first."):format(cleared) end
   if padsFull then msg = msg .. " Macro slots are full, so no placeholders." end
+  if unpadded > 0 then msg = msg .. (" Removed %d placeholders."):format(unpadded) end
   if rebound > 0 then msg = msg .. (" Rebound %d keys to the keyboard layout."):format(rebound) end
   if reset > 0 then msg = msg .. (" Reset %d keys this level leaves empty."):format(reset) end
   if #skipped > 0 then
@@ -1138,7 +1172,14 @@ loader:SetScript("OnEvent", function(self, event, name)
   KeyKitDB.direct = nil
   KeyKitDB.barsPlaced = nil
   if KeyKitDB.clearBars == nil then KeyKitDB.clearBars = true end
-  if KeyKitDB.placeholders == nil then KeyKitDB.placeholders = true end
+  -- Placeholders are off by default since 1.20. Accounts saved with the old
+  -- default (on) are switched off once; ticking the box again after that sticks.
+  if not KeyKitDB.padsOffDefault then
+    KeyKitDB.placeholders = false
+    KeyKitDB.padsOffDefault = true
+  elseif KeyKitDB.placeholders == nil then
+    KeyKitDB.placeholders = false
+  end
   db = KeyKitDB
   KeyKitCharDB = KeyKitCharDB or {}
   KeyKitCharDB.direct = KeyKitCharDB.direct or {}
