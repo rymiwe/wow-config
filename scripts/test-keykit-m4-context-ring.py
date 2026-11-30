@@ -18,6 +18,8 @@ not stop TOGGLEPINGLISTENER) and the ring stuck open on release. 1.19:
   AIP_Handler, AIP_VirtualKey)). That latch outranks Kindred's non-priority
   binding, so a mid-hold re-evaluation (on-open /focus -> PLAYER_FOCUS_CHANGED,
   cursor on the ring overlay) cannot steal the release.
+- 1.22 retired the Pings sub-ring: the unit menu holds only the on-open focus
+  slice, the seven seals and the six blessings, and PaladinUnitPings is gone.
 
 The harness runs Rings.lua and PingGuard.lua under a mocked WoW/OPie API and
 models the OPie 8.10.2 binding rules this relies on (Kindred BindingLink_Move
@@ -117,6 +119,7 @@ InCombatLockdown = function() return combat end
 local playerClass = "PALADIN"
 UnitClass = function() return playerClass:sub(1, 1) .. playerClass:sub(2):lower(), playerClass end
 UnitLevel = function() return 60 end
+C_Timer = { After = function(_, fn) fn() end }
 local function fire(event, ...)
   for _, f in ipairs(frames) do
     if f._events[event] and f._script.OnEvent then f._script.OnEvent(f, event, ...) end
@@ -246,8 +249,9 @@ check(guard._attr["kk-unit-proxy"] == nil and guard._attr["kk-unit-vkey"] == nil
 check(#blocked == 0, "no secure attribute writes may happen in combat: " .. table.concat(blocked, ","))
 
 -- Ring declarations.
-local menu, pings, self4 = rings.PaladinUnitMenu, rings.PaladinUnitPings, rings.PaladinSelfBuffs
-check(menu ~= nil and pings ~= nil and self4 ~= nil, "PaladinUnitMenu, PaladinUnitPings and PaladinSelfBuffs must be registered")
+local menu, self4 = rings.PaladinUnitMenu, rings.PaladinSelfBuffs
+check(menu ~= nil and self4 ~= nil, "PaladinUnitMenu and PaladinSelfBuffs must be registered")
+check(rings.PaladinUnitPings == nil, "PaladinUnitPings is retired (1.22) and must not be registered")
 check(rings.PaladinTargetRing and rings.PaladinTargetRing.hotkey == "CTRL-BUTTON3", "Ctrl-M3 ring must stay on CTRL-BUTTON3")
 check(rings.PaladinBlessings and rings.PaladinBlessings.hotkey == "BUTTON5", "M5 ring must stay on BUTTON5")
 for name, d in pairs(rings) do
@@ -255,11 +259,10 @@ for name, d in pairs(rings) do
     check(not d.hotkey:match("^%s*!*%s*BUTTON3%s*$") and not d.hotkey:match("%]%s*!*%s*BUTTON3"), name .. " must not claim bare BUTTON3")
   end
 end
-if menu and pings and self4 then
+if menu and self4 then
   check(menu.hotkey == UNIT_HOTKEY, "PaladinUnitMenu hotkey must be " .. UNIT_HOTKEY .. ", got " .. tostring(menu.hotkey))
   check(self4.hotkey == "BUTTON4", "PaladinSelfBuffs must stay plain BUTTON4")
-  check(pings.hotkey == nil, "PaladinUnitPings must have no hotkey")
-  check(menu.limit == "PALADIN" and pings.limit == "PALADIN", "unit menu rings must be limit=PALADIN")
+  check(menu.limit == "PALADIN", "unit menu ring must be limit=PALADIN")
   check(menu.onOpen == 1 and menu[1] and menu[1].id == "/focus [@mouseover]", "on-open slice must be /focus [@mouseover]")
   local seals, bls, jump = 0, 0, 0
   for i = 2, #menu do
@@ -267,7 +270,6 @@ if menu and pings and self4 then
     check(not (id:find("/cast") and id:find("/ping")), "slice " .. i .. " fuses /cast and /ping")
     if s[1] == "ring" then
       jump = jump + 1
-      check(s[2] == "PaladinUnitPings" and s.rotationMode == "jump" and s.show == nil, "Pings must be an always-shown jump slice")
     elseif id:match("^/cast %[@focus,help,nodead%]%[@player%] {{spell:%d+}}$") then
       bls = bls + 1
       check(s.show == "[@mouseover,help]", "blessing slice " .. i .. " must show on [@mouseover,help]")
@@ -276,10 +278,7 @@ if menu and pings and self4 then
       check(s.show == "[@mouseover,harm]", "seal slice " .. i .. " must show on [@mouseover,harm]")
     else fail("unexpected slice " .. i .. ": " .. id) end
   end
-  check(seals == 7 and bls == 6 and jump == 1, ("expected 7 seals/6 blessings/1 Pings, got %d/%d/%d"):format(seals, bls, jump))
-  check(#pings == 4, "PaladinUnitPings must have 4 slices")
-  local want = { ["/ping [@focus] 1"] = 1, ["/ping [@focus] 2"] = 1, ["/ping [@focus] 3"] = 1, ["/ping [@focus] 4"] = 1 }
-  for i = 1, #pings do check(want[pings[i].id or ""], "ping slice " .. i .. " must be /ping [@focus] N") ; want[pings[i].id or ""] = nil end
+  check(seals == 7 and bls == 6 and jump == 0, ("expected 7 seals/6 blessings/no ring slice, got %d/%d/%d"):format(seals, bls, jump))
 end
 
 -- M4 driver states.

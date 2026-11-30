@@ -1062,14 +1062,12 @@ paladin:
   "Holy Optimal":
     changes:
       1:
-        "G": "Seal of Righteousness"
-        "Shift R": "Holy Light"
+        "Shift F": "Holy Light"
         "Alt H": "Hearthstone"
       4:
         "Q": "Judgement"
       6:
         "E": "Holy Strike"
-        "Shift Q": "Seal of the Crusader"
         "Shift G": "Divine Protection"
       8:
         "`": "Hammer of Justice"
@@ -1095,13 +1093,13 @@ paladin:
         "1": "Hammer of the Righteous"
         "Shift 2": "Oath of Light"
       41:
-        "Shift F": "Divine Favor"
+        "Shift R": "Divine Favor"
       42:
         "C": "Cleanse"
       43:
         "3": "Holy Shock"
       44:
-        "5": "Hammer of Wrath"
+        "4": "Hammer of Wrath"
       46:
         "Shift X": "Blessing of Sacrifice"
       50:
@@ -1111,11 +1109,10 @@ paladin:
     at_60:
       "1": "Hammer of the Righteous"
       "3": "Holy Shock"
-      "5": "Hammer of Wrath"
+      "4": "Hammer of Wrath"
       "C": "Cleanse"
       "E": "Holy Strike"
       "F": "Flash of Light"
-      "G": "Seal of Righteousness"
       "Q": "Judgement"
       "R": "Consecration"
       "T": "Exorcism"
@@ -1123,10 +1120,9 @@ paladin:
       "Shift 5": "Holy Wrath"
       "Shift 2": "Oath of Light"
       "Shift E": "Light's Vigil"
-      "Shift F": "Divine Favor"
+      "Shift F": "Holy Light"
       "Shift G": "Divine Shield"
-      "Shift Q": "Seal of the Crusader"
-      "Shift R": "Holy Light"
+      "Shift R": "Divine Favor"
       "Shift T": "Blessing of Protection"
       "Shift X": "Blessing of Sacrifice"
       "Alt B": "Divine Intervention"

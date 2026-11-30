@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-holy-optimal-01",
   "title": "Holy Optimal paladin, level 1-3",
-  "subtitle": "New at 1: G Seal of Righteousness, Shift-R Holy Light, Alt-H Hearthstone",
-  "summary": "Holy Optimal paladin keys as of level 1. New: G Seal of Righteousness, Shift-R Holy Light, Alt-H Hearthstone.",
+  "subtitle": "New at 1: Shift-F Holy Light, Alt-H Hearthstone",
+  "summary": "Holy Optimal paladin keys as of level 1. New: Shift-F Holy Light, Alt-H Hearthstone.",
   "class": "paladin",
   "level": 1,
   "levels": "1-3",
@@ -20,13 +20,7 @@
   ],
   "binds": [
     {
-      "key": "G",
-      "mod": null,
-      "action": "Seal of Righteousness",
-      "role": "buff"
-    },
-    {
-      "key": "R",
+      "key": "F",
       "mod": "shift",
       "action": "Holy Light",
       "role": "heal"
@@ -75,6 +69,7 @@
     "Seal of Command",
     "Seal of Fury",
     "Seal of Justice",
+    "Seal of Righteousness",
     "Seal of the Crusader",
     "Shadow Resistance Aura",
     "Turn Undead"

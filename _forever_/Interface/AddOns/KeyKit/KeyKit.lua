@@ -289,7 +289,8 @@ local RACIALS = {
 }
 
 -- When a talent swap's `known` spell is learned, it takes the key that held
--- `takes_slot_of` (preview and Apply). The displaced spell stays in junk.
+-- `takes_slot_of` (preview and Apply). The displaced spell goes to the junk
+-- drawer unless a ring already holds it (Rings.lua).
 local function ApplyTalentSwaps(binds)
   local swaps = ns.TALENT_SWAPS
   if not swaps or #swaps == 0 then return binds end
@@ -746,6 +747,8 @@ local function Apply()
   SaveBindings(which)
   char.undo = snap
   char.appliedProfileId = selected.id
+  -- The junk drawer follows the applied profile's keys (Rings.lua, 1.22).
+  if ns.RebuildJunk then ns.RebuildJunk() end
   frame.undo:Enable()
   local msg = ("Applied %s: placed %d on bars, %d placeholders, %d keys bound, saved for %s."):format(
     selected.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")

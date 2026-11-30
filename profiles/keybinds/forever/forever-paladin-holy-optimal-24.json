@@ -56,27 +56,9 @@
       "role": "heal"
     },
     {
-      "key": "G",
-      "mod": null,
-      "action": "Seal of Righteousness",
-      "role": "buff"
-    },
-    {
       "key": "C",
       "mod": null,
       "action": "Purify",
-      "role": "heal"
-    },
-    {
-      "key": "Q",
-      "mod": "shift",
-      "action": "Seal of the Crusader",
-      "role": "buff"
-    },
-    {
-      "key": "R",
-      "mod": "shift",
-      "action": "Holy Light",
       "role": "heal"
     },
     {
@@ -84,6 +66,12 @@
       "mod": "shift",
       "action": "Blessing of Protection",
       "role": "buff"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Holy Light",
+      "role": "heal"
     },
     {
       "key": "G",
@@ -147,6 +135,8 @@
     "Seal of Command",
     "Seal of Fury",
     "Seal of Justice",
+    "Seal of Righteousness",
+    "Seal of the Crusader",
     "Shadow Resistance Aura"
   ]
 }
