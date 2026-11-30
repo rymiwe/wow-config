@@ -22,6 +22,9 @@ python3 scripts/test-keykit-m4-context-ring.py
 echo "==> python3 scripts/test-keykit-bar-declutter.py"
 python3 scripts/test-keykit-bar-declutter.py
 
+echo "==> python3 scripts/test-keykit-shift-plain-alt-row.py"
+python3 scripts/test-keykit-shift-plain-alt-row.py
+
 echo "==> python3 scripts/test-keykit-chat-dock.py"
 python3 scripts/test-keykit-chat-dock.py
 

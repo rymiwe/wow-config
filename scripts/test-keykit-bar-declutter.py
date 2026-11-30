@@ -5,9 +5,9 @@ Runs the real Core.lua, Profiles.lua and KeyKit.lua under a mocked WoW and
 ElvUI API (Lua 5.1), as Wesso (Paladin, formless) and Shift-Left (Druid, form
 class), and checks:
 
-- Placeholders: off for a fresh account; an account saved with the old default
-  (placeholders = true, no padsOffDefault) is switched off once on load; a box
-  ticked again after that stays ticked. With the box off, Apply lifts every
+- Placeholders: off for a fresh account; a saved choice is kept (1.21 dropped
+  1.20's one-time switch-off: an account saved with placeholders = true stays
+  on, ticked or re-ticked). With the box off, Apply lifts every
   KK_pad off every KeyKit bar (also with "Clear these bars first" off), keeps
   them in the Undo snapshot, and leaves items on the utility row (bars 6, 7).
 - SetupBars: showGrid = false on bars 6 and 7 and the pet bar as well as the
@@ -18,8 +18,9 @@ class), and checks:
   repack, so this test checks hidden, not moved).
 - Mover heal: bar 2 (ElvAB_2) and the stance bar (ShiftAB) are moved to this
   character's spot only when they sit exactly on the other class kind's spot
-  (the 2026-11-29 20:05 checkpoint state: ElvAB_2 -442,4 and ShiftAB 0,199
-  under Wesso's 5full tags). A dragged position and the character's own
+  (the 2026-11-29 20:05 checkpoint shape: ElvAB_2 -442,4 and ShiftAB 0,199,
+  here under Wesso's 1.21 tags and 1.21 centered positions; the 1.21 layout
+  itself is tested in test-keykit-shift-plain-alt-row.py). A dragged position and the character's own
   position are left alone; in combat nothing is written; a form class is
   healed the other way.
 - No unit-frame mover (ElvUF_*) and no non-KeyKit mover is ever written, and
@@ -51,26 +52,31 @@ local function check(c, msg) if not c then fail(msg) end end
 
 ------------------------------------------------------------------ fixtures
 local P = "BOTTOM,ElvUIParent,BOTTOM,"
-local FULL2, COMPACT2 = P .. "-351,121", P .. "-442,4"
-local STANCE_FULL, STANCE_COMPACT = P .. "351,199", P .. "0,199"
+-- 1.21 positions for Wesso (three centered blocks, no Ctrl).
+local FULL2, COMPACT2 = P .. "-234,121", P .. "-442,4"
+local STANCE_FULL, STANCE_COMPACT = P .. "468,199", P .. "0,199"
 local PLAYER_MOVER, PLAYER_CAST = P .. "-136,230", P .. "-136,216"
--- Account movers as at checkpoint 059f4bb (20:05 PT, after Shift-Left).
+-- Account movers in the 059f4bb shape (20:05 PT, after Shift-Left: bar 2 and the
+-- stance bar on the compact spots), with the other bars at Wesso's 1.21 spots.
 local function liveMovers()
   return {
-    ElvAB_1 = P .. "-117,121", ElvAB_3 = P .. "-117,43", ElvAB_4 = P .. "117,121",
-    ElvAB_5 = P .. "117,43", ElvAB_6 = P .. "-117,4", ElvAB_7 = P .. "234,4",
-    ElvAB_8 = P .. "-351,43", ElvAB_9 = P .. "351,121", ElvAB_10 = P .. "351,43",
+    ElvAB_1 = P .. "0,121", ElvAB_3 = P .. "0,43", ElvAB_4 = P .. "234,121",
+    ElvAB_5 = P .. "234,43", ElvAB_6 = P .. "-117,4", ElvAB_7 = P .. "234,4",
+    ElvAB_8 = P .. "-234,43", ElvAB_9 = P .. "468,121", ElvAB_10 = P .. "468,43",
     ElvAB_2 = COMPACT2, ShiftAB = STANCE_COMPACT, PetAB = P .. "0,199",
     ElvUF_PlayerMover = PLAYER_MOVER, ElvUF_PlayerCastbarMover = PLAYER_CAST,
     ElvUF_TargetCastbarMover = P .. "136,216", ElvUF_PetMover = P .. "-400,230",
     ElvUF_TargetTargetMover = P .. "400,230",
   }
 end
+-- 1.21 tags (layout version 6, block count in the tag).
 local function tags(kind)
-  local t = { barPet = 1 }
-  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5", "bar6", "bar7" }) do t[b] = "5full" end
-  t.bar2, t.stanceBar = "5" .. kind, "5" .. kind
-  if kind == "full" then t.bar8 = "5full" end
+  local n = kind == "full" and "3" or "2"
+  local t = { barPet = 1, bar6 = "6full", bar7 = "6full" }
+  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5" }) do t[b] = "6full" .. n end
+  t.bar2 = kind == "full" and "6full3" or "6compact"
+  t.stanceBar = t.bar2
+  if kind == "full" then t.bar8 = "6full3" end
   return t
 end
 
@@ -80,7 +86,9 @@ local cfg = {
   char = { barsPlaced = tags("full"), direct = {} },
   movers = liveMovers(), apply = true, combat = false,
 }
-if scenario == "wesso_noclear" then cfg.account.clearBars = false end
+-- Ryan unticked the box (the sweep scenarios need it off).
+if scenario == "wesso_live" then cfg.account.placeholders = false end
+if scenario == "wesso_noclear" then cfg.account.clearBars = false cfg.account.placeholders = false end
 if scenario == "fresh" then cfg.account = nil cfg.char = nil cfg.apply = false end
 if scenario == "reticked" then cfg.account.padsOffDefault = true end
 if scenario == "dragged" then
@@ -92,6 +100,9 @@ if scenario == "shiftleft" then
   cfg.class, cfg.name, cfg.realm, cfg.profile = "DRUID", "Shift", "Left", nil
   cfg.char = { barsPlaced = tags("compact"), direct = {} }
   cfg.movers.ElvAB_2 = FULL2; cfg.movers.ShiftAB = STANCE_FULL; cfg.apply = false
+  -- Plain and Alt at the form class's own spots, so only bar 2 and stance heal.
+  cfg.movers.ElvAB_1 = P .. "-117,121"; cfg.movers.ElvAB_3 = P .. "-117,43"
+  cfg.movers.ElvAB_4 = P .. "117,121"; cfg.movers.ElvAB_5 = P .. "117,43"
 end
 
 ------------------------------------------------------------------ WoW mocks
@@ -223,10 +234,9 @@ end
 ------------------------------------------------------------------ login
 fire("ADDON_LOADED", "KeyKit")
 local wantPads = { wesso_live = false, wesso_noclear = false, fresh = false, reticked = true,
-                   dragged = false, own = false, combat = false, shiftleft = false }
+                   dragged = true, own = true, combat = true, shiftleft = true }
 check(KeyKitDB.placeholders == wantPads[scenario],
   "placeholders after load = " .. tostring(KeyKitDB.placeholders) .. ", want " .. tostring(wantPads[scenario]))
-check(KeyKitDB.padsOffDefault == true, "padsOffDefault not set on load")
 -- A second load (next /reload) must not flip a re-ticked box back off.
 if scenario == "reticked" then
   fire("ADDON_LOADED", "KeyKit")
@@ -277,7 +287,7 @@ if scenario == "wesso_live" or scenario == "wesso_noclear" or scenario == "retic
   check(moverStore.ShiftAB == STANCE_FULL, "ShiftAB not healed to 351,199: " .. tostring(moverStore.ShiftAB))
   local sp = table.concat(setPoints, ",")
   check(sp:find("ElvAB_2") and sp:find("ShiftAB"), "SetMoverPoints not called for healed movers: " .. sp)
-  check(KeyKitCharDB.barsPlaced.bar2 == "5full" and KeyKitCharDB.barsPlaced.stanceBar == "5full", "tags changed")
+  check(KeyKitCharDB.barsPlaced.bar2 == "6full3" and KeyKitCharDB.barsPlaced.stanceBar == "6full3", "tags changed")
   local n = 0 for _ in ipairs(moverWrites) do n = n + 1 end
   check(n == 2, "expected 2 mover writes (ElvAB_2, ShiftAB), got " .. table.concat(moverWrites, ","))
 elseif scenario == "dragged" then
@@ -291,7 +301,7 @@ elseif scenario == "shiftleft" then
   check(moverStore.ShiftAB == STANCE_COMPACT, "form class ShiftAB not healed to compact")
   check(#moverWrites == 2, "expected 2 mover writes, got " .. table.concat(moverWrites, ","))
 elseif scenario == "fresh" then
-  check(KeyKitCharDB and KeyKitCharDB.barsPlaced.bar2 == "5full", "fresh character bar2 not placed")
+  check(KeyKitCharDB and KeyKitCharDB.barsPlaced.bar2 == "6full3", "fresh character bar2 not placed")
 end
 
 ------------------------------------------------------------------ Apply

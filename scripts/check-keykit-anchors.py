@@ -51,10 +51,10 @@ MOVER_LINE = re.compile(
     r'\["([^"]+)"\]\s*=\s*"([^"]+)"'
 )
 BAR_FULL = re.compile(
-    r'\b(full|compact)\s*=\s*"(BOTTOM[^"]+)"'
+    r'\b(full4|full|compact)\s*=\s*"([^"]+)"'
 )
 STANCE_AT = re.compile(
-    r'STANCE_AT\s*=\s*\{\s*full\s*=\s*"([^"]+)"\s*,\s*compact\s*=\s*"([^"]+)"'
+    r'STANCE_AT\s*=\s*\{\s*full\s*=\s*"([^"]+)"\s*,\s*compact\s*=\s*"([^"]+)"\s*,\s*full4\s*=\s*"([^"]+)"'
 )
 PET_AT = re.compile(r'PET_AT\s*=\s*"([^"]+)"')
 
@@ -70,10 +70,11 @@ def check_keykit(errors: list[str]) -> None:
         check_anchor(f"KeyKit BAR_SETUP {m.group(1)}", m.group(2), errors)
     sm = STANCE_AT.search(text)
     if not sm:
-        errors.append("KeyKit: STANCE_AT full/compact not found")
+        errors.append("KeyKit: STANCE_AT full/compact/full4 not found")
     else:
         check_anchor("KeyKit STANCE_AT.full", sm.group(1), errors)
         check_anchor("KeyKit STANCE_AT.compact", sm.group(2), errors)
+        check_anchor("KeyKit STANCE_AT.full4", sm.group(3), errors)
     pm = PET_AT.search(text)
     if not pm:
         errors.append("KeyKit: PET_AT not found")
@@ -105,12 +106,15 @@ def check_elvui_sv(errors: list[str]) -> None:
 
 def fit_note() -> str:
     # Optional arithmetic at max UIScale 0.75 on 1920-wide.
-    # UI width = 1920 / 0.75 = 2560. Cluster 933 wide centered → ±466.5.
-    # Left chat reserved ~435; right minimap margin ~210.
+    # UI width = 1920 / 0.75 = 2560. Left chat reserved ~435; right minimap ~210.
+    # 3 blocks (no Ctrl): 699 wide, ±349.5; stance at 468 reaches 468+115.5 = 583.5.
+    # 4 blocks (Ctrl): 933 wide, ±466.5; stance at 351 sits inside it.
     return (
-        "fit @ UIScale 0.75 / 1920: UI width 2560; enabled KeyKit cluster 933 "
-        "(centers ±117/±351, half-width 466.5); left-chat margin ~435; "
-        "right-minimap margin ~210; 466.5+466.5+435+210 = 1578 < 2560 OK"
+        "fit @ UIScale 0.75 / 1920: UI width 2560; left-chat ~435, right-minimap ~210. "
+        "3 blocks (centers -234/0/234, ±349.5, stance right edge 583.5): "
+        "349.5+583.5+435+210 = 1578 < 2560 OK; "
+        "4 blocks (centers ±117/±351, ±466.5, stance at 351 inside): "
+        "466.5+466.5+435+210 = 1578 < 2560 OK"
     )
 
 
