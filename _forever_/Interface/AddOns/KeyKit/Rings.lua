@@ -1,6 +1,6 @@
 -- KeyKit OPie rings: Paladin M4/M5 buff rings, a Paladin Ctrl-M3 target-context
--- ring, a Paladin M3 unit menu (bound by PingGuard.lua, 1.18 prototype), and a
--- junk drawer on SHIFT-BUTTON3 for every class. Registers on
+-- ring, a Paladin M4 unit menu (mouseover help/harm; 1.19), and a junk drawer
+-- on SHIFT-BUTTON3 for every class. Registers on
 -- ADDON_LOADED (SavedVariables ready), before
 -- PLAYER_LOGIN (OPie locks AddDefaultRing after that).
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
@@ -9,10 +9,6 @@
 -- API in 8.10 (only AddDefaultRing + /opie bind). Our rings claim BUTTON4/BUTTON5
 -- via hotkey=; Ash unbinds PaladinTools once in /opie bind if it still sticks.
 local ADDON, ns = ...
-
--- Display name of the M3 unit menu ring; PingGuard.lua finds OPie's click
--- proxy for it by this name.
-ns.UNIT_MENU_NAME = "Unit menu"
 
 local PALADIN_DONE, JUNK_DONE = false, false
 
@@ -146,10 +142,15 @@ local function RegisterPaladinRings()
     v = 1,
   })
 
-  -- M3 unit menu (1.18 prototype, Design C). No hotkey: OPie would drop a soft
-  -- BUTTON3 because ping owns it. PingGuard.lua's state driver override-binds
-  -- bare BUTTON3 to this ring's OPie click proxy only while a help or harm unit
-  -- is under the cursor. Visibility keys off the mouseover at open; the hidden
+  -- M4 unit menu (1.19). Middle mouse stays Blizzard ping. OPie owns this
+  -- binding: a soft conditional hotkey claims BUTTON4 only while a help or harm
+  -- unit is under the cursor (world or unit frame); "!" ranks it one step above
+  -- PaladinSelfBuffs' plain BUTTON4, which takes M4 back when nothing is
+  -- hovered. Because the ring opens through its own OPie binding, OPie latches
+  -- BUTTON4 to it with a priority override until the ring closes, so the
+  -- on-open /focus (and the cursor moving onto the ring) can't steal the
+  -- release. Other classes don't load these rings (limit). Visibility keys
+  -- off the mouseover at open; the hidden
   -- on-open slice snapshots that unit into focus, and blessings and pings aim
   -- at @focus because the cursor is on the ring at release. Enemy: the seals
   -- (unknown ones are hidden by OPie) + Pings. Friend or yourself: blessings
@@ -195,11 +196,12 @@ local function RegisterPaladinRings()
     { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
       sliceToken = "KKUnitBlsGKings", show = "[@mouseover,help]" },
     { "ring", "PaladinUnitPings", rotationMode = "jump", sliceToken = "KKUnitPings" },
-    name = ns.UNIT_MENU_NAME,
+    name = "Unit menu",
+    hotkey = "[@mouseover,exists,harm][@mouseover,exists,help] !BUTTON4",
     limit = "PALADIN",
     onOpen = 1,
     _u = "KKPldUnit",
-    v = 1,
+    v = 2,
   })
 end
 
