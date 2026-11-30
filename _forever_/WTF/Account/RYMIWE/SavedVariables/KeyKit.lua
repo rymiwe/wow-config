@@ -1,5 +1,6 @@
 
 KeyKitDB = {
+["padsOffDefault"] = true,
 ["personal"] = {
 },
 ["placeholders"] = true,
