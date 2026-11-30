@@ -34,11 +34,13 @@ KeyKitCharDB = {
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
 ["SHIFT-Q"] = "ELVUIBAR2BUTTON8",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
-["SHIFT-G"] = "ELVUIBAR8BUTTON6",
-["Q"] = "ACTIONBUTTON8",
 ["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["Q"] = "ACTIONBUTTON8",
+["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 },
-["char"] = "Wesso-",
+["direct"] = {
+["ALT-H"] = true,
+},
 ["slots"] = {
 {
 ["id"] = 5588,
@@ -236,6 +238,14 @@ nil,
 ["id"] = 1,
 ["kind"] = "macro",
 },
+[94] = {
+["id"] = 1,
+["kind"] = "macro",
+},
+[96] = {
+["id"] = 1,
+["kind"] = "macro",
+},
 [93] = {
 ["id"] = 1,
 ["kind"] = "macro",
@@ -244,29 +254,19 @@ nil,
 ["id"] = 1,
 ["kind"] = "macro",
 },
-[96] = {
-["id"] = 1,
-["kind"] = "macro",
+[90] = {
+["id"] = 5573,
+["kind"] = "spell",
 },
 [89] = {
 ["id"] = 1,
 ["kind"] = "macro",
 },
-[90] = {
-["id"] = 5573,
-["kind"] = "spell",
 },
-[94] = {
-["id"] = 1,
-["kind"] = "macro",
-},
-},
-["direct"] = {
-["ALT-H"] = true,
-},
-},
-["direct"] = {
-["ALT-H"] = true,
+["char"] = "Wesso-",
 },
 ["zygorPlaced"] = true,
+["direct"] = {
+["ALT-H"] = true,
+},
 }
