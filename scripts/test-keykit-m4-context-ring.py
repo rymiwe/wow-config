@@ -26,10 +26,20 @@ models the OPie 8.10.2 binding rules this relies on (Kindred BindingLink_Move
 priority stacking, OR_SyncRingBinding soft-binding priority -2600 plus 1000 per
 "!", ORL_OpenRing/ORL_UpdateInteractionBindings latch, ORL_OnClick release
 routing). The model is not OPie itself; in-game checks stay in the proof.
+
+1.23 (Ryan: "put the ring at the cursor", "doesn't work when my mouse is over
+a unit frame"): every KeyKit ring asks OPie to open at the cursor
+(OPie:SetRingOpensAtMousePreference, per ring, after login, pcall), and every
+ElvUI unit frame gets SetPassThroughButtons("Button4", "Button5") through a
+hook on UF:HandleRegisterClicks (out of combat; queued to
+PLAYER_REGEN_ENABLED in combat; Clique frames skipped; nothing moved). A second
+harness (PASS_HARNESS) runs Rings.lua against a mocked ElvUI UF and an OPie
+stub that, like OPie's SetOption, errors for a ring that does not exist yet.
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -47,6 +57,7 @@ CHECK_SH = ROOT / "scripts" / "keykit-check.sh"
 
 PING_DRIVER = "[mod:ctrl] ctrl; [mod:shift] shift; [mod:alt] alt; [mod:meta] meta; none"
 UNIT_HOTKEY = "[@mouseover,exists,harm][@mouseover,exists,help] !BUTTON4"
+PING_SHA256 = "fac187a1cea846506f12a3e63ef8d311ff328d06b08fdab581eb50fade577678"
 
 HARNESS = r"""
 local keykit_dir, PING_DRIVER, UNIT_HOTKEY = arg[1], arg[2], arg[3]
@@ -321,6 +332,206 @@ print("harness: ok")
 """
 
 
+PASS_HARNESS = r"""
+local keykit_dir = arg[1]
+local failures = 0
+local function fail(msg) failures = failures + 1; io.stderr:write("FAIL: " .. msg .. "\n") end
+local function check(cond, msg) if not cond then fail(msg) end end
+
+local combat, frames, moved, combatCalls = false, {}, {}, {}
+local function newFrame(name)
+  local f = { _name = name, _events = {}, _script = {}, _attr = {} }
+  function f:RegisterEvent(e) self._events[e] = true end
+  function f:UnregisterEvent(e) self._events[e] = nil end
+  function f:SetScript(s, fn) self._script[s] = fn end
+  function f:Hide() end
+  function f:SetAttribute(k, v) self._attr[k] = v end
+  function f:GetAttribute(k) return self._attr[k] end
+  return f
+end
+CreateFrame = function(_, name) local f = newFrame(name); frames[#frames + 1] = f; return f end
+InCombatLockdown = function() return combat end
+local playerClass = "PALADIN"
+UnitClass = function() return playerClass, playerClass end
+UnitLevel = function() return 60 end
+C_Timer = { After = function(_, fn) fn() end }
+local function fire(event, ...)
+  for _, f in ipairs(frames) do
+    if f._events[event] and f._script.OnEvent then f._script.OnEvent(f, event, ...) end
+  end
+end
+local realHook = function(t, name, fn)
+  if type(t) == "string" then t, name, fn = _G, t, name end
+  local orig = assert(t[name], "hooksecurefunc: no " .. tostring(name))
+  t[name] = function(...)
+    local r = { orig(...) }
+    fn(...)
+    return unpack(r)
+  end
+end
+
+-- ElvUI v16.01 UnitFrames click path (UnitFrames.lua 2254-2295), mocked.
+local function unitFrame(name, opts)
+  opts = opts or {}
+  local f = newFrame(name)
+  f.pass, f.passCalls, f.clicks = nil, 0, nil
+  if not opts.noApi then
+    function f:SetPassThroughButtons(...)
+      if combat then combatCalls[#combatCalls + 1] = self._name; error("SetPassThroughButtons: #nocombat") end
+      self.pass, self.passCalls = { ... }, self.passCalls + 1
+    end
+  end
+  function f:RegisterForClicks(...) self.clicks = table.concat({ ... }, ",") end
+  function f:SetPoint() moved[#moved + 1] = self._name end
+  function f:ClearAllPoints() moved[#moved + 1] = self._name end
+  f._clique = opts.clique
+  return f
+end
+local function makeElvUI()
+  local UF, clickFrames = {}, {}
+  function UF:AllowRegisterClicks(frame) return not frame._clique end
+  function UF:RegisterForClicks(frame) frame:RegisterForClicks("AnyUp") end
+  function UF:UpdateRegisteredClicks() for frame in next, clickFrames do UF:HandleRegisterClicks(frame, true) end end
+  function UF:HandleRegisterClicks(frame, skip)
+    if UF:AllowRegisterClicks(frame) then UF:RegisterForClicks(frame, frame.db) end
+    if not skip then clickFrames[frame] = true end
+  end
+  return UF
+end
+
+-- OPie 8.10.2: OR_Rings entries exist after OPie's PLAYER_LOGIN (defaults whose
+-- limit matches) or once SetExternalRing ran; SetOption asserts the ring exists.
+local defaults, OR_Rings, ringAtMouse, userAtMouse, globalWrites, prefCalls
+local function makeOPie(withPref)
+  defaults, OR_Rings, ringAtMouse, userAtMouse, globalWrites, prefCalls = {}, {}, {}, {}, 0, {}
+  local api = { CustomRings = {
+    AddDefaultRing = function(_, name, desc) defaults[name] = desc end,
+    SetExternalRing = function(_, name, desc) assert(OR_Rings.__login, "SetExternalRing before login"); OR_Rings[name] = desc end,
+  } }
+  function api:SetOption() globalWrites = globalWrites + 1 end
+  if withPref then
+    function api:SetRingOpensAtMousePreference(name, pref)
+      assert(type(name) == "string" and type(pref) == "boolean", "syntax")
+      prefCalls[#prefCalls + 1] = name
+      if combat then combatCalls[#combatCalls + 1] = "pref:" .. name end
+      assert(OR_Rings[name], ("Ring %q is undefined."):format(name))
+      if userAtMouse[name] == nil then ringAtMouse[name] = pref end
+    end
+  end
+  return api
+end
+local function opieLogin()
+  OR_Rings.__login = true
+  for name, d in pairs(defaults) do
+    if d.limit == nil or d.limit == playerClass then OR_Rings[name] = d end
+  end
+end
+
+local function load(ns) assert(loadfile(keykit_dir .. "/Rings.lua"))("KeyKit", ns) end
+
+-- opts: class, elvui ("before"|"after"|nil), pref (bool), loginCombat, noHook, user
+local function session(opts)
+  frames, moved, combatCalls, combat = {}, {}, {}, false
+  playerClass = opts.class or "PALADIN"
+  OPie = makeOPie(opts.pref ~= false)
+  for k, v in pairs(opts.user or {}) do userAtMouse[k] = v end
+  hooksecurefunc = (not opts.noHook) and realHook or nil
+  local UF = opts.elvui and makeElvUI() or nil
+  ElvUI = (opts.elvui == "before") and { { UnitFrames = UF } } or nil
+  local ns = { PROFILES = {} }
+  local ok, err = pcall(load, ns)
+  check(ok, "Rings.lua load: " .. tostring(err))
+  fire("ADDON_LOADED", "KeyKit")
+  if opts.elvui == "after" then ElvUI = { { UnitFrames = UF } }; fire("ADDON_LOADED", "ElvUI") end
+  -- PLAYER_LOGIN: ElvUI (AceAddon OnEnable) builds its frames, OPie unlocks, then KeyKit.
+  combat = opts.loginCombat or false
+  local uf = {}
+  if UF then
+    for _, n in ipairs({ "ElvUF_Player", "ElvUF_Target", "ElvUF_TargetTarget", "ElvUF_PartyGroup1UnitButton1" }) do
+      uf[n] = unitFrame(n); UF:HandleRegisterClicks(uf[n])
+    end
+  end
+  opieLogin()
+  local lok, lerr = pcall(fire, "PLAYER_LOGIN")
+  check(lok, "PLAYER_LOGIN: " .. tostring(lerr))
+  return UF, uf
+end
+local function same(t, want) return t ~= nil and table.concat(t, ",") == want end
+local KK = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinTargetRing", "PaladinUnitMenu", "KeyKitJunk" }
+
+---------------------------------------------------------------- paladin, ElvUI loaded first
+local UF, uf = session({ class = "PALADIN", elvui = "before" })
+for n, f in pairs(uf) do
+  check(same(f.pass, "Button4,Button5"), n .. ": pass-through must be Button4,Button5, got " .. tostring(f.pass and table.concat(f.pass, ",")))
+  check(f.passCalls == 1, n .. ": SetPassThroughButtons once (idempotent), got " .. f.passCalls)
+  check(f.clicks == "AnyUp", n .. ": ElvUI's own click registration must stay, got " .. tostring(f.clicks))
+end
+for _, name in ipairs(KK) do
+  check(ringAtMouse[name] == true, name .. " must open at the cursor (SetRingOpensAtMousePreference true)")
+end
+for name in pairs(ringAtMouse) do
+  local mine = false
+  for _, k in ipairs(KK) do if k == name then mine = true end end
+  check(mine, "preference set on a non-KeyKit ring " .. name)
+end
+check(globalWrites == 0, "no global OPie SetOption, got " .. globalWrites)
+-- later party frame, out of combat
+local p2 = unitFrame("ElvUF_PartyGroup1UnitButton2"); UF:HandleRegisterClicks(p2)
+check(same(p2.pass, "Button4,Button5"), "party frame made later must get pass-through")
+-- ElvUI refresh walks every frame again: still one call each
+UF:UpdateRegisteredClicks()
+check(uf.ElvUF_Player.passCalls == 1 and p2.passCalls == 1, "a second ElvUI click refresh must not re-apply")
+-- raid frame made in combat: queued, applied after combat
+combat = true
+local r1 = unitFrame("ElvUF_Raid1Group1UnitButton1"); UF:HandleRegisterClicks(r1)
+fire("PLAYER_REGEN_DISABLED")
+check(r1.pass == nil and #combatCalls == 0, "no SetPassThroughButtons in combat (" .. table.concat(combatCalls, ",") .. ")")
+combat = false
+fire("PLAYER_REGEN_ENABLED")
+check(same(r1.pass, "Button4,Button5") and r1.passCalls == 1, "raid frame made in combat must get pass-through after combat")
+-- Clique-owned frame and a client without the API
+local cq = unitFrame("ElvUF_PartyGroup1UnitButton3", { clique = true }); UF:HandleRegisterClicks(cq)
+check(cq.pass == nil, "a frame Clique owns must be left alone")
+local old = unitFrame("ElvUF_PartyGroup1UnitButton4", { noApi = true })
+check(pcall(UF.HandleRegisterClicks, UF, old), "no SetPassThroughButtons API must not error")
+check(#moved == 0, "no unit frame may be moved: " .. table.concat(moved, ","))
+
+---------------------------------------------------------------- Ryan's own /opie choice wins
+session({ class = "PALADIN", elvui = "before", user = { PaladinUnitMenu = false } })
+check(ringAtMouse.PaladinUnitMenu == nil, "a ring with its own RingAtMouse setting must keep it")
+
+---------------------------------------------------------------- /reload in combat
+UF, uf = session({ class = "PALADIN", elvui = "before", loginCombat = true })
+check(#combatCalls == 0, "login in combat: no pass-through or preference calls (" .. table.concat(combatCalls, ",") .. ")")
+check(uf.ElvUF_Player.pass == nil and ringAtMouse.PaladinSelfBuffs == nil, "login in combat must wait")
+combat = false
+fire("PLAYER_REGEN_ENABLED")
+check(same(uf.ElvUF_Player.pass, "Button4,Button5") and same(uf.ElvUF_PartyGroup1UnitButton1.pass, "Button4,Button5"),
+  "after combat every queued frame gets pass-through")
+for _, name in ipairs(KK) do check(ringAtMouse[name] == true, "after combat " .. name .. " must open at the cursor") end
+
+---------------------------------------------------------------- ElvUI loads after KeyKit
+UF, uf = session({ class = "PALADIN", elvui = "after" })
+check(same(uf.ElvUF_Target.pass, "Button4,Button5"), "ElvUI loading after KeyKit must still be hooked")
+
+---------------------------------------------------------------- no ElvUI, old OPie, no hooksecurefunc
+UF, uf = session({ class = "PALADIN", elvui = "before", pref = false, noHook = true })
+check(#prefCalls == 0 and globalWrites == 0, "OPie without the method: nothing called")
+check(uf.ElvUF_Player.pass == nil, "without hooksecurefunc nothing is hooked")
+session({ class = "PALADIN", elvui = nil })
+check(ringAtMouse.PaladinUnitMenu == true, "without ElvUI the rings still open at the cursor")
+
+---------------------------------------------------------------- other class
+UF, uf = session({ class = "MAGE", elvui = "before" })
+check(ringAtMouse.KeyKitJunk == true, "MAGE junk drawer must open at the cursor")
+check(ringAtMouse.PaladinUnitMenu == nil, "MAGE: no paladin ring exists, nothing set")
+check(same(uf.ElvUF_Player.pass, "Button4,Button5"), "MAGE unit frames get pass-through too")
+
+if failures > 0 then os.exit(1) end
+print("pass harness: ok")
+"""
+
+
 def fail(msg: str) -> None:
     raise AssertionError(msg)
 
@@ -348,13 +559,34 @@ def assert_source() -> None:
     keykit = KEYKIT.read_text(encoding="utf-8")
     if not re.search(r"local BIND_ALWAYS_DENY = \{[^}]*\bBUTTON3\s*=\s*true", keykit):
         fail("KeyKit.lua BIND_ALWAYS_DENY must keep BUTTON3")
+    # 1.23: rings at the cursor, Mouse 4/5 through ElvUI unit frames.
+    code = "\n".join(line.split("--", 1)[0] for line in rings.splitlines())
+    if "SetRingOpensAtMousePreference" not in code:
+        fail("Rings.lua must call OPie:SetRingOpensAtMousePreference per ring (1.23)")
+    for name in ("PaladinSelfBuffs", "PaladinBlessings", "PaladinTargetRing", "PaladinUnitMenu"):
+        if not re.search(r"KK_RINGS = \{[^}]*\"" + name + r"\"", code):
+            fail(f"KK_RINGS must list {name}")
+    if not re.search(r'SetPassThroughButtons, frame, "Button4", "Button5"\)', code):
+        fail('Rings.lua must call SetPassThroughButtons("Button4", "Button5")')
+    if re.search(r"SetPassThroughButtons[^\n]*(LeftButton|RightButton|MiddleButton)", code):
+        fail("pass-through may only name Button4/Button5")
+    if 'hooksecurefunc(UF, "HandleRegisterClicks"' not in code:
+        fail("Rings.lua must hook ElvUI UF:HandleRegisterClicks")
+    for word in ("RegisterForClicks(", "AnyUp", "AnyDown", ":SetOption(", "RingAtMouse\"", "SetPoint", "ClearAllPoints"):
+        if word in code:
+            fail(f"Rings.lua code must not contain {word!r} (1.23)")
+    if "InCombatLockdown" not in code or "PLAYER_REGEN_ENABLED" not in code:
+        fail("Rings.lua must defer to PLAYER_REGEN_ENABLED in combat")
+    ping_sha = hashlib.sha256(PING.read_bytes()).hexdigest()
+    if ping_sha != PING_SHA256:
+        fail(f"PingGuard.lua changed (sha256 {ping_sha}); 1.23 keeps it as in 1.22")
 
 
 def assert_toc_and_check() -> None:
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 19):
-        fail('KeyKit.toc must have "## Version: 1.19" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 23):
+        fail('KeyKit.toc must have "## Version: 1.23" or later')
     sh = CHECK_SH.read_text(encoding="utf-8")
     if "scripts/test-keykit-m4-context-ring.py" not in sh:
         fail("keykit-check.sh must run scripts/test-keykit-m4-context-ring.py")
@@ -373,9 +605,20 @@ def assert_harness() -> None:
         fail("Lua harness failed (see FAIL lines above)")
 
 
+def assert_pass_harness() -> None:
+    lua = find_lua()
+    with tempfile.TemporaryDirectory(prefix="kk-m4pass-") as tmp:
+        harness = Path(tmp) / "pass.lua"
+        harness.write_text(PASS_HARNESS, encoding="utf-8")
+        proc = subprocess.run([lua, str(harness), str(KEYKIT_DIR)], capture_output=True, text=True)
+    if proc.returncode != 0:
+        sys.stderr.write(proc.stderr)
+        fail("Lua pass harness failed (see FAIL lines above)")
+
+
 def main() -> int:
     errors = []
-    for step in (assert_source, assert_harness, assert_toc_and_check):
+    for step in (assert_source, assert_harness, assert_pass_harness, assert_toc_and_check):
         try:
             step()
         except AssertionError as e:

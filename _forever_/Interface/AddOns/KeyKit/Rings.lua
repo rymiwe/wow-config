@@ -5,6 +5,8 @@
 -- PLAYER_LOGIN (OPie locks AddDefaultRing after that). The junk drawer (1.22)
 -- is an OPie external ring, set after login and rebuilt whenever the spellbook,
 -- talents, bars or the applied profile change.
+-- 1.23: every KeyKit ring opens at the cursor, and ElvUI unit frames let
+-- Mouse 4/5 pass through to the bindings (bottom of this file).
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
 -- OPie soft defaults for PaladinTools / Alt-Q etc.: no documented public binding
@@ -357,6 +359,33 @@ local JUNK_RING = "KeyKitJunk"
 local watch = CreateFrame("Frame")
 local loggedIn, queued, waitCombat, lastSig = false, false, false, nil
 
+-- Open at the cursor (1.23), KeyKit rings only. OPie keeps this per ring and
+-- writes it only while the ring has no RingAtMouse setting of its own (a choice
+-- made in /opie wins). OPie's SetOption needs the ring to exist, which is after
+-- OPie's PLAYER_LOGIN, so this runs after login, out of combat, in a pcall.
+-- Where the ring opens does not change what [@mouseover] means at open.
+local KK_RINGS = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinTargetRing", "PaladinUnitMenu" }
+local atMouseDone, waitAtMouse = {}, false
+
+local function RingAtMouse(name)
+  if atMouseDone[name] or not loggedIn then return end
+  local set = OPie and OPie.SetRingOpensAtMousePreference
+  if type(set) ~= "function" then return end
+  if InCombatLockdown and InCombatLockdown() then
+    waitAtMouse = true
+    watch:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
+  if pcall(set, OPie, name, true) then atMouseDone[name] = true end
+end
+
+local function AllRingsAtMouse()
+  if PALADIN_DONE then
+    for _, name in ipairs(KK_RINGS) do RingAtMouse(name) end
+  end
+  if lastSig then RingAtMouse(JUNK_RING) end
+end
+
 local function BuildJunk()
   local R = OPie and OPie.CustomRings
   if not (loggedIn and R and R.SetExternalRing and ns.PROFILES) then return end
@@ -384,7 +413,10 @@ local function BuildJunk()
   slices.hotkey = "SHIFT-BUTTON3"
   slices.limit = token
   slices._u = "KKJunk" .. class
-  if pcall(R.SetExternalRing, R, JUNK_RING, slices) then lastSig = sig end
+  if pcall(R.SetExternalRing, R, JUNK_RING, slices) then
+    lastSig = sig
+    RingAtMouse(JUNK_RING)
+  end
 end
 
 local function RequestJunk()
@@ -396,6 +428,46 @@ local function RequestJunk()
   end)
 end
 ns.RebuildJunk = RequestJunk
+
+-- M4/M5 through ElvUI unit frames (1.23). A mouse-enabled frame takes every
+-- mouse button, whatever it registered for clicks, so M4 over a unit frame
+-- went to the frame, not to the OPie binding. SetPassThroughButtons lets Button4/Button5
+-- go past the frame. It is #nocombat, so in combat the frame waits for
+-- PLAYER_REGEN_ENABLED. Every ElvUI unit frame (party and raid children made
+-- later too) goes through UF:HandleRegisterClicks, so that is the hook; a
+-- frame Clique owns (AllowRegisterClicks false) is left alone. Nothing is
+-- moved or resized. Without ElvUI or the API this does nothing.
+local hookedUF
+local passDone = setmetatable({}, { __mode = "k" })
+local passQueue = setmetatable({}, { __mode = "k" })
+
+local function PassThrough(frame)
+  if type(frame) ~= "table" or passDone[frame] or type(frame.SetPassThroughButtons) ~= "function" then return end
+  if hookedUF and type(hookedUF.AllowRegisterClicks) == "function" then
+    local ok, allow = pcall(hookedUF.AllowRegisterClicks, hookedUF, frame)
+    if ok and not allow then return end
+  end
+  if InCombatLockdown and InCombatLockdown() then
+    passQueue[frame] = true
+    watch:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
+  passQueue[frame] = nil
+  if pcall(frame.SetPassThroughButtons, frame, "Button4", "Button5") then passDone[frame] = true end
+end
+
+local function HookElvUF()
+  if hookedUF or type(hooksecurefunc) ~= "function" then return end
+  local E = type(ElvUI) == "table" and ElvUI[1]
+  local UF = type(E) == "table" and E.UnitFrames
+  if type(UF) ~= "table" or type(UF.HandleRegisterClicks) ~= "function" then return end
+  hookedUF = UF
+  hooksecurefunc(UF, "HandleRegisterClicks", function(_, frame) PassThrough(frame) end)
+end
+
+-- ElvUI (loaded before KeyKit) builds its frames in its PLAYER_LOGIN
+-- OnEnable, after this file loads, so hooking now sees every frame.
+HookElvUF()
 
 -- Do not register at file load: KeyKitCharDB may not exist yet. ADDON_LOADED
 -- for this addon runs after its SavedVariables are loaded, still before LOGIN.
@@ -410,11 +482,18 @@ end
 watch:SetScript("OnEvent", function(self, event, name)
   if event == "ADDON_LOADED" then
     if name == ADDON or name == "OPie" then RegisterPaladinRings() end
+    if name == "ElvUI" then HookElvUF() end
   elseif event == "PLAYER_LOGIN" then
     loggedIn = true
+    AllRingsAtMouse()
     RequestJunk()
   elseif event == "PLAYER_REGEN_ENABLED" then
     self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    for frame in pairs(passQueue) do PassThrough(frame) end
+    if waitAtMouse then
+      waitAtMouse = false
+      AllRingsAtMouse()
+    end
     if waitCombat then
       waitCombat = false
       RequestJunk()
