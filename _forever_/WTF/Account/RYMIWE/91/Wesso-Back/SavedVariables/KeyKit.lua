@@ -1,6 +1,6 @@
 
 KeyKitCharDB = {
-["appliedProfileId"] = "forever-paladin-holy-optimal-30",
+["appliedProfileId"] = "forever-paladin-holy-optimal-34",
 ["barsPlaced"] = {
 ["bar3"] = "6full3",
 ["bar6"] = "6full",
@@ -14,33 +14,29 @@ KeyKitCharDB = {
 ["bar4"] = "6full3",
 },
 ["undo"] = {
-["profile"] = "Holy Optimal paladin, level 30-33",
+["profile"] = "Holy Optimal paladin, level 34-39",
 ["set"] = 2,
 ["keys"] = {
-["SHIFT-R"] = "ELVUIBAR2BUTTON11",
 ["`"] = "ACTIONBUTTON1",
 ["C"] = "MULTIACTIONBAR3BUTTON10",
 ["E"] = "ACTIONBUTTON10",
-["G"] = "MULTIACTIONBAR3BUTTON6",
 ["F"] = "MULTIACTIONBAR3BUTTON5",
 ["ALT-H"] = "ITEM Hearthstone",
 ["ALT-F"] = "MULTIACTIONBAR2BUTTON5",
-["ALT-T"] = "MULTIACTIONBAR4BUTTON12",
+["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 ["ALT-R"] = "MULTIACTIONBAR4BUTTON11",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["Q"] = "ACTIONBUTTON8",
 ["R"] = "ACTIONBUTTON11",
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
-["SHIFT-Q"] = "ELVUIBAR2BUTTON8",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
-["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
-["Q"] = "ACTIONBUTTON8",
 ["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["SHIFT-F"] = "ELVUIBAR8BUTTON5",
+["ALT-T"] = "MULTIACTIONBAR4BUTTON12",
 },
-["direct"] = {
-["ALT-H"] = true,
-},
+["char"] = "Wesso-",
 ["slots"] = {
 {
 ["id"] = 5588,
@@ -238,14 +234,6 @@ nil,
 ["id"] = 1,
 ["kind"] = "macro",
 },
-[94] = {
-["id"] = 1,
-["kind"] = "macro",
-},
-[96] = {
-["id"] = 1,
-["kind"] = "macro",
-},
 [93] = {
 ["id"] = 1,
 ["kind"] = "macro",
@@ -254,16 +242,26 @@ nil,
 ["id"] = 1,
 ["kind"] = "macro",
 },
-[90] = {
-["id"] = 5573,
-["kind"] = "spell",
+[96] = {
+["id"] = 1,
+["kind"] = "macro",
 },
 [89] = {
 ["id"] = 1,
 ["kind"] = "macro",
 },
+[90] = {
+["id"] = 5573,
+["kind"] = "spell",
 },
-["char"] = "Wesso-",
+[94] = {
+["id"] = 1,
+["kind"] = "macro",
+},
+},
+["direct"] = {
+["ALT-H"] = true,
+},
 },
 ["direct"] = {
 ["ALT-H"] = true,
