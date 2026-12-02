@@ -1,12 +1,16 @@
--- KeyKit OPie rings: Paladin M4/M5 buff rings, a Paladin Ctrl-M3 target-context
--- ring, a Paladin M4 unit menu (mouseover help/harm; 1.19), and a junk drawer
--- on SHIFT-BUTTON3 for every class. The Paladin rings register on
+-- KeyKit OPie rings: Paladin M4 seal ring and unit menu (blessings on a
+-- helpful mouseover), Paladin M5 blessing ring, and a junk drawer on
+-- SHIFT-BUTTON3 for every class. The Paladin rings register on
 -- ADDON_LOADED (SavedVariables ready), before
 -- PLAYER_LOGIN (OPie locks AddDefaultRing after that). The junk drawer (1.22)
 -- is an OPie external ring, set after login and rebuilt whenever the spellbook,
 -- talents, bars or the applied profile change.
 -- 1.23: every KeyKit ring opens at the cursor, and ElvUI unit frames let
 -- Mouse 4/5 pass through to the bindings (bottom of this file).
+-- 1.24: M4 over a friend is blessings (unit menu); M4 over anything else is
+-- seals, with no [harm]/[noharm] or combat branching. Auras stay on
+-- Blizzard's aura bar; Righteous Fury is a plain bar button. The Ctrl-M3
+-- PaladinTargetRing is gone.
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
 -- OPie soft defaults for PaladinTools / Alt-Q etc.: no documented public binding
@@ -18,15 +22,23 @@ local PALADIN_DONE = false
 
 -- Every spell the rings below hold, by spellbook name (1.22). The junk drawer
 -- leaves these out: they already have a ring. Other classes have no spell
--- rings. Keep this in step with the slices (the 1.22 test checks it).
+-- rings. Keep this in step with the slices (the junk-drawer test checks it).
 local RING_SPELLS = {
   paladin = {
     "Seal of Righteousness", "Seal of the Crusader", "Seal of Fury", "Seal of Justice",
     "Seal of Light", "Seal of Wisdom", "Seal of Command",
-    "Devotion Aura", "Retribution Aura", "Concentration Aura", "Shadow Resistance Aura",
-    "Frost Resistance Aura", "Fire Resistance Aura", "Righteous Fury",
     "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings",
     "Greater Blessing of Might", "Greater Blessing of Wisdom", "Greater Blessing of Kings",
+  },
+}
+
+-- Out of every KeyKit ring (1.24) but still kept out of the junk drawer:
+-- auras live on Blizzard's stance/aura bar; Righteous Fury is a plain bar
+-- button on Holy Optimal (Alt-X from level 10) and on the other Paladin specs.
+local JUNK_EXCLUDE = {
+  paladin = {
+    "Devotion Aura", "Retribution Aura", "Concentration Aura", "Shadow Resistance Aura",
+    "Frost Resistance Aura", "Fire Resistance Aura", "Righteous Fury",
   },
 }
 
@@ -42,48 +54,28 @@ local function RegisterPaladinRings()
   if not (R and R.AddDefaultRing) then return end
   PALADIN_DONE = true
 
-  -- PaladinSelfBuffs (M4): auras+Righteous Fury show with no enemy target
-  -- ([noharm]: no target, friendly target, or unattackable target); seals show
-  -- only with an enemy target ([harm]). Conditions are evaluated in secure code
-  -- each time the ring opens, so it works in combat. One /cast per slice;
+  -- PaladinSelfBuffs (M4): seals only, always, with no show conditions and no
+  -- combat or [harm]/[noharm] branching (1.24). Over a friend the unit menu
+  -- takes M4 instead (blessings). Auras stay on Blizzard's aura bar;
+  -- Righteous Fury is a plain bar button on Holy Optimal. One /cast per slice;
   -- Judgement is on Q, and Holy Optimal has no seal on a key (1.22). Quick
   -- action is an opt-in OPie option (/opie: mark a seal
   -- slice 'Allow as quick action' and enable 'Quick action if mouse remains
   -- still' for this ring), off by default.
   R:AddDefaultRing("PaladinSelfBuffs", {
-    { id = "/cast [@player] {{spell:465}}", sliceToken = "KKAuraDevotion",
-      show = "[noharm]" },
-    { id = "/cast [@player] {{spell:7294}}", sliceToken = "KKAuraRetribution",
-      show = "[noharm]" },
-    { id = "/cast [@player] {{spell:19746}}", sliceToken = "KKAuraConcentration",
-      show = "[noharm]" },
-    { id = "/cast [@player] {{spell:19876}}", sliceToken = "KKAuraShadowRes",
-      show = "[noharm]" },
-    { id = "/cast [@player] {{spell:19888}}", sliceToken = "KKAuraFrostRes",
-      show = "[noharm]" },
-    { id = "/cast [@player] {{spell:19891}}", sliceToken = "KKAuraFireRes",
-      show = "[noharm]" },
-    { id = "/cast [@player] {{spell:25780}}", sliceToken = "KKRighteousFury",
-      show = "[noharm]" },
-    { id = "/cast {{spell:20154}}", sliceToken = "KKSealRighteousness",
-      show = "[harm]" },
-    { id = "/cast {{spell:21082}}", sliceToken = "KKSealCrusader",
-      show = "[harm]" },
+    { id = "/cast {{spell:20154}}", sliceToken = "KKSealRighteousness" },
+    { id = "/cast {{spell:21082}}", sliceToken = "KKSealCrusader" },
     { id = "/cast {{spell:1311649/1311656/20163/20419/20421/20422/20423}}",
-      sliceToken = "KKSealFury", show = "[harm]" },
-    { id = "/cast {{spell:20164}}", sliceToken = "KKSealJustice",
-      show = "[harm]" },
-    { id = "/cast {{spell:20165}}", sliceToken = "KKSealLight",
-      show = "[harm]" },
-    { id = "/cast {{spell:20166}}", sliceToken = "KKSealWisdom",
-      show = "[harm]" },
-    { id = "/cast {{spell:20375}}", sliceToken = "KKSealCommand",
-      show = "[harm]" },
-    name = "Auras or seals",
+      sliceToken = "KKSealFury" },
+    { id = "/cast {{spell:20164}}", sliceToken = "KKSealJustice" },
+    { id = "/cast {{spell:20165}}", sliceToken = "KKSealLight" },
+    { id = "/cast {{spell:20166}}", sliceToken = "KKSealWisdom" },
+    { id = "/cast {{spell:20375}}", sliceToken = "KKSealCommand" },
+    name = "Seals",
     hotkey = "BUTTON4",
     limit = "PALADIN",
     _u = "KKPldSelf",
-    v = 3,
+    v = 4,
   })
 
   R:AddDefaultRing("PaladinBlessings", {
@@ -108,91 +100,24 @@ local function RegisterPaladinRings()
     v = 2,
   })
 
-  -- PaladinTargetRing (Ctrl-M3, backup for M4/M5): one ring, three-way by target.
-  -- Enemy ([harm]): the seals (same set as M4). Friendly ([help], includes
-  -- yourself and dead friends): blessings on the current target, falling back to
-  -- yourself when the target is dead (no mouseover/focus step here). Anything
-  -- else ([noharm,nohelp]: no target, or a neutral/unattackable non-friendly
-  -- target): auras + Righteous Fury. The three conditions cover every case, so the
-  -- ring is never empty (same never-empty choice as M4).
-  R:AddDefaultRing("PaladinTargetRing", {
-    { id = "/cast {{spell:20154}}", sliceToken = "KKCtrlSealRighteousness",
-      show = "[harm]" },
-    { id = "/cast {{spell:21082}}", sliceToken = "KKCtrlSealCrusader",
-      show = "[harm]" },
-    { id = "/cast {{spell:1311649/1311656/20163/20419/20421/20422/20423}}",
-      sliceToken = "KKCtrlSealFury", show = "[harm]" },
-    { id = "/cast {{spell:20164}}", sliceToken = "KKCtrlSealJustice",
-      show = "[harm]" },
-    { id = "/cast {{spell:20165}}", sliceToken = "KKCtrlSealLight",
-      show = "[harm]" },
-    { id = "/cast {{spell:20166}}", sliceToken = "KKCtrlSealWisdom",
-      show = "[harm]" },
-    { id = "/cast {{spell:20375}}", sliceToken = "KKCtrlSealCommand",
-      show = "[harm]" },
-    { id = "/cast [@target,help,nodead][@player] {{spell:19740}}",
-      sliceToken = "KKCtrlBlsMight", show = "[help]" },
-    { id = "/cast [@target,help,nodead][@player] {{spell:19742}}",
-      sliceToken = "KKCtrlBlsWisdom", show = "[help]" },
-    { id = "/cast [@target,help,nodead][@player] {{spell:20217}}",
-      sliceToken = "KKCtrlBlsKings", show = "[help]" },
-    { id = "/cast [@target,help,nodead][@player] {{spell:25782}}",
-      sliceToken = "KKCtrlBlsGMight", show = "[help]" },
-    { id = "/cast [@target,help,nodead][@player] {{spell:25894}}",
-      sliceToken = "KKCtrlBlsGWisdom", show = "[help]" },
-    { id = "/cast [@target,help,nodead][@player] {{spell:25898}}",
-      sliceToken = "KKCtrlBlsGKings", show = "[help]" },
-    { id = "/cast [@player] {{spell:465}}", sliceToken = "KKCtrlAuraDevotion",
-      show = "[noharm,nohelp]" },
-    { id = "/cast [@player] {{spell:7294}}", sliceToken = "KKCtrlAuraRetribution",
-      show = "[noharm,nohelp]" },
-    { id = "/cast [@player] {{spell:19746}}", sliceToken = "KKCtrlAuraConcentration",
-      show = "[noharm,nohelp]" },
-    { id = "/cast [@player] {{spell:19876}}", sliceToken = "KKCtrlAuraShadowRes",
-      show = "[noharm,nohelp]" },
-    { id = "/cast [@player] {{spell:19888}}", sliceToken = "KKCtrlAuraFrostRes",
-      show = "[noharm,nohelp]" },
-    { id = "/cast [@player] {{spell:19891}}", sliceToken = "KKCtrlAuraFireRes",
-      show = "[noharm,nohelp]" },
-    { id = "/cast [@player] {{spell:25780}}", sliceToken = "KKCtrlRighteousFury",
-      show = "[noharm,nohelp]" },
-    name = "Seals, blessings or auras",
-    hotkey = "CTRL-BUTTON3",
-    limit = "PALADIN",
-    _u = "KKPldCtrl",
-    v = 1,
-  })
-
-  -- M4 unit menu (1.19). Middle mouse stays Blizzard ping. OPie owns this
-  -- binding: a soft conditional hotkey claims BUTTON4 only while a help or harm
-  -- unit is under the cursor (world or unit frame); "!" ranks it one step above
-  -- PaladinSelfBuffs' plain BUTTON4, which takes M4 back when nothing is
-  -- hovered. Because the ring opens through its own OPie binding, OPie latches
-  -- BUTTON4 to it with a priority override until the ring closes, so the
-  -- on-open /focus (and the cursor moving onto the ring) can't steal the
+  -- M4 unit menu (1.24). Middle mouse stays Blizzard ping. OPie owns this
+  -- binding: a soft conditional hotkey claims BUTTON4 only while a helpful
+  -- unit is under the cursor (world or unit frame, including yourself); "!"
+  -- ranks it one step above PaladinSelfBuffs' plain BUTTON4, which takes M4
+  -- for anything else (seals, the same in and out of combat, with or without
+  -- a target). Because the ring opens through its own OPie binding, OPie
+  -- latches BUTTON4 to it with a priority override until the ring closes, so
+  -- the on-open /focus (and the cursor moving onto the ring) can't steal the
   -- release. Other classes don't load these rings (limit). Visibility keys
   -- off the mouseover at open; the hidden
   -- on-open slice snapshots that unit into focus, and blessings aim at @focus
-  -- because the cursor is on the ring at release. Enemy: the seals (unknown
-  -- ones are hidden by OPie). Friend or yourself: blessings (fall back to you
-  -- if the focus is dead). One /cast per slice. The 1.19 Pings sub-ring is
-  -- retired (1.22); pings stay on plain middle mouse (Blizzard).
+  -- because the cursor is on the ring at release. Friend or yourself:
+  -- blessings (fall back to you if the focus is dead). Enemy seal slices are
+  -- gone: hovering an enemy opens the seal ring and does not set focus. One
+  -- /cast per slice. The 1.19 Pings sub-ring is retired (1.22); pings stay on
+  -- plain middle mouse (Blizzard).
   R:AddDefaultRing("PaladinUnitMenu", {
     { id = "/focus [@mouseover]", sliceToken = "KKUnitFocus" },
-    { id = "/cast {{spell:20154}}", sliceToken = "KKUnitSealRighteousness",
-      show = "[@mouseover,harm]" },
-    { id = "/cast {{spell:21082}}", sliceToken = "KKUnitSealCrusader",
-      show = "[@mouseover,harm]" },
-    { id = "/cast {{spell:1311649/1311656/20163/20419/20421/20422/20423}}",
-      sliceToken = "KKUnitSealFury", show = "[@mouseover,harm]" },
-    { id = "/cast {{spell:20164}}", sliceToken = "KKUnitSealJustice",
-      show = "[@mouseover,harm]" },
-    { id = "/cast {{spell:20165}}", sliceToken = "KKUnitSealLight",
-      show = "[@mouseover,harm]" },
-    { id = "/cast {{spell:20166}}", sliceToken = "KKUnitSealWisdom",
-      show = "[@mouseover,harm]" },
-    { id = "/cast {{spell:20375}}", sliceToken = "KKUnitSealCommand",
-      show = "[@mouseover,harm]" },
     { id = "/cast [@focus,help,nodead][@player] {{spell:19740}}",
       sliceToken = "KKUnitBlsMight", show = "[@mouseover,help]" },
     { id = "/cast [@focus,help,nodead][@player] {{spell:19742}}",
@@ -206,11 +131,11 @@ local function RegisterPaladinRings()
     { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
       sliceToken = "KKUnitBlsGKings", show = "[@mouseover,help]" },
     name = "Unit menu",
-    hotkey = "[@mouseover,exists,harm][@mouseover,exists,help] !BUTTON4",
+    hotkey = "[@mouseover,exists,help] !BUTTON4",
     limit = "PALADIN",
     onOpen = 1,
     _u = "KKPldUnit",
-    v = 3,
+    v = 4,
   })
 end
 
@@ -338,6 +263,7 @@ end
 local function JunkSpells(class, profile)
   local on, claimed, newer = OnKeyOrBar(profile), {}, SUPERSEDED[class] or {}
   for _, name in ipairs(RING_SPELLS[class] or {}) do claimed[name:lower()] = true end
+  for _, name in ipairs(JUNK_EXCLUDE[class] or {}) do claimed[name:lower()] = true end
   local out = {}
   for _, c in ipairs(KnownCandidates(profile)) do
     local low, successor = c.name:lower(), newer[c.name]
@@ -364,7 +290,7 @@ local loggedIn, queued, waitCombat, lastSig = false, false, false, nil
 -- made in /opie wins). OPie's SetOption needs the ring to exist, which is after
 -- OPie's PLAYER_LOGIN, so this runs after login, out of combat, in a pcall.
 -- Where the ring opens does not change what [@mouseover] means at open.
-local KK_RINGS = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinTargetRing", "PaladinUnitMenu" }
+local KK_RINGS = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu" }
 local atMouseDone, waitAtMouse = {}, false
 
 local function RingAtMouse(name)

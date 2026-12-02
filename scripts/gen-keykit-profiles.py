@@ -552,7 +552,7 @@ def look_only_binds(p: dict) -> list[dict]:
     """Preview-only OPie labels injected at render time (not stored in JSON)."""
     extra: list[dict] = []
     if p.get("class") == "paladin":
-        extra.append({"key": "MOUSE4", "mod": None, "action": "Auras (OPie)", "role": "buff"})
+        extra.append({"key": "MOUSE4", "mod": None, "action": "Seals (OPie)", "role": "buff"})
         extra.append({"key": "MOUSE5", "mod": None, "action": "Blessings (OPie)", "role": "buff"})
     extra.append({"key": "MOUSE3", "mod": "shift", "action": "Junk drawer (OPie)", "role": "utility"})
     return extra

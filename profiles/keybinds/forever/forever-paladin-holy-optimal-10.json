@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-holy-optimal-10",
   "title": "Holy Optimal paladin, level 10-11",
-  "subtitle": "New at 10: Shift-T Blessing of Protection, Alt-R Lay on Hands",
-  "summary": "Holy Optimal paladin keys as of level 10. New: Shift-T Blessing of Protection, Alt-R Lay on Hands.",
+  "subtitle": "New at 10: Shift-T Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury",
+  "summary": "Holy Optimal paladin keys as of level 10. New: Shift-T Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury.",
   "class": "paladin",
   "level": 10,
   "levels": "10-11",
@@ -68,6 +68,12 @@
       "role": "heal"
     },
     {
+      "key": "X",
+      "mod": "alt",
+      "action": "Righteous Fury",
+      "role": "buff"
+    },
+    {
       "key": "H",
       "mod": "alt",
       "action": "Hearthstone",
@@ -100,7 +106,6 @@
     "Oath of Light",
     "Redemption",
     "Retribution Aura",
-    "Righteous Fury",
     "Seal of Command",
     "Seal of Fury",
     "Seal of Justice",

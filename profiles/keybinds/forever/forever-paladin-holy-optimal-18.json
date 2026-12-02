@@ -80,6 +80,12 @@
       "role": "buff"
     },
     {
+      "key": "X",
+      "mod": "alt",
+      "action": "Righteous Fury",
+      "role": "buff"
+    },
+    {
       "key": "H",
       "mod": "alt",
       "action": "Hearthstone",
@@ -110,7 +116,6 @@
     "Light's Vigil",
     "Oath of Light",
     "Retribution Aura",
-    "Righteous Fury",
     "Seal of Command",
     "Seal of Fury",
     "Seal of Justice",

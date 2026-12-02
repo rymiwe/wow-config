@@ -1075,6 +1075,7 @@ paladin:
       10:
         "Shift T": "Blessing of Protection"
         "Alt R": "Lay on Hands"
+        "Alt X": "Righteous Fury"
       12:
         "Alt T": "Redemption"
       18:
@@ -1130,6 +1131,7 @@ paladin:
       "Alt H": "Hearthstone"
       "Alt R": "Lay on Hands"
       "Alt T": "Redemption"
+      "Alt X": "Righteous Fury"
       "Alt Z": "Turn Undead"
   "Protection":
     changes:

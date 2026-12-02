@@ -146,6 +146,12 @@
       "role": "cc"
     },
     {
+      "key": "X",
+      "mod": "alt",
+      "action": "Righteous Fury",
+      "role": "buff"
+    },
+    {
       "key": "B",
       "mod": "alt",
       "action": "Divine Intervention",
@@ -171,7 +177,6 @@
     "Light's Vigil",
     "Purify",
     "Retribution Aura",
-    "Righteous Fury",
     "Seal of Command",
     "Seal of Fury",
     "Seal of Justice",
