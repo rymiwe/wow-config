@@ -107,12 +107,12 @@ def check_elvui_sv(errors: list[str]) -> None:
 def fit_note() -> str:
     # Optional arithmetic at max UIScale 0.75 on 1920-wide.
     # UI width = 1920 / 0.75 = 2560. Left chat reserved ~435; right minimap ~210.
-    # 3 blocks (no Ctrl, 1.25 12 px gutters): 717 wide, ±358.5; stance at 486 reaches 486+115.5 = 601.5.
+    # 3 blocks (no Ctrl, 1.26 24 px horizontal gutters): 741 wide, ±370.5; stance at 510 reaches 510+115.5 = 625.5.
     # 4 blocks (Ctrl): 933 wide, ±466.5; stance at 351 sits inside it (unchanged).
     return (
         "fit @ UIScale 0.75 / 1920: UI width 2560; left-chat ~435, right-minimap ~210. "
-        "3 blocks (centers -243/0/243, ±358.5, stance right edge 601.5): "
-        "358.5+601.5+435+210 = 1605 < 2560 OK; "
+        "3 blocks (centers -255/0/255, ±370.5, stance right edge 625.5): "
+        "370.5+625.5+435+210 = 1641 < 2560 OK; "
         "4 blocks (centers ±117/±351, ±466.5, stance at 351 inside): "
         "466.5+466.5+435+210 = 1578 < 2560 OK"
     )
