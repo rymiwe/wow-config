@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Fail-first: KeyKit 1.25 12 px gutters between bar blocks (layout version 7).
+"""Fail-first: KeyKit 1.26 24 px horizontal gutters on the 3-block row (layout version 8).
 
-Paladin (formless, no Ctrl) uses the `full` / 3-block table. After version 7:
+Paladin (formless, no Ctrl) uses the `full` / 3-block table. After version 8:
 
-- Inter-block gutters, the gap between the two 2-row bars, and the gap above
-  the consumable row are at least 12 UI px.
-- Block top is at most 214.
-- Stance and pet sit at y 226; hidden Ctrl bars at x 486 (mover written even
-  while the bars are disabled).
-- BAR_LAYOUT_VERSION and STANCE_LAYOUT_VERSION are 7 (tags 7full3 / 7full).
+- Horizontal gutters between the three blocks are at least 24 UI px.
+- Vertical gutters (between the two 2-row bars, and above the consumable row)
+  stay 12. y stays 52 / 139. Block top is at most 214.
+- Stance and pet sit at y 226; stance and hidden Ctrl bars at x 510 (mover
+  written even while the Ctrl bars are disabled). Pet stays at 0,226.
+- BAR_LAYOUT_VERSION and STANCE_LAYOUT_VERSION are 8 (tags 8full3 / 8full).
 - buttonSize 36, buttonSpacing 3, 6 buttons per row, backdrop/showGrid and
   placeholders are unchanged. ElvUF_* movers are never written.
 
@@ -31,15 +31,17 @@ KEYKIT = KEYKIT_DIR / "KeyKit.lua"
 TOC = KEYKIT_DIR / "KeyKit.toc"
 CHECK_SH = ROOT / "scripts" / "keykit-check.sh"
 
-# Geometry the 1.25 Paladin full3 layout must satisfy (UI px).
+# Geometry the 1.26 Paladin full3 layout must satisfy (UI px).
 BLOCK_W = 6 * 36 + 5 * 3  # 231
 BLOCK_H = 36 + 3 + 36     # 75
 UTIL_H = 36
-GUTTER = 12
+HGUTTER = 24
+VGUTTER = 12
 BLOCK_TOP_MAX = 214
 STANCE_PET_Y = 226
-CTRL_X = 486
-WANT_SHIFT, WANT_PLAIN, WANT_ALT = -243, 0, 243
+STANCE_CTRL_X = 510
+CTRL_X = STANCE_CTRL_X
+WANT_SHIFT, WANT_PLAIN, WANT_ALT = -255, 0, 255
 WANT_UPPER, WANT_LOWER = 139, 52
 
 HARNESS = r"""
@@ -156,33 +158,33 @@ local cx, cu = xy("ElvAB_9"); local _, cl = xy("ElvAB_10")
 local _, stanceY = xy("ShiftAB"); local petX, petY = xy("PetAB")
 local util6x, util6y = xy("ElvAB_6"); local util7x, util7y = xy("ElvAB_7")
 
-check(sx == -243 and px == 0 and ax == 243,
-  ("centers Shift %s Plain %s Alt %s, want -243 0 243"):format(tostring(sx), tostring(px), tostring(ax)))
+check(sx == -255 and px == 0 and ax == 255,
+  ("centers Shift %s Plain %s Alt %s, want -255 0 255"):format(tostring(sx), tostring(px), tostring(ax)))
 check(su == 139 and pu == 139 and au == 139, "upper bars not all at y 139")
 check(sl == 52 and pl == 52 and al == 52, "lower bars not all at y 52")
-check(cx == 486 and cu == 139 and cl == 52,
-  ("Ctrl bars at %s,%s / %s, want 486,139 / 52"):format(tostring(cx), tostring(cu), tostring(cl)))
+check(cx == 510 and cu == 139 and cl == 52,
+  ("Ctrl bars at %s,%s / %s, want 510,139 / 52"):format(tostring(cx), tostring(cu), tostring(cl)))
 check(E.db.actionbar.bar9.enabled == false and E.db.actionbar.bar10.enabled == false,
   "Ctrl bars must stay disabled on Paladin")
 check(stanceY == 226, "stance y = " .. tostring(stanceY) .. ", want 226")
-check(store.ShiftAB == at(486, 226), "stance = " .. tostring(store.ShiftAB) .. ", want " .. at(486, 226))
+check(store.ShiftAB == at(510, 226), "stance = " .. tostring(store.ShiftAB) .. ", want " .. at(510, 226))
 check(petX == 0 and petY == 226, "pet at " .. tostring(store.PetAB) .. ", want " .. at(0, 226))
 check(util6x == -117 and util6y == 4 and util7x == 234 and util7y == 4, "utility row moved")
 
 -- Gutters from the placed movers (buttonSize 36, spacing 3, 6 per row).
-local W, H, UH, G = 231, 75, 36, 12
+local W, H, UH, HG, VG = 231, 75, 36, 24, 12
 local function gap(a_right, b_left) return b_left - a_right end
 local shift_right, plain_left = sx + W/2, px - W/2
 local plain_right, alt_left = px + W/2, ax - W/2
 local g_sp, g_pa = gap(shift_right, plain_left), gap(plain_right, alt_left)
-check(g_sp >= G, "gutter Shift-Plain = " .. tostring(g_sp) .. ", want >= 12")
-check(g_pa >= G, "gutter Plain-Alt = " .. tostring(g_pa) .. ", want >= 12")
+check(g_sp >= HG, "gutter Shift-Plain = " .. tostring(g_sp) .. ", want >= 24")
+check(g_pa >= HG, "gutter Plain-Alt = " .. tostring(g_pa) .. ", want >= 24")
 local lower_top, upper_bot = sl + H, su
 local g_rows = upper_bot - lower_top
-check(g_rows >= G, "gap between the two rows = " .. tostring(g_rows) .. ", want >= 12")
+check(g_rows == VG, "gap between the two rows = " .. tostring(g_rows) .. ", want 12")
 local util_top = util6y + UH
 local g_util = sl - util_top
-check(g_util >= G, "gap above the consumable row = " .. tostring(g_util) .. ", want >= 12")
+check(g_util == VG, "gap above the consumable row = " .. tostring(g_util) .. ", want 12")
 local block_top = su + H
 check(block_top <= 214, "block top = " .. tostring(block_top) .. ", want <= 214")
 
@@ -198,15 +200,15 @@ check(ab.bar7.buttonsPerRow == 6 and ab.bar7.buttonSize == 36 and ab.bar7.button
   and ab.bar7.backdrop == false and ab.bar7.showGrid == false, "bar7 shape changed")
 
 local placed = KeyKitCharDB.barsPlaced
-check(placed.bar2 == "7full3" and placed.bar1 == "7full3" and placed.bar8 == "7full3",
-  "block tags " .. tostring(placed.bar2) .. "/" .. tostring(placed.bar1) .. ", want 7full3")
-check(placed.bar6 == "7full" and placed.bar7 == "7full", "utility tags " .. tostring(placed.bar6))
-check(placed.stanceBar == "7full3", "stance tag " .. tostring(placed.stanceBar) .. ", want 7full3")
-check(placed.bar9 == "7full3" and placed.bar10 == "7full3",
-  "hidden Ctrl tags " .. tostring(placed.bar9) .. "/" .. tostring(placed.bar10) .. ", want 7full3")
+check(placed.bar2 == "8full3" and placed.bar1 == "8full3" and placed.bar8 == "8full3",
+  "block tags " .. tostring(placed.bar2) .. "/" .. tostring(placed.bar1) .. ", want 8full3")
+check(placed.bar6 == "8full" and placed.bar7 == "8full", "utility tags " .. tostring(placed.bar6))
+check(placed.stanceBar == "8full3", "stance tag " .. tostring(placed.stanceBar) .. ", want 8full3")
+check(placed.bar9 == "8full3" and placed.bar10 == "8full3",
+  "hidden Ctrl tags " .. tostring(placed.bar9) .. "/" .. tostring(placed.bar10) .. ", want 8full3")
 check(placed.barPet == 2, "pet layout version tag " .. tostring(placed.barPet) .. ", want 2")
 
--- Second login: already on 7, no further mover writes.
+-- Second login: already on 8, no further mover writes.
 writes, setPoints = {}, {}
 fire("PLAYER_LOGIN")
 check(#writes == 0, "second login rewrote movers: " .. table.concat(writes, ","))
@@ -252,10 +254,10 @@ def parse_full_movers(src: str) -> dict[str, tuple[int, int]]:
 def assert_source() -> None:
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 25):
-        fail('KeyKit.toc must have "## Version: 1.25" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 26):
+        fail('KeyKit.toc must have "## Version: 1.26" or later')
     src = KEYKIT.read_text(encoding="utf-8")
-    for name, want in (("BAR_LAYOUT_VERSION", 7), ("STANCE_LAYOUT_VERSION", 7)):
+    for name, want in (("BAR_LAYOUT_VERSION", 8), ("STANCE_LAYOUT_VERSION", 8)):
         v = re.search(rf"^local {name} = (\d+)", src, re.M)
         if not v or int(v.group(1)) != want:
             fail(f"{name} = {v.group(1) if v else '?'}, want {want}")
@@ -283,21 +285,27 @@ def assert_source() -> None:
     shift_right, plain_left = sx + BLOCK_W / 2, px - BLOCK_W / 2
     plain_right, alt_left = px + BLOCK_W / 2, ax - BLOCK_W / 2
     g_sp, g_pa = plain_left - shift_right, alt_left - plain_right
-    if g_sp < GUTTER or g_pa < GUTTER:
-        fail(f"source gutters Shift-Plain={g_sp}, Plain-Alt={g_pa}, want >= {GUTTER}")
+    if g_sp < HGUTTER or g_pa < HGUTTER:
+        fail(f"source gutters Shift-Plain={g_sp}, Plain-Alt={g_pa}, want >= {HGUTTER}")
     g_rows = su - (sl + BLOCK_H)
-    if g_rows < GUTTER:
-        fail(f"source gap between rows = {g_rows}, want >= {GUTTER}")
+    if g_rows != VGUTTER:
+        fail(f"source gap between rows = {g_rows}, want {VGUTTER}")
     g_util = sl - (4 + UTIL_H)
-    if g_util < GUTTER:
-        fail(f"source gap above consumable row = {g_util}, want >= {GUTTER}")
+    if g_util != VGUTTER:
+        fail(f"source gap above consumable row = {g_util}, want {VGUTTER}")
     block_top = su + BLOCK_H
     if block_top > BLOCK_TOP_MAX:
         fail(f"source block top = {block_top}, want <= {BLOCK_TOP_MAX}")
     if movers["stance"][1] != STANCE_PET_Y or movers["pet"][1] != STANCE_PET_Y:
         fail(f"source stance/pet y = {movers['stance'][1]}/{movers['pet'][1]}, want {STANCE_PET_Y}")
+    if movers["stance"][0] != STANCE_CTRL_X:
+        fail(f"source stance x = {movers['stance'][0]}, want {STANCE_CTRL_X}")
+    if movers["pet"][0] != 0:
+        fail(f"source pet x = {movers['pet'][0]}, want 0")
     if movers["bar9"][0] != CTRL_X or movers["bar10"][0] != CTRL_X:
         fail(f"source Ctrl x = {movers['bar9'][0]}/{movers['bar10'][0]}, want {CTRL_X}")
+    if movers["bar9"][1] != WANT_UPPER or movers["bar10"][1] != WANT_LOWER:
+        fail(f"source Ctrl y = {movers['bar9'][1]}/{movers['bar10'][1]}, want {WANT_UPPER}/{WANT_LOWER}")
     if "scripts/test-keykit-bar-gutters.py" not in CHECK_SH.read_text(encoding="utf-8"):
         fail("keykit-check.sh must run scripts/test-keykit-bar-gutters.py")
 
