@@ -5,7 +5,7 @@ Ryan picked option A of the 2026-11-30 junk-drawer/seals audit:
 
 1. Holy Optimal has no seal on any key: G (Seal of Righteousness) and Shift-Q
    (Seal of the Crusader) are empty. Every seal stays an M4 slice (self ring
-   with an enemy targeted, unit menu over an enemy, Ctrl-M3 backup), cast as
+   with an enemy targeted, unit menu over an enemy, Ctrl-M3 removed in 1.24), cast as
    {{spell:id}} so OPie hides a seal the character doesn't know.
 2. Rev7: Holy Light on Shift-F, Divine Favor on Shift-R (at 41), Hammer of
    Wrath on 4 instead of 5 (at 44). Nothing else on the profile moves.
@@ -52,7 +52,8 @@ HOLY_OPTIMAL_60 = {
     ("shift", "F"): "Holy Light", ("shift", "G"): "Divine Shield", ("shift", "R"): "Divine Favor",
     ("shift", "T"): "Blessing of Protection", ("shift", "X"): "Blessing of Sacrifice",
     ("alt", "B"): "Divine Intervention", ("alt", "F"): "Blessing of Freedom", ("alt", "H"): "Hearthstone",
-    ("alt", "R"): "Lay on Hands", ("alt", "T"): "Redemption", ("alt", "Z"): "Turn Undead",
+    ("alt", "R"): "Lay on Hands", ("alt", "T"): "Redemption", ("alt", "X"): "Righteous Fury",
+    ("alt", "Z"): "Turn Undead",
 }
 
 HARNESS = r"""
@@ -199,7 +200,7 @@ local RING = {
 local KEYS30 = {
   "Hammer of Justice", "Judgement", "Holy Strike", "Consecration", "Exorcism", "Flash of Light", "Purify",
   "Divine Protection", "Holy Light", "Blessing of Protection", "Lay on Hands", "Redemption",
-  "Blessing of Freedom", "Turn Undead", "Divine Intervention",
+  "Blessing of Freedom", "Turn Undead", "Divine Intervention", "Righteous Fury",
 }
 local function wessoBook(extra)
   local b = {}
@@ -239,14 +240,31 @@ local function sealSet(ringName, show)
   end
   return got
 end
-for _, r in ipairs({ { "PaladinSelfBuffs", "[harm]" }, { "PaladinUnitMenu", "[@mouseover,harm]" }, { "PaladinTargetRing", "[harm]" } }) do
-  local got = sealSet(r[1], r[2])
-  for _, seal in ipairs({ "Seal of Righteousness", "Seal of the Crusader", "Seal of Light", "Seal of Wisdom",
-                          "Seal of Justice", "Seal of Command" }) do
-    check(got[seal], r[1] .. " " .. r[2] .. " must offer " .. seal)
+check(defaults.PaladinTargetRing == nil, "PaladinTargetRing (Ctrl-M3) must be removed")
+for i = 1, #(defaults.PaladinSelfBuffs or {}) do
+  check(defaults.PaladinSelfBuffs[i].show == nil, "PaladinSelfBuffs slice " .. i .. " must have no show condition")
+end
+local got = sealSet("PaladinSelfBuffs", nil)
+for _, seal in ipairs({ "Seal of Righteousness", "Seal of the Crusader", "Seal of Light", "Seal of Wisdom",
+                        "Seal of Justice", "Seal of Command" }) do
+  check(got[seal], "PaladinSelfBuffs must offer " .. seal)
+end
+local unitSeals = sealSet("PaladinUnitMenu", "[@mouseover,harm]")
+check(next(unitSeals) == nil, "PaladinUnitMenu must have no enemy seal slices")
+check(defaults.PaladinSelfBuffs and defaults.PaladinSelfBuffs.hotkey == "BUTTON4", "M4 self ring stays on BUTTON4")
+do
+  local AURA_OR_RF = { [465] = true, [7294] = true, [19746] = true, [19876] = true,
+    [19888] = true, [19891] = true, [25780] = true }
+  for name, d in pairs(defaults) do
+    for i = 1, #d do
+      for ids in (d[i].id or ""):gmatch("{{spell:([%d/]+)}}") do
+        for id in ids:gmatch("%d+") do
+          check(not AURA_OR_RF[tonumber(id)], name .. " must not hold an aura or Righteous Fury")
+        end
+      end
+    end
   end
 end
-check(defaults.PaladinSelfBuffs and defaults.PaladinSelfBuffs.hotkey == "BUTTON4", "M4 self ring stays on BUTTON4")
 
 -- Drawer (3): known, on no key, in no ring. Seals, auras and blessings stay out.
 expectDrawer("wesso login", { "Sense Undead", "Summon Warhorse", "Blessing of Salvation" })
@@ -392,9 +410,12 @@ def assert_holy_optimal() -> None:
             errs.append(f"{name}: 4 must be {want_4}, has {m.get(('', '4'))}")
         if ("", "5") in m:
             errs.append(f"{name}: 5 must be empty, has {m[('', '5')]}")
+        want_rf = "Righteous Fury" if lvl >= 10 else None
+        if m.get(("alt", "X")) != want_rf:
+            errs.append(f"{name}: Alt-X must be {want_rf}, has {m.get(('alt', 'X'))}")
         if lvl >= 57 and m != HOLY_OPTIMAL_60:
             extra = sorted(set(m.items()) ^ set(HOLY_OPTIMAL_60.items()))
-            errs.append(f"{name}: at 57+ the keys must be exactly the 1.22 map; differs on {extra}")
+            errs.append(f"{name}: at 57+ the keys must be exactly the 1.24 map; differs on {extra}")
     if errs:
         fail("; ".join(errs))
 

@@ -35,6 +35,16 @@ hook on UF:HandleRegisterClicks (out of combat; queued to
 PLAYER_REGEN_ENABLED in combat; Clique frames skipped; nothing moved). A second
 harness (PASS_HARNESS) runs Rings.lua against a mocked ElvUI UF and an OPie
 stub that, like OPie's SetOption, errors for a ring that does not exist yet.
+
+1.24 (Ryan: M4 over nothing or an enemy is seals in and out of combat; M4 over
+a friend is blessings; auras stay on Blizzard's aura bar; leave auras and
+Righteous Fury out of every ring including the junk drawer; remove Ctrl-M3):
+PaladinSelfBuffs is seals only, named "Seals", no [harm]/[noharm] or combat
+show conditions, still plain BUTTON4. PaladinUnitMenu claims BUTTON4 only
+over a helpful mouseover ("[@mouseover,exists,help] !BUTTON4"); enemy seal
+slices are gone, so an enemy or empty cursor opens the seal ring. No
+PaladinTargetRing and no CTRL-BUTTON3 soft binding. Auras and Righteous
+Fury appear in no KeyKit ring.
 """
 
 from __future__ import annotations
@@ -56,7 +66,7 @@ TOC = KEYKIT_DIR / "KeyKit.toc"
 CHECK_SH = ROOT / "scripts" / "keykit-check.sh"
 
 PING_DRIVER = "[mod:ctrl] ctrl; [mod:shift] shift; [mod:alt] alt; [mod:meta] meta; none"
-UNIT_HOTKEY = "[@mouseover,exists,harm][@mouseover,exists,help] !BUTTON4"
+UNIT_HOTKEY = "[@mouseover,exists,help] !BUTTON4"
 PING_SHA256 = "fac187a1cea846506f12a3e63ef8d311ff328d06b08fdab581eb50fade577678"
 
 HARNESS = r"""
@@ -263,7 +273,12 @@ check(#blocked == 0, "no secure attribute writes may happen in combat: " .. tabl
 local menu, self4 = rings.PaladinUnitMenu, rings.PaladinSelfBuffs
 check(menu ~= nil and self4 ~= nil, "PaladinUnitMenu and PaladinSelfBuffs must be registered")
 check(rings.PaladinUnitPings == nil, "PaladinUnitPings is retired (1.22) and must not be registered")
-check(rings.PaladinTargetRing and rings.PaladinTargetRing.hotkey == "CTRL-BUTTON3", "Ctrl-M3 ring must stay on CTRL-BUTTON3")
+check(rings.PaladinTargetRing == nil, "PaladinTargetRing (Ctrl-M3) must be removed")
+for name, d in pairs(rings) do
+  if type(d.hotkey) == "string" then
+    check(not d.hotkey:find("CTRL-BUTTON3", 1, true), name .. " must not bind CTRL-BUTTON3")
+  end
+end
 check(rings.PaladinBlessings and rings.PaladinBlessings.hotkey == "BUTTON5", "M5 ring must stay on BUTTON5")
 for name, d in pairs(rings) do
   if type(d.hotkey) == "string" then
@@ -286,31 +301,67 @@ if menu and self4 then
       check(s.show == "[@mouseover,help]", "blessing slice " .. i .. " must show on [@mouseover,help]")
     elseif id:match("^/cast {{spell:[%d/]+}}$") then
       seals = seals + 1
-      check(s.show == "[@mouseover,harm]", "seal slice " .. i .. " must show on [@mouseover,harm]")
+      fail("unit menu must not have an enemy seal slice " .. i .. ": " .. id)
     else fail("unexpected slice " .. i .. ": " .. id) end
   end
-  check(seals == 7 and bls == 6 and jump == 0, ("expected 7 seals/6 blessings/no ring slice, got %d/%d/%d"):format(seals, bls, jump))
+  check(seals == 0 and bls == 6 and jump == 0, ("expected 0 seals/6 blessings/no ring slice, got %d/%d/%d"):format(seals, bls, jump))
+  -- Self ring: seals only, no show conditions, no auras or Righteous Fury.
+  check(self4.name == "Seals", "PaladinSelfBuffs must be named Seals, got " .. tostring(self4.name))
+  local AURA_OR_RF = { [465] = true, [7294] = true, [19746] = true, [19876] = true,
+    [19888] = true, [19891] = true, [25780] = true }
+  local selfSeals, selfShow, selfAura = 0, 0, 0
+  for i = 1, #self4 do
+    local s, id = self4[i], self4[i].id or ""
+    if s.show then selfShow = selfShow + 1 end
+    for ids in id:gmatch("{{spell:([%d/]+)}}") do
+      for n in ids:gmatch("%d+") do
+        if AURA_OR_RF[tonumber(n)] then selfAura = selfAura + 1 end
+      end
+    end
+    if id:match("^/cast {{spell:[%d/]+}}$") then selfSeals = selfSeals + 1 end
+  end
+  check(selfShow == 0, "PaladinSelfBuffs slices must have no show conditions, got " .. selfShow)
+  check(selfAura == 0, "PaladinSelfBuffs must not hold an aura or Righteous Fury")
+  check(selfSeals == 7, "PaladinSelfBuffs must hold exactly 7 seals, got " .. selfSeals)
+  for name, d in pairs(rings) do
+    for i = 1, #d do
+      local id = d[i].id or ""
+      for ids in id:gmatch("{{spell:([%d/]+)}}") do
+        for n in ids:gmatch("%d+") do
+          check(not AURA_OR_RF[tonumber(n)], name .. " slice " .. i .. " must not be an aura or Righteous Fury")
+        end
+      end
+    end
+  end
 end
 
 -- M4 driver states.
 local links = softLinks("PALADIN")
-for _, c in ipairs({ { "harm", "PaladinUnitMenu" }, { "help", "PaladinUnitMenu" }, { "neutral", "PaladinSelfBuffs" }, { nil, "PaladinSelfBuffs" } }) do
+for _, c in ipairs({ { "harm", "PaladinSelfBuffs" }, { "help", "PaladinUnitMenu" }, { "neutral", "PaladinSelfBuffs" }, { nil, "PaladinSelfBuffs" } }) do
   local got = resolveKey(links, "BUTTON4", world("", c[1]))
   check(got == c[2], "BUTTON4 with mouseover=" .. tostring(c[1]) .. " -> " .. tostring(got) .. ", expected " .. c[2])
 end
 -- Registration order must not matter (unit menu outranks by priority, not by recency).
 local rev = {}
 for i = #links, 1, -1 do rev[#rev + 1] = links[i] end
-check(resolveKey(rev, "BUTTON4", world("", "harm")) == "PaladinUnitMenu", "unit menu must win BUTTON4 by priority regardless of order")
+check(resolveKey(rev, "BUTTON4", world("", "help")) == "PaladinUnitMenu", "unit menu must win BUTTON4 by priority regardless of order")
+check(resolveKey(rev, "BUTTON4", world("", "harm")) == "PaladinSelfBuffs", "enemy mouseover must open the self ring, not the unit menu")
 check(resolveKey(links, "BUTTON3", world("", "harm")) == nil, "no OPie ring may own bare BUTTON3")
 
--- Latch: press over a unit, mid-hold the mouseover is gone (focus change / overlay), release.
-for _, kind in ipairs({ "harm", "help" }) do
-  local opened, aip, released, after = pressHoldRelease(links, "BUTTON4", world("", kind), world("", nil))
-  check(opened == "PaladinUnitMenu", kind .. ": press must open the unit menu, got " .. tostring(opened))
-  check(aip == "BUTTON4", kind .. ": OPie must capture AIP_Binding BUTTON4 (real binding), got " .. tostring(aip))
-  check(after == "PaladinSelfBuffs", kind .. ": mid-hold re-evaluation should hand Kindred's BUTTON4 to the self ring (sanity)")
-  check(released == "use", kind .. ": release must reach the open unit menu as its trigger, got " .. released)
+-- Latch: press over a friend, mid-hold the mouseover is gone (focus change / overlay), release.
+do
+  local opened, aip, released, after = pressHoldRelease(links, "BUTTON4", world("", "help"), world("", nil))
+  check(opened == "PaladinUnitMenu", "help: press must open the unit menu, got " .. tostring(opened))
+  check(aip == "BUTTON4", "help: OPie must capture AIP_Binding BUTTON4 (real binding), got " .. tostring(aip))
+  check(after == "PaladinSelfBuffs", "help: mid-hold re-evaluation should hand Kindred's BUTTON4 to the self ring (sanity)")
+  check(released == "use", "help: release must reach the open unit menu as its trigger, got " .. released)
+end
+-- Enemy (or anything that is not a friend) opens the seal ring, same latch.
+do
+  local opened, aip, released, after = pressHoldRelease(links, "BUTTON4", world("", "harm"), world("", nil))
+  check(opened == "PaladinSelfBuffs", "harm: press must open the self (seals) ring, got " .. tostring(opened))
+  check(aip == "BUTTON4", "harm: OPie must capture AIP_Binding BUTTON4 (real binding), got " .. tostring(aip))
+  check(released == "use", "harm: release must reach the open self ring as its trigger, got " .. released)
 end
 local opened, _, released = pressHoldRelease(links, "BUTTON4", world("", nil), world("", "harm"))
 check(opened == "PaladinSelfBuffs" and released == "use", "no-unit M4 opens the self ring and its release still works (" .. tostring(opened) .. "/" .. released .. ")")
@@ -457,7 +508,7 @@ local function session(opts)
   return UF, uf
 end
 local function same(t, want) return t ~= nil and table.concat(t, ",") == want end
-local KK = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinTargetRing", "PaladinUnitMenu", "KeyKitJunk" }
+local KK = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu", "KeyKitJunk" }
 
 ---------------------------------------------------------------- paladin, ElvUI loaded first
 local UF, uf = session({ class = "PALADIN", elvui = "before" })
@@ -563,9 +614,13 @@ def assert_source() -> None:
     code = "\n".join(line.split("--", 1)[0] for line in rings.splitlines())
     if "SetRingOpensAtMousePreference" not in code:
         fail("Rings.lua must call OPie:SetRingOpensAtMousePreference per ring (1.23)")
-    for name in ("PaladinSelfBuffs", "PaladinBlessings", "PaladinTargetRing", "PaladinUnitMenu"):
+    for name in ("PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu"):
         if not re.search(r"KK_RINGS = \{[^}]*\"" + name + r"\"", code):
             fail(f"KK_RINGS must list {name}")
+    if re.search(r"KK_RINGS = \{[^}]*\"PaladinTargetRing\"", code):
+        fail("KK_RINGS must not list PaladinTargetRing (Ctrl-M3 removed)")
+    if 'hotkey = "CTRL-BUTTON3"' in rings:
+        fail("no ring may bind CTRL-BUTTON3")
     if not re.search(r'SetPassThroughButtons, frame, "Button4", "Button5"\)', code):
         fail('Rings.lua must call SetPassThroughButtons("Button4", "Button5")')
     if re.search(r"SetPassThroughButtons[^\n]*(LeftButton|RightButton|MiddleButton)", code):
@@ -585,8 +640,8 @@ def assert_source() -> None:
 def assert_toc_and_check() -> None:
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 23):
-        fail('KeyKit.toc must have "## Version: 1.23" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 24):
+        fail('KeyKit.toc must have "## Version: 1.24" or later')
     sh = CHECK_SH.read_text(encoding="utf-8")
     if "scripts/test-keykit-m4-context-ring.py" not in sh:
         fail("keykit-check.sh must run scripts/test-keykit-m4-context-ring.py")
