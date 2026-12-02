@@ -19,7 +19,7 @@ class), and checks:
 - Mover heal: bar 2 (ElvAB_2) and the stance bar (ShiftAB) are moved to this
   character's spot only when they sit exactly on the other class kind's spot
   (the 2026-11-29 20:05 checkpoint shape: ElvAB_2 -442,4 and ShiftAB 0,199,
-  here under Wesso's 1.21 tags and 1.21 centered positions; the 1.21 layout
+  here under Wesso's 1.25 tags and 1.25 centered positions; the 1.25 layout
   itself is tested in test-keykit-shift-plain-alt-row.py). A dragged position and the character's own
   position are left alone; in combat nothing is written; a form class is
   healed the other way.
@@ -52,31 +52,35 @@ local function check(c, msg) if not c then fail(msg) end end
 
 ------------------------------------------------------------------ fixtures
 local P = "BOTTOM,ElvUIParent,BOTTOM,"
--- 1.21 positions for Wesso (three centered blocks, no Ctrl).
-local FULL2, COMPACT2 = P .. "-234,121", P .. "-442,4"
-local STANCE_FULL, STANCE_COMPACT = P .. "468,199", P .. "0,199"
+-- 1.25 positions for Wesso (three centered blocks, 12 px gutters, no Ctrl).
+local FULL2, COMPACT2 = P .. "-243,139", P .. "-442,4"
+local STANCE_FULL, STANCE_COMPACT = P .. "486,226", P .. "0,199"
 local PLAYER_MOVER, PLAYER_CAST = P .. "-136,230", P .. "-136,216"
 -- Account movers in the 059f4bb shape (20:05 PT, after Shift-Left: bar 2 and the
--- stance bar on the compact spots), with the other bars at Wesso's 1.21 spots.
+-- stance bar on the compact spots), with the other bars at Wesso's 1.25 spots.
 local function liveMovers()
   return {
-    ElvAB_1 = P .. "0,121", ElvAB_3 = P .. "0,43", ElvAB_4 = P .. "234,121",
-    ElvAB_5 = P .. "234,43", ElvAB_6 = P .. "-117,4", ElvAB_7 = P .. "234,4",
-    ElvAB_8 = P .. "-234,43", ElvAB_9 = P .. "468,121", ElvAB_10 = P .. "468,43",
-    ElvAB_2 = COMPACT2, ShiftAB = STANCE_COMPACT, PetAB = P .. "0,199",
+    ElvAB_1 = P .. "0,139", ElvAB_3 = P .. "0,52", ElvAB_4 = P .. "243,139",
+    ElvAB_5 = P .. "243,52", ElvAB_6 = P .. "-117,4", ElvAB_7 = P .. "234,4",
+    ElvAB_8 = P .. "-243,52", ElvAB_9 = P .. "486,139", ElvAB_10 = P .. "486,52",
+    ElvAB_2 = COMPACT2, ShiftAB = STANCE_COMPACT, PetAB = P .. "0,226",
     ElvUF_PlayerMover = PLAYER_MOVER, ElvUF_PlayerCastbarMover = PLAYER_CAST,
     ElvUF_TargetCastbarMover = P .. "136,216", ElvUF_PetMover = P .. "-400,230",
     ElvUF_TargetTargetMover = P .. "400,230",
   }
 end
--- 1.21 tags (layout version 6, block count in the tag).
+-- 1.25 tags (layout version 7, block count in the tag).
 local function tags(kind)
   local n = kind == "full" and "3" or "2"
-  local t = { barPet = 1, bar6 = "6full", bar7 = "6full" }
-  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5" }) do t[b] = "6full" .. n end
-  t.bar2 = kind == "full" and "6full3" or "6compact"
+  local t = { barPet = 2, bar6 = "7full", bar7 = "7full" }
+  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5" }) do t[b] = "7full" .. n end
+  t.bar2 = kind == "full" and "7full3" or "7compact"
   t.stanceBar = t.bar2
-  if kind == "full" then t.bar8 = "6full3" end
+  if kind == "full" then
+    t.bar8, t.bar9, t.bar10 = "7full3", "7full3", "7full3"
+  else
+    t.bar9, t.bar10 = "7full2", "7full2"
+  end
   return t
 end
 
@@ -103,6 +107,7 @@ if scenario == "shiftleft" then
   -- Plain and Alt at the form class's own spots, so only bar 2 and stance heal.
   cfg.movers.ElvAB_1 = P .. "-117,121"; cfg.movers.ElvAB_3 = P .. "-117,43"
   cfg.movers.ElvAB_4 = P .. "117,121"; cfg.movers.ElvAB_5 = P .. "117,43"
+  cfg.movers.ElvAB_9 = P .. "351,121"; cfg.movers.ElvAB_10 = P .. "351,43"
 end
 
 ------------------------------------------------------------------ WoW mocks
@@ -284,10 +289,10 @@ end
 
 if scenario == "wesso_live" or scenario == "wesso_noclear" or scenario == "reticked" then
   check(moverStore.ElvAB_2 == FULL2, "ElvAB_2 not healed to full: " .. tostring(moverStore.ElvAB_2))
-  check(moverStore.ShiftAB == STANCE_FULL, "ShiftAB not healed to 351,199: " .. tostring(moverStore.ShiftAB))
+  check(moverStore.ShiftAB == STANCE_FULL, "ShiftAB not healed to full: " .. tostring(moverStore.ShiftAB))
   local sp = table.concat(setPoints, ",")
   check(sp:find("ElvAB_2") and sp:find("ShiftAB"), "SetMoverPoints not called for healed movers: " .. sp)
-  check(KeyKitCharDB.barsPlaced.bar2 == "6full3" and KeyKitCharDB.barsPlaced.stanceBar == "6full3", "tags changed")
+  check(KeyKitCharDB.barsPlaced.bar2 == "7full3" and KeyKitCharDB.barsPlaced.stanceBar == "7full3", "tags changed")
   local n = 0 for _ in ipairs(moverWrites) do n = n + 1 end
   check(n == 2, "expected 2 mover writes (ElvAB_2, ShiftAB), got " .. table.concat(moverWrites, ","))
 elseif scenario == "dragged" then
@@ -301,7 +306,7 @@ elseif scenario == "shiftleft" then
   check(moverStore.ShiftAB == STANCE_COMPACT, "form class ShiftAB not healed to compact")
   check(#moverWrites == 2, "expected 2 mover writes, got " .. table.concat(moverWrites, ","))
 elseif scenario == "fresh" then
-  check(KeyKitCharDB and KeyKitCharDB.barsPlaced.bar2 == "6full3", "fresh character bar2 not placed")
+  check(KeyKitCharDB and KeyKitCharDB.barsPlaced.bar2 == "7full3", "fresh character bar2 not placed")
 end
 
 ------------------------------------------------------------------ Apply

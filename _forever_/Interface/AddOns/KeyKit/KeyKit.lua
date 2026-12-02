@@ -357,25 +357,28 @@ end
 --   Utility row, y 4: bar 6 (12 buttons, 465 wide) then bar 7 (6 buttons, 231 wide),
 --     3 apart, 699 in all, from -349.5 to 349.5. Centers: -349.5 + 465/2 = -117
 --     and 349.5 - 231/2 = 234.
---   Blocks: each is two bars of 12 buttons, 6 per row, so 231 wide and 4 rows tall,
---     3 apart, so centers are 234 apart. Left to right: Shift, Plain, Alt, and
---     Ctrl when the class shows it. The visible blocks are centered on x 0:
---     first center -(n - 1) * 234 / 2 for n visible blocks.
---       3 blocks (no Ctrl, e.g. Paladin): 699 wide, -349.5 to 349.5, flush with
---         the utility row. Shift -234, Plain 0, Alt 234 (`full`). The hidden
---         Ctrl bars keep the next column, 468.
---       4 blocks (Ctrl shown): 933 wide, -466.5 to 466.5. Shift -351, Plain
---         -117, Alt 117, Ctrl 351 (`full4`).
+--   Blocks: each is two bars of 12 buttons, 6 per row, so 231 wide and 4 rows
+--     tall. Left to right: Shift, Plain, Alt, and Ctrl when the class shows it.
+--     The visible blocks are centered on x 0.
+--       3 blocks (no Ctrl, e.g. Paladin; the `full` table): version 7 (KeyKit
+--         1.25) puts 12 px gutters between the blocks, between the two 2-row
+--         bars, and above the consumable row. Stride 243, 717 wide, -358.5 to
+--         358.5. Shift -243, Plain 0, Alt 243. The hidden Ctrl bars keep the
+--         next column, 486. Lower y = 4+36+12 = 52, upper y = 52+75+12 = 139,
+--         block top 214. This `full` table is shared by every formless class
+--         whose applied profile has no Ctrl binds (Paladin, Shaman, Priest
+--         Discipline/Holy, Mage Fire/Frost, and low-level Mage Arcane, Priest
+--         Shadow and Hunter), not only Paladin.
+--       4 blocks (Ctrl shown, `full4`): unchanged from version 6. Centers 234
+--         apart. 933 wide, -466.5 to 466.5. Shift -351, Plain -117, Alt 117,
+--         Ctrl 351. Lower y 43, upper y 121, block top 196.
 --       2 blocks (form classes: Plain and Alt, with the compact Shift bar on the
 --         utility row): Plain -117, Alt 117, the same strings as `full4`.
---     A bar is 2 rows: 36 + 3 + 36 = 75 tall. The lower bar sits one row above
---     the utility row, at y 4 + 39 = 43. The upper bar sits 3 above the lower
---     bar's top, at y 43 + 75 + 3 = 121. The top of a block is 121 + 75 = 196.
---   Stance bar: the blocks reach y 196, where the stance bar used to sit (0,170,
---     26 tall). Formless classes get it in the column right of the last visible
---     block, 3 above the blocks' top: x 468 with 3 blocks, 351 (over Ctrl) with
---     4, y 196 + 3 = 199. Form classes have no Ctrl block, so theirs sits
---     centered over the Plain and Alt blocks at the same height: x 0, y 199.
+--     A bar is 2 rows: 36 + 3 + 36 = 75 tall.
+--   Stance bar: formless 3-block (version 7) sits in the column right of Alt,
+--     12 above the blocks' top: x 486, y 226. Formless 4-block stays over Ctrl
+--     at 351,199. Form classes have no Ctrl block, so theirs stays centered
+--     over the Plain and Alt blocks at x 0, y 199.
 -- A bar's position is set once per layout version, so a bar you move stays where
 -- you put it. Out of combat only.
 -- Movers are account-wide but the tags are per character, so a form-class
@@ -384,10 +387,11 @@ end
 -- leaves the blocks at its centers. When a mover sits exactly on another known
 -- position of that bar, it is moved to this character's. Any other position is
 -- left alone: it may be a bar you dragged.
--- Version 6 (KeyKit 1.21) centers the visible blocks. Its tags name the block
--- count ("6full3", "6full4", "6compact"), so every bar is placed once again on
--- the first 1.21 login, whatever its saved position.
-local BAR_LAYOUT_VERSION = 6       -- bump to place the bars again, once
+-- Version 6 (KeyKit 1.21) centered the visible blocks. Version 7 (KeyKit 1.25)
+-- widens the 3-block (`full`) gutters to 12 px. Tags name the block count
+-- ("7full3", "7full4", "7compact"), so every bar is placed once again on the
+-- first 1.25 login, whatever its saved position.
+local BAR_LAYOUT_VERSION = 7       -- bump to place the bars again, once
 local BAR_SETUP = {
   -- name = { mover, full = position with 3 blocks, full4 = with 4 blocks (Ctrl
   --          shown), compact = bar 2's position for form classes, row = buttons
@@ -395,32 +399,33 @@ local BAR_SETUP = {
   --          ctrl = Ctrl block only when the profile uses Ctrl binds }
   bar6  = { mover = "ElvAB_6",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,4", row = 12 },
   bar7  = { mover = "ElvAB_7",  full = "BOTTOM,ElvUIParent,BOTTOM,234,4", row = 6 },
-  bar1  = { mover = "ElvAB_1",  full = "BOTTOM,ElvUIParent,BOTTOM,0,121",
+  bar1  = { mover = "ElvAB_1",  full = "BOTTOM,ElvUIParent,BOTTOM,0,139",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-117,121" },
-  bar3  = { mover = "ElvAB_3",  full = "BOTTOM,ElvUIParent,BOTTOM,0,43",
+  bar3  = { mover = "ElvAB_3",  full = "BOTTOM,ElvUIParent,BOTTOM,0,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-117,43" },
-  bar4  = { mover = "ElvAB_4",  full = "BOTTOM,ElvUIParent,BOTTOM,234,121",
+  bar4  = { mover = "ElvAB_4",  full = "BOTTOM,ElvUIParent,BOTTOM,243,139",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,117,121" },
-  bar5  = { mover = "ElvAB_5",  full = "BOTTOM,ElvUIParent,BOTTOM,234,43",
+  bar5  = { mover = "ElvAB_5",  full = "BOTTOM,ElvUIParent,BOTTOM,243,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,117,43" },
-  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-234,121",
+  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-243,139",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-351,121",
             compact = "BOTTOM,ElvUIParent,BOTTOM,-442,4" },
-  bar8  = { mover = "ElvAB_8",  full = "BOTTOM,ElvUIParent,BOTTOM,-234,43",
+  bar8  = { mover = "ElvAB_8",  full = "BOTTOM,ElvUIParent,BOTTOM,-243,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-351,43", formless = true },
-  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,468,121",
+  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,486,139",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,351,121", formless = true, ctrl = true },
-  bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,468,43",
+  bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,486,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,351,43", formless = true, ctrl = true },
 }
 -- The stance bar is not one of the ten bars: ElvUI gives it a mover (ShiftAB) and no
 -- AB.handledBars entry. Only its position is set here, never its button settings.
 local STANCE_MOVER = "ShiftAB"
-local STANCE_AT = { full = "BOTTOM,ElvUIParent,BOTTOM,468,199", compact = "BOTTOM,ElvUIParent,BOTTOM,0,199",
+local STANCE_AT = { full = "BOTTOM,ElvUIParent,BOTTOM,486,226", compact = "BOTTOM,ElvUIParent,BOTTOM,0,199",
                     full4 = "BOTTOM,ElvUIParent,BOTTOM,351,199" }
 -- Its own version: 5 moved the form classes' stance bar off the top of the Alt
--- block; 6 (1.21) follows the centered blocks.
-local STANCE_LAYOUT_VERSION = 6
+-- block; 6 (1.21) follows the centered blocks; 7 (1.25) follows the 12 px
+-- 3-block gutters. compact and full4 positions are unchanged.
+local STANCE_LAYOUT_VERSION = 7
 
 -- Another known position of a bar than `at`: one this layout writes for the
 -- other class kind or the other block count.
@@ -432,8 +437,11 @@ end
 -- updates it through AB:PositionAndSizeBarPet, not UpdateButtonSettings.
 -- Same position for every class. Height stays 22 so it fits under the unit frames.
 local PET_MOVER = "PetAB"
-local PET_AT = "BOTTOM,ElvUIParent,BOTTOM,0,199"
-local PET_LAYOUT_VERSION = 1
+-- Same x for every class. Version 2 (1.25) raises it to 226 so it sits with
+-- the 3-block stance row and stays out of the raised Plain block; 4-block
+-- and form-class characters share this one string.
+local PET_AT = "BOTTOM,ElvUIParent,BOTTOM,0,226"
+local PET_LAYOUT_VERSION = 2
 -- Shown only while a pet is out. ElvUI's own Forever default
 -- (Defaults/Profile.lua), written out so the bar stays hidden whatever the
 -- profile had: [pet] show; hide, plus hidden in a vehicle, override or possess bar.
@@ -499,8 +507,13 @@ local function SetupBars()
         for k, v in pairs(set) do
           if bar[k] ~= v then bar[k] = v changed = true end
         end
-        local place = at ~= nil and char.barsPlaced[name] ~= tag
-        if not place and at ~= nil and E.db.movers and KnownOther(s, at, E.db.movers[s.mover]) then
+      end
+      -- Place movers for enabled bars, and for disabled Ctrl bars so the
+      -- reserved column is parked (1.25). The bar itself stays off.
+      local place = false
+      if at ~= nil and (want or s.ctrl) then
+        place = char.barsPlaced[name] ~= tag
+        if not place and E.db.movers and KnownOther(s, at, E.db.movers[s.mover]) then
           place = true       -- another character's layout left it there
         end
         if place then
@@ -509,12 +522,10 @@ local function SetupBars()
           char.barsPlaced[name] = tag
           changed = true
         end
-        if changed then
-          AB:UpdateButtonSettings(name)
-          if place then E:SetMoverPoints(s.mover) end
-        end
-      elseif changed then
+      end
+      if changed then
         AB:UpdateButtonSettings(name)
+        if place then E:SetMoverPoints(s.mover) end
       end
     end
   end

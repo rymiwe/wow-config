@@ -5,22 +5,22 @@ Runs the real Core.lua, Profiles.lua and KeyKit.lua under a mocked WoW and
 ElvUI API (Lua 5.1) and fires ADDON_LOADED and PLAYER_LOGIN, as:
 
 - Wesso (Paladin, formless, no Ctrl profile): three blocks centered on x 0,
-  Shift -234, Plain 0, Alt 234 (upper bars y 121, lower y 43), stance 468,199.
-  The first 1.21 login (layout version 6) places every bar again whatever its
-  saved position, including a stale or dragged one.
+  Shift -243, Plain 0, Alt 243 (upper bars y 139, lower y 52), stance 486,226,
+  12 px gutters (KeyKit 1.25, layout version 7). The first 1.25 login places
+  every bar again whatever its saved position, including a stale or dragged one.
 - A Hunter on a Ctrl profile: four blocks, Shift -351, Plain -117, Alt 117,
-  Ctrl 351, stance 351,199 (the 1.20 row).
+  Ctrl 351, stance 351,199 (the 1.20 / version-6 row, unchanged).
 - A Hunter whose last applied profile has no Ctrl: the login keeps its three
   blocks (the block count follows the applied profile, not "any profile").
 - Shift-Left (Druid, form class): compact bar 2 -442,4, stance 0,199, Plain
   -117 and Alt 117, unchanged; 1.20's heal still fires only on an exact known
   position of the other layout.
 
-and checks: order, 234 spacing, symmetry, same y, same block shape; placeholders
-true before login stays true (no second switch-off, with or without the 1.20
-flag); no ElvUF_* mover write and the player mover stays -136,230; SetupBars
-writes no key binding and no action slot; utility and pet positions unchanged;
-nothing written in combat.
+and checks: order, 243 spacing on the three-block row and 234 on four-block,
+symmetry, same y, same block shape; placeholders true before login stays true
+(no second switch-off, with or without the 1.20 flag); no ElvUF_* mover write
+and the player mover stays -136,230; SetupBars writes no key binding and no
+action slot; utility positions unchanged, pet at 0,226; nothing written in combat.
 """
 
 from __future__ import annotations
@@ -53,19 +53,19 @@ local function check(c, msg) if not c then fail(msg) end end
 local P = "BOTTOM,ElvUIParent,BOTTOM,"
 local function at(x, y) return P .. x .. "," .. y end
 local PLAYER_MOVER, PLAYER_CAST = at(-136, 230), at(-136, 216)
-local UTIL6, UTIL7, PET = at(-117, 4), at(234, 4), at(0, 199)
+local UTIL6, UTIL7, PET = at(-117, 4), at(234, 4), at(0, 226)
 -- Row positions by block count: Shift upper/lower, Plain, Alt, Ctrl.
 local ROW = {
-  [3] = { shift = -234, plain = 0, alt = 234, ctrl = 468, stance = at(468, 199) },
-  [4] = { shift = -351, plain = -117, alt = 117, ctrl = 351, stance = at(351, 199) },
+  [3] = { shift = -243, plain = 0, alt = 243, ctrl = 486, stance = at(486, 226), uy = 139, ly = 52 },
+  [4] = { shift = -351, plain = -117, alt = 117, ctrl = 351, stance = at(351, 199), uy = 121, ly = 43 },
 }
 local function rowMovers(n)
   local r = ROW[n]
   return {
-    ElvAB_2 = at(r.shift, 121), ElvAB_8 = at(r.shift, 43),
-    ElvAB_1 = at(r.plain, 121), ElvAB_3 = at(r.plain, 43),
-    ElvAB_4 = at(r.alt, 121), ElvAB_5 = at(r.alt, 43),
-    ElvAB_9 = at(r.ctrl, 121), ElvAB_10 = at(r.ctrl, 43), ShiftAB = r.stance,
+    ElvAB_2 = at(r.shift, r.uy), ElvAB_8 = at(r.shift, r.ly),
+    ElvAB_1 = at(r.plain, r.uy), ElvAB_3 = at(r.plain, r.ly),
+    ElvAB_4 = at(r.alt, r.uy), ElvAB_5 = at(r.alt, r.ly),
+    ElvAB_9 = at(r.ctrl, r.uy), ElvAB_10 = at(r.ctrl, r.ly), ShiftAB = r.stance,
   }
 end
 local function baseMovers(n)
@@ -88,17 +88,17 @@ local cfg = {
   movers = baseMovers(4),                                   -- 1.20 row
   combat = false, expectN = 3, expectWrites = nil,
 }
--- 1.21 tags as SetupBars writes them.
-local function tags121(n)
-  local t = { barPet = 1, bar6 = "6full", bar7 = "6full" }
-  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5", "bar2", "bar8" }) do t[b] = "6full" .. n end
-  if n == 4 then t.bar9, t.bar10 = "6full4", "6full4" end
-  t.stanceBar = "6full" .. n
+-- 1.25 tags as SetupBars writes them.
+local function tags125(n)
+  local t = { barPet = 2, bar6 = "7full", bar7 = "7full" }
+  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5", "bar2", "bar8" }) do t[b] = "7full" .. n end
+  t.bar9, t.bar10 = "7full" .. n, "7full" .. n
+  t.stanceBar = "7full" .. n
   return t
 end
-local function compactTags121()
-  return { barPet = 1, bar6 = "6full", bar7 = "6full", bar1 = "6full2", bar3 = "6full2", bar4 = "6full2",
-           bar5 = "6full2", bar2 = "6compact", stanceBar = "6compact" }
+local function compactTags125()
+  return { barPet = 2, bar6 = "7full", bar7 = "7full", bar1 = "7full2", bar3 = "7full2", bar4 = "7full2",
+           bar5 = "7full2", bar2 = "7compact", stanceBar = "7compact", bar9 = "7full2", bar10 = "7full2" }
 end
 local function compactMovers()
   local m = baseMovers(4)          -- Plain -117 / Alt 117 are the form classes' spots
@@ -107,48 +107,48 @@ local function compactMovers()
 end
 
 if scenario == "wesso_upgrade" then
-  -- A stale bar 2 (far left) and a dragged bar 8: 1.21 places them anyway.
+  -- A stale bar 2 (far left) and a dragged bar 8: 1.25 places them anyway.
   cfg.movers.ElvAB_2 = at(-700, 121); cfg.movers.ElvAB_8 = at(-650, 60)
-  cfg.expectWrites = 9   -- six block bars, stance, and bars 6/7 again at the same strings
+  cfg.expectWrites = 12  -- six block bars, hidden Ctrl 9/10, stance, bars 6/7, pet
 elseif scenario == "wesso_upgrade_flagged" then
-  cfg.account.padsOffDefault = true; cfg.expectWrites = 9
+  cfg.account.padsOffDefault = true; cfg.expectWrites = 12
 elseif scenario == "wesso_combat" then
   cfg.combat = true; cfg.expectWrites = 0
 elseif scenario == "wesso_second" then
-  cfg.char.barsPlaced = tags121(3); cfg.movers = baseMovers(3); cfg.expectWrites = 0
+  cfg.char.barsPlaced = tags125(3); cfg.movers = baseMovers(3); cfg.expectWrites = 0
 elseif scenario == "wesso_dragged" then
-  cfg.char.barsPlaced = tags121(3); cfg.movers = baseMovers(3)
+  cfg.char.barsPlaced = tags125(3); cfg.movers = baseMovers(3)
   cfg.movers.ElvAB_2 = at(-500, 300); cfg.movers.ShiftAB = at(600, 240); cfg.expectWrites = 0
 elseif scenario == "wesso_after_ctrl" then
   -- A Ctrl character left the four-block row on the account movers.
-  cfg.char.barsPlaced = tags121(3); cfg.movers = baseMovers(4); cfg.expectWrites = 7
+  cfg.char.barsPlaced = tags125(3); cfg.movers = baseMovers(4); cfg.expectWrites = 9
 elseif scenario == "hunter_ctrl" then
   cfg.class, cfg.name = "HUNTER", "Hunt"; cfg.expectN = 4
   cfg.char.appliedProfileId = "forever-hunter-marksmanship-30"
-  cfg.movers.ElvAB_2 = at(-700, 121); cfg.expectWrites = 11
+  cfg.movers.ElvAB_2 = at(-700, 121); cfg.expectWrites = 12
 elseif scenario == "hunter_noctrl_stable" then
   cfg.class, cfg.name = "HUNTER", "Hunt"
   cfg.char.appliedProfileId = "forever-hunter-marksmanship-06"
-  cfg.char.barsPlaced = tags121(3); cfg.movers = baseMovers(3); cfg.expectWrites = 0
+  cfg.char.barsPlaced = tags125(3); cfg.movers = baseMovers(3); cfg.expectWrites = 0
 elseif scenario == "hunter_switch_to_ctrl" then
   -- Placed for three blocks (one bar dragged), then a Ctrl profile was applied:
   -- the block count changed, so the row is placed again for four.
   cfg.class, cfg.name = "HUNTER", "Hunt"; cfg.expectN = 4
   cfg.char.appliedProfileId = "forever-hunter-marksmanship-30"
-  cfg.char.barsPlaced = tags121(3); cfg.movers = baseMovers(3)
+  cfg.char.barsPlaced = tags125(3); cfg.movers = baseMovers(3)
   cfg.movers.ElvAB_2 = at(-260, 150); cfg.expectWrites = 9
 elseif scenario == "shiftleft_upgrade" then
   cfg.class, cfg.name, cfg.realm = "DRUID", "Shift", "Left"; cfg.expectN = 2
   cfg.char.barsPlaced = formTags("5full"); cfg.char.barsPlaced.bar2 = "5compact"
   cfg.char.barsPlaced.stanceBar = "5compact"; cfg.char.barsPlaced.bar8 = nil
-  cfg.movers = compactMovers(); cfg.expectWrites = 8
+  cfg.movers = compactMovers(); cfg.expectWrites = 11
 elseif scenario == "shiftleft_heal" then
   cfg.class, cfg.name, cfg.realm = "DRUID", "Shift", "Left"; cfg.expectN = 2
-  cfg.char.barsPlaced = compactTags121(); cfg.movers = baseMovers(3)   -- Wesso's row
-  cfg.expectWrites = 6
+  cfg.char.barsPlaced = compactTags125(); cfg.movers = baseMovers(3)   -- Wesso's row
+  cfg.expectWrites = 8
 elseif scenario == "shiftleft_dragged" then
   cfg.class, cfg.name, cfg.realm = "DRUID", "Shift", "Left"; cfg.expectN = 2
-  cfg.char.barsPlaced = compactTags121(); cfg.movers = compactMovers()
+  cfg.char.barsPlaced = compactTags125(); cfg.movers = compactMovers()
   cfg.movers.ElvAB_2 = at(-300, 300); cfg.movers.ElvAB_1 = at(-117, 150); cfg.expectWrites = 0
 end
 
@@ -250,7 +250,7 @@ elseif cfg.expectN == 2 then
   check(store.ElvAB_1 == at(-117, 121) and store.ElvAB_4 == at(117, 121), "form class Plain/Alt moved: "
     .. tostring(store.ElvAB_1) .. " / " .. tostring(store.ElvAB_4))
   check(ab.bar8.enabled == false and ab.bar2.buttonsPerRow == 4, "form class compact Shift bar changed")
-  check(KeyKitCharDB.barsPlaced.bar2 == "6compact", "form class bar 2 tag " .. tostring(KeyKitCharDB.barsPlaced.bar2))
+  check(KeyKitCharDB.barsPlaced.bar2 == "7compact", "form class bar 2 tag " .. tostring(KeyKitCharDB.barsPlaced.bar2))
 else
   local n = cfg.expectN
   local r = ROW[n]
@@ -260,13 +260,15 @@ else
   check(sx == r.shift and px == r.plain and ax == r.alt,
     ("centers Shift %s Plain %s Alt %s, want %d %d %d"):format(tostring(sx), tostring(px), tostring(ax), r.shift, r.plain, r.alt))
   check(sx and px and ax and sx < px and px < ax, "order is not Shift < Plain < Alt")
-  check(sx and px and ax and px - sx == 234 and ax - px == 234, "spacing is not 234")
-  check(su == 121 and pu == 121 and au == 121, "upper bars not all at y 121")
-  check(sl == 43 and pl == 43 and al == 43, "lower bars not all at y 43")
+  local space, uy, ly = r.shift and (r.plain - r.shift), r.uy, r.ly
+  check(sx and px and ax and px - sx == space and ax - px == space, "spacing is not " .. tostring(space))
+  check(su == uy and pu == uy and au == uy, "upper bars not all at y " .. uy)
+  check(sl == ly and pl == ly and al == ly, "lower bars not all at y " .. ly)
   check(xy("ElvAB_8") == r.shift and xy("ElvAB_3") == r.plain and xy("ElvAB_5") == r.alt, "lower bars not under upper bars")
   check(store.ShiftAB == r.stance, "stance = " .. tostring(store.ShiftAB) .. ", want " .. r.stance)
   if n == 3 then
     check(px == 0 and sx == -ax, "row not symmetric about x 0")
+    check(xy("ElvAB_9") == r.ctrl and xy("ElvAB_10") == r.ctrl, "hidden Ctrl bars not at " .. r.ctrl)
     check(ab.bar9.enabled == false and ab.bar10.enabled == false, "Ctrl bars shown without a Ctrl profile")
   else
     check(xy("ElvAB_9") == 351 and xy("ElvAB_10") == 351, "Ctrl block not at 351")
@@ -277,7 +279,7 @@ else
     check(d.buttons == 12 and d.buttonsPerRow == 6 and d.buttonSize == 36 and d.buttonSpacing == 3
       and d.backdrop == false and d.showGrid == false and d.point == "TOPLEFT", b .. " shape changed")
   end
-  check(KeyKitCharDB.barsPlaced.bar2 == "6full" .. n and KeyKitCharDB.barsPlaced.stanceBar == "6full" .. n,
+  check(KeyKitCharDB.barsPlaced.bar2 == "7full" .. n and KeyKitCharDB.barsPlaced.stanceBar == "7full" .. n,
     "tags " .. tostring(KeyKitCharDB.barsPlaced.bar2) .. "/" .. tostring(KeyKitCharDB.barsPlaced.stanceBar))
 end
 io.stdout:write(("%s: writes [%s]\n"):format(scenario, table.concat(writes, ",")))
@@ -303,7 +305,7 @@ def assert_source() -> int:
     if not m or (int(m.group(1)), int(m.group(2))) < (1, 21):
         fail(f"KeyKit.toc version {m.group(0) if m else '?'} < 1.21"); bad += 1
     src = KEYKIT.read_text()
-    for name, want in (("BAR_LAYOUT_VERSION", 6), ("STANCE_LAYOUT_VERSION", 6), ("PET_LAYOUT_VERSION", 1)):
+    for name, want in (("BAR_LAYOUT_VERSION", 7), ("STANCE_LAYOUT_VERSION", 7), ("PET_LAYOUT_VERSION", 2)):
         v = re.search(rf"^local {name} = (\d+)", src, re.M)
         if not v or int(v.group(1)) != want:
             fail(f"{name} = {v.group(1) if v else '?'}, want {want}"); bad += 1
