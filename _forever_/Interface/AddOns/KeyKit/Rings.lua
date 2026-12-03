@@ -9,13 +9,21 @@
 -- Mouse 4/5 pass through to the bindings (bottom of this file).
 -- 1.24: M4 over a friend is blessings (unit menu); M4 over anything else is
 -- seals, with no [harm]/[noharm] or combat branching. Auras stay on
--- Blizzard's aura bar; Righteous Fury is a plain bar button. The Ctrl-M3
--- PaladinTargetRing is gone.
+-- Blizzard's aura bar; Righteous Fury is a plain bar button. The 1.13
+-- combined PaladinTargetRing stays gone.
+-- 1.27: the same context (seals, or blessings over a friend) also opens
+-- on CTRL-BUTTON3, via PaladinSelfBuffsCtrl / PaladinUnitMenuCtrl. Bare
+-- Ctrl is not a usable OPie 8.10 ring hotkey (/opie bind rejects LCTRL).
+-- AddDefaultRing's hotkey is one SecureCmdOptionParse value, so the
+-- second trigger is a pair of PALADIN-only default rings with unique
+-- slice tokens, not a second bind on the Mouse 4 rings. Mouse 4, Mouse 5,
+-- Shift-M3 and plain M3 are unchanged.
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
 -- OPie soft defaults for PaladinTools / Alt-Q etc.: no documented public binding
 -- API in 8.10 (only AddDefaultRing + /opie bind). Our rings claim BUTTON4/BUTTON5
--- via hotkey=; Ash unbinds PaladinTools once in /opie bind if it still sticks.
+-- via hotkey= (and CTRL-BUTTON3 on the 1.27 Ctrl copies). Ash unbinds
+-- PaladinTools once in /opie bind if it still sticks.
 local ADDON, ns = ...
 
 local PALADIN_DONE = false
@@ -136,6 +144,47 @@ local function RegisterPaladinRings()
     onOpen = 1,
     _u = "KKPldUnit",
     v = 4,
+  })
+
+  -- 1.27 Ctrl-M3 fallback: same 1.24 context as Mouse 4, on CTRL-BUTTON3.
+  -- PingGuard 1.14 already swallows bare BUTTON3 while Ctrl is held, so
+  -- plain M3 stays ping. Unique slice tokens: OPie requires them globally.
+  R:AddDefaultRing("PaladinSelfBuffsCtrl", {
+    { id = "/cast {{spell:20154}}", sliceToken = "KKSealRighteousnessCtrl" },
+    { id = "/cast {{spell:21082}}", sliceToken = "KKSealCrusaderCtrl" },
+    { id = "/cast {{spell:1311649/1311656/20163/20419/20421/20422/20423}}",
+      sliceToken = "KKSealFuryCtrl" },
+    { id = "/cast {{spell:20164}}", sliceToken = "KKSealJusticeCtrl" },
+    { id = "/cast {{spell:20165}}", sliceToken = "KKSealLightCtrl" },
+    { id = "/cast {{spell:20166}}", sliceToken = "KKSealWisdomCtrl" },
+    { id = "/cast {{spell:20375}}", sliceToken = "KKSealCommandCtrl" },
+    name = "Seals",
+    hotkey = "CTRL-BUTTON3",
+    limit = "PALADIN",
+    _u = "KKPldSelfC",
+    v = 1,
+  })
+
+  R:AddDefaultRing("PaladinUnitMenuCtrl", {
+    { id = "/focus [@mouseover]", sliceToken = "KKUnitFocusCtrl" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:19740}}",
+      sliceToken = "KKUnitBlsMightCtrl", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:19742}}",
+      sliceToken = "KKUnitBlsWisdomCtrl", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:20217}}",
+      sliceToken = "KKUnitBlsKingsCtrl", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:25782}}",
+      sliceToken = "KKUnitBlsGMightCtrl", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:25894}}",
+      sliceToken = "KKUnitBlsGWisdomCtrl", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
+      sliceToken = "KKUnitBlsGKingsCtrl", show = "[@mouseover,help]" },
+    name = "Unit menu",
+    hotkey = "[@mouseover,exists,help] !CTRL-BUTTON3",
+    limit = "PALADIN",
+    onOpen = 1,
+    _u = "KKPldUnitC",
+    v = 1,
   })
 end
 
@@ -290,7 +339,10 @@ local loggedIn, queued, waitCombat, lastSig = false, false, false, nil
 -- made in /opie wins). OPie's SetOption needs the ring to exist, which is after
 -- OPie's PLAYER_LOGIN, so this runs after login, out of combat, in a pcall.
 -- Where the ring opens does not change what [@mouseover] means at open.
-local KK_RINGS = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu" }
+local KK_RINGS = {
+  "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu",
+  "PaladinSelfBuffsCtrl", "PaladinUnitMenuCtrl",
+}
 local atMouseDone, waitAtMouse = {}, false
 
 local function RingAtMouse(name)

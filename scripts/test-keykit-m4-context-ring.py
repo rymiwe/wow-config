@@ -384,14 +384,6 @@ end
 local opened, _, released = pressHoldRelease(links, "BUTTON4", world("", nil), world("", "harm"))
 check(opened == "PaladinSelfBuffs" and released == "use", "no-unit M4 opens the self ring and its release still works (" .. tostring(opened) .. "/" .. released .. ")")
 
----------------------------------------------------------------- session: in combat at load
-session("PALADIN", true)
-check(#blocked == 0, "login events in combat must not attempt secure attribute writes: " .. table.concat(blocked, ","))
-
----------------------------------------------------------------- session: other class
-session("MAGE")
-guard = guardOf()
-local mlinks = softLinks("MAGE")
 -- Same context on Ctrl-M3 (1.27 fallback).
 check(resolveKey(links, "CTRL-BUTTON3", world("", "help")) == "PaladinUnitMenuCtrl", "help mouseover must open the Ctrl unit menu")
 check(resolveKey(links, "CTRL-BUTTON3", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl seal ring, not the unit menu")
@@ -401,17 +393,30 @@ check(resolveKey(links, "CTRL-BUTTON3", world("combat", "harm")) == "PaladinSelf
 check(resolveKey(links, "CTRL-BUTTON3", world("combat", "help")) == "PaladinUnitMenuCtrl", "combat, friend: Ctrl unit menu")
 check(resolveKey(rev, "CTRL-BUTTON3", world("", "help")) == "PaladinUnitMenuCtrl", "unit menu must win CTRL-BUTTON3 by priority regardless of order")
 check(resolveKey(rev, "CTRL-BUTTON3", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl self ring, not the unit menu")
+do
+  local opened, aip, released, after = pressHoldRelease(links, "CTRL-BUTTON3", world("", "help"), world("", nil))
+  check(opened == "PaladinUnitMenuCtrl", "Ctrl-M3 help: press must open the unit menu, got " .. tostring(opened))
+  check(aip == "CTRL-BUTTON3", "Ctrl-M3 help: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aip))
+  check(after == "PaladinSelfBuffsCtrl", "Ctrl-M3 help: mid-hold re-evaluation should hand Kindred's CTRL-BUTTON3 to the self ring (sanity)")
+  check(released == "use", "Ctrl-M3 help: release must reach the open unit menu as its trigger, got " .. released)
+end
+do
+  local opened, aip, released = pressHoldRelease(links, "CTRL-BUTTON3", world("", "harm"), world("", nil))
+  check(opened == "PaladinSelfBuffsCtrl", "Ctrl-M3 harm: press must open the self (seals) ring, got " .. tostring(opened))
+  check(aip == "CTRL-BUTTON3", "Ctrl-M3 harm: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aip))
+  check(released == "use", "Ctrl-M3 harm: release must reach the open self ring as its trigger, got " .. released)
+end
+local openedC, _, releasedC = pressHoldRelease(links, "CTRL-BUTTON3", world("", nil), world("", "harm"))
+check(openedC == "PaladinSelfBuffsCtrl" and releasedC == "use", "no-unit Ctrl-M3 opens the self ring and its release still works (" .. tostring(openedC) .. "/" .. releasedC .. ")")
 
-local openedC, aipC, releasedC, afterC = pressHoldRelease(links, "CTRL-BUTTON3", world("", "help"), world("", nil))
-check(openedC == "PaladinUnitMenuCtrl", "Ctrl-M3 help: press must open the unit menu, got " .. tostring(openedC))
-check(aipC == "CTRL-BUTTON3", "help: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aipC))
-check(releasedC == "PaladinUnitMenuCtrl", "Ctrl-M3 help: release must stay on the unit menu after mid-hold world change, got " .. tostring(releasedC))
+---------------------------------------------------------------- session: in combat at load
+session("PALADIN", true)
+check(#blocked == 0, "login events in combat must not attempt secure attribute writes: " .. table.concat(blocked, ","))
 
-local openedCs, aipCs, releasedCs = pressHoldRelease(links, "CTRL-BUTTON3", world("", "harm"), world("", nil))
-check(openedCs == "PaladinSelfBuffsCtrl", "Ctrl-M3 harm: press must open the self (seals) ring, got " .. tostring(openedCs))
-check(aipCs == "CTRL-BUTTON3", "harm: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aipCs))
-check(releasedCs == "PaladinSelfBuffsCtrl", "Ctrl-M3 harm: release must stay on the self ring, got " .. tostring(releasedCs))
-
+---------------------------------------------------------------- session: other class
+session("MAGE")
+guard = guardOf()
+local mlinks = softLinks("MAGE")
 check(resolveKey(mlinks, "BUTTON4", world("", "harm")) == nil and resolveKey(mlinks, "BUTTON4", world("", nil)) == nil,
   "non-paladin BUTTON4 must have no KeyKit OPie ring (profile spell bind stays)")
 check(resolveKey(mlinks, "CTRL-BUTTON3", world("", "help")) == nil and resolveKey(mlinks, "CTRL-BUTTON3", world("", nil)) == nil,
@@ -548,7 +553,7 @@ local function session(opts)
   return UF, uf
 end
 local function same(t, want) return t ~= nil and table.concat(t, ",") == want end
-local KK = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu", "KeyKitJunk" }
+local KK = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu", "PaladinSelfBuffsCtrl", "PaladinUnitMenuCtrl", "KeyKitJunk" }
 
 ---------------------------------------------------------------- paladin, ElvUI loaded first
 local UF, uf = session({ class = "PALADIN", elvui = "before" })
