@@ -43,7 +43,7 @@ PaladinSelfBuffs is seals only, named "Seals", no [harm]/[noharm] or combat
 show conditions, still plain BUTTON4. PaladinUnitMenu claims BUTTON4 only
 over a helpful mouseover ("[@mouseover,exists,help] !BUTTON4"); enemy seal
 slices are gone, so an enemy or empty cursor opens the seal ring. No
-PaladinTargetRing and no CTRL-BUTTON3 soft binding. Auras and Righteous
+PaladinTargetRing and no CTRL-SPACE soft binding. Auras and Righteous
 Fury appear in no KeyKit ring.
 
 1.27 (Ryan, no M4/M5 mouse: try bare Ctrl, with Ctrl-M3 as the fallback):
@@ -51,7 +51,7 @@ OPie 8.10's /opie bind capture rejects LCTRL/RCTRL/ALT/SHIFT as unbindable
 (ConfigHost.lua unbindableKeys). AddDefaultRing's single hotkey is one
 SecureCmdOptionParse value, so two keys cannot share one default ring.
 Fallback: two PALADIN-only default rings that copy the 1.24 context
-behavior onto CTRL-BUTTON3 (PingGuard 1.14 already covers modifier+M3).
+behavior onto CTRL-SPACE (PingGuard 1.14 already covers modifier+M3).
 Mouse 4, Mouse 5, Shift-M3, and plain M3 stay as they are. No
 PaladinTargetRing (the 1.13 combined ring stays gone).
 """
@@ -285,7 +285,8 @@ check(rings.PaladinUnitPings == nil, "PaladinUnitPings is retired (1.22) and mus
 check(rings.PaladinTargetRing == nil, "PaladinTargetRing (the 1.13 combined ring) must stay removed")
 for name, d in pairs(rings) do
   if (name == "PaladinSelfBuffs" or name == "PaladinUnitMenu" or name == "PaladinBlessings") and type(d.hotkey) == "string" then
-    check(not d.hotkey:find("CTRL-BUTTON3", 1, true), name .. " must not bind CTRL-BUTTON3 (Mouse 4/5 stay as they are)")
+    check(not d.hotkey:find("CTRL-BUTTON3", 1, true) and not d.hotkey:find("CTRL-SPACE", 1, true),
+      name .. " must not bind CTRL-BUTTON3 or CTRL-SPACE (Mouse 4/5 stay as they are)")
   end
 end
 check(rings.PaladinBlessings and rings.PaladinBlessings.hotkey == "BUTTON5", "M5 ring must stay on BUTTON5")
@@ -300,10 +301,10 @@ if menu and self4 then
   local menuC, selfC = rings.PaladinUnitMenuCtrl, rings.PaladinSelfBuffsCtrl
   check(menuC ~= nil and selfC ~= nil, "PaladinUnitMenuCtrl and PaladinSelfBuffsCtrl must be registered")
   if menuC and selfC then
-    check(selfC.hotkey == "CTRL-BUTTON3", "PaladinSelfBuffsCtrl hotkey must be CTRL-BUTTON3, got " .. tostring(selfC.hotkey))
-    check(menuC.hotkey == "[@mouseover,exists,help] !CTRL-BUTTON3",
-      "PaladinUnitMenuCtrl hotkey must be [@mouseover,exists,help] !CTRL-BUTTON3, got " .. tostring(menuC.hotkey))
-    check(menuC.limit == "PALADIN" and selfC.limit == "PALADIN", "Ctrl-M3 rings must be PALADIN-only")
+    check(selfC.hotkey == "CTRL-SPACE", "PaladinSelfBuffsCtrl hotkey must be CTRL-SPACE, got " .. tostring(selfC.hotkey))
+    check(menuC.hotkey == "[@mouseover,exists,help] !CTRL-SPACE",
+      "PaladinUnitMenuCtrl hotkey must be [@mouseover,exists,help] !CTRL-SPACE, got " .. tostring(menuC.hotkey))
+    check(menuC.limit == "PALADIN" and selfC.limit == "PALADIN", "Ctrl-Space rings must be PALADIN-only")
     check(selfC.name == "Seals", "PaladinSelfBuffsCtrl must be named Seals, got " .. tostring(selfC.name))
   end
   check(menu.limit == "PALADIN", "unit menu ring must be limit=PALADIN")
@@ -384,30 +385,39 @@ end
 local opened, _, released = pressHoldRelease(links, "BUTTON4", world("", nil), world("", "harm"))
 check(opened == "PaladinSelfBuffs" and released == "use", "no-unit M4 opens the self ring and its release still works (" .. tostring(opened) .. "/" .. released .. ")")
 
--- Same context on Ctrl-M3 (1.27 fallback).
-check(resolveKey(links, "CTRL-BUTTON3", world("", "help")) == "PaladinUnitMenuCtrl", "help mouseover must open the Ctrl unit menu")
-check(resolveKey(links, "CTRL-BUTTON3", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl seal ring, not the unit menu")
-check(resolveKey(links, "CTRL-BUTTON3", world("", nil)) == "PaladinSelfBuffsCtrl", "no mouseover must open the Ctrl seal ring")
-check(resolveKey(links, "CTRL-BUTTON3", world("combat", nil)) == "PaladinSelfBuffsCtrl", "combat, no mouseover: Ctrl seal ring")
-check(resolveKey(links, "CTRL-BUTTON3", world("combat", "harm")) == "PaladinSelfBuffsCtrl", "combat, enemy: Ctrl seal ring")
-check(resolveKey(links, "CTRL-BUTTON3", world("combat", "help")) == "PaladinUnitMenuCtrl", "combat, friend: Ctrl unit menu")
-check(resolveKey(rev, "CTRL-BUTTON3", world("", "help")) == "PaladinUnitMenuCtrl", "unit menu must win CTRL-BUTTON3 by priority regardless of order")
-check(resolveKey(rev, "CTRL-BUTTON3", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl self ring, not the unit menu")
+-- Same context on Ctrl-Space (1.28 switch from Ctrl-M3).
+check(resolveKey(links, "CTRL-SPACE", world("", "help")) == "PaladinUnitMenuCtrl", "help mouseover must open the Ctrl unit menu")
+check(resolveKey(links, "CTRL-SPACE", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl seal ring, not the unit menu")
+check(resolveKey(links, "CTRL-SPACE", world("", nil)) == "PaladinSelfBuffsCtrl", "no mouseover must open the Ctrl seal ring")
+check(resolveKey(links, "CTRL-SPACE", world("combat", nil)) == "PaladinSelfBuffsCtrl", "combat, no mouseover: Ctrl seal ring")
+check(resolveKey(links, "CTRL-SPACE", world("combat", "harm")) == "PaladinSelfBuffsCtrl", "combat, enemy: Ctrl seal ring")
+check(resolveKey(links, "CTRL-SPACE", world("combat", "help")) == "PaladinUnitMenuCtrl", "combat, friend: Ctrl unit menu")
+check(resolveKey(rev, "CTRL-SPACE", world("", "help")) == "PaladinUnitMenuCtrl", "unit menu must win CTRL-SPACE by priority regardless of order")
+check(resolveKey(rev, "CTRL-SPACE", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl self ring, not the unit menu")
 do
-  local opened, aip, released, after = pressHoldRelease(links, "CTRL-BUTTON3", world("", "help"), world("", nil))
-  check(opened == "PaladinUnitMenuCtrl", "Ctrl-M3 help: press must open the unit menu, got " .. tostring(opened))
-  check(aip == "CTRL-BUTTON3", "Ctrl-M3 help: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aip))
-  check(after == "PaladinSelfBuffsCtrl", "Ctrl-M3 help: mid-hold re-evaluation should hand Kindred's CTRL-BUTTON3 to the self ring (sanity)")
-  check(released == "use", "Ctrl-M3 help: release must reach the open unit menu as its trigger, got " .. released)
+  local opened, aip, released, after = pressHoldRelease(links, "CTRL-SPACE", world("", "help"), world("", nil))
+  check(opened == "PaladinUnitMenuCtrl", "Ctrl-Space help: press must open the unit menu, got " .. tostring(opened))
+  check(aip == "CTRL-SPACE", "Ctrl-Space help: OPie must capture AIP_Binding CTRL-SPACE, got " .. tostring(aip))
+  check(after == "PaladinSelfBuffsCtrl", "Ctrl-Space help: mid-hold re-evaluation should hand Kindred's CTRL-SPACE to the self ring (sanity)")
+  check(released == "use", "Ctrl-Space help: release must reach the open unit menu as its trigger, got " .. released)
 end
 do
-  local opened, aip, released = pressHoldRelease(links, "CTRL-BUTTON3", world("", "harm"), world("", nil))
-  check(opened == "PaladinSelfBuffsCtrl", "Ctrl-M3 harm: press must open the self (seals) ring, got " .. tostring(opened))
-  check(aip == "CTRL-BUTTON3", "Ctrl-M3 harm: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aip))
-  check(released == "use", "Ctrl-M3 harm: release must reach the open self ring as its trigger, got " .. released)
+  local opened, aip, released = pressHoldRelease(links, "CTRL-SPACE", world("", "harm"), world("", nil))
+  check(opened == "PaladinSelfBuffsCtrl", "Ctrl-Space harm: press must open the self (seals) ring, got " .. tostring(opened))
+  check(aip == "CTRL-SPACE", "Ctrl-Space harm: OPie must capture AIP_Binding CTRL-SPACE, got " .. tostring(aip))
+  check(released == "use", "Ctrl-Space harm: release must reach the open self ring as its trigger, got " .. released)
 end
-local openedC, _, releasedC = pressHoldRelease(links, "CTRL-BUTTON3", world("", nil), world("", "harm"))
-check(openedC == "PaladinSelfBuffsCtrl" and releasedC == "use", "no-unit Ctrl-M3 opens the self ring and its release still works (" .. tostring(openedC) .. "/" .. releasedC .. ")")
+local openedC, _, releasedC = pressHoldRelease(links, "CTRL-SPACE", world("", nil), world("", "harm"))
+check(openedC == "PaladinSelfBuffsCtrl" and releasedC == "use", "no-unit Ctrl-Space opens the self ring and its release still works (" .. tostring(openedC) .. "/" .. releasedC .. ")")
+
+-- Switch, not addition: nothing KeyKit owns CTRL-BUTTON3 any more.
+check(resolveKey(links, "CTRL-BUTTON3", world("", "help")) == nil, "CTRL-BUTTON3 must have no KeyKit ring over a friend (1.28 switch)")
+check(resolveKey(links, "CTRL-BUTTON3", world("", "harm")) == nil, "CTRL-BUTTON3 must have no KeyKit ring over an enemy (1.28 switch)")
+check(resolveKey(links, "CTRL-BUTTON3", world("", nil)) == nil, "CTRL-BUTTON3 must have no KeyKit ring with no mouseover (1.28 switch)")
+check(resolveKey(links, "CTRL-BUTTON3", world("combat", "help")) == nil, "CTRL-BUTTON3 must have no KeyKit ring in combat (1.28 switch)")
+check(resolveKey(links, "SPACE", world("", nil)) == nil, "plain SPACE must not open a KeyKit ring (jump stays)")
+check(resolveKey(links, "SHIFT-SPACE", world("", nil)) == nil, "SHIFT-SPACE must not open a KeyKit ring")
+check(resolveKey(links, "ALT-SPACE", world("", nil)) == nil, "ALT-SPACE must not open a KeyKit ring")
 
 ---------------------------------------------------------------- session: in combat at load
 session("PALADIN", true)
@@ -419,8 +429,10 @@ guard = guardOf()
 local mlinks = softLinks("MAGE")
 check(resolveKey(mlinks, "BUTTON4", world("", "harm")) == nil and resolveKey(mlinks, "BUTTON4", world("", nil)) == nil,
   "non-paladin BUTTON4 must have no KeyKit OPie ring (profile spell bind stays)")
+check(resolveKey(mlinks, "CTRL-SPACE", world("", "help")) == nil and resolveKey(mlinks, "CTRL-SPACE", world("", nil)) == nil,
+  "non-paladin CTRL-SPACE must have no KeyKit OPie ring (Ctrl bars stay with classes that use them)")
 check(resolveKey(mlinks, "CTRL-BUTTON3", world("", "help")) == nil and resolveKey(mlinks, "CTRL-BUTTON3", world("", nil)) == nil,
-  "non-paladin CTRL-BUTTON3 must have no KeyKit OPie ring (Ctrl bars stay with classes that use them)")
+  "non-paladin CTRL-BUTTON3 must still have no KeyKit OPie ring")
 check(b3(guard, "", "harm") == "PING" and b3(guard, "shift", nil) == "KeyKitPingBlock", "MAGE BUTTON3 must match 1.14")
 
 if failures > 0 then os.exit(1) end
@@ -665,10 +677,12 @@ def assert_source() -> None:
             fail(f"KK_RINGS must list {name}")
     if re.search(r"KK_RINGS = \{[^}]*\"PaladinTargetRing\"", code):
         fail("KK_RINGS must not list PaladinTargetRing (the 1.13 combined ring stays gone)")
-    if 'hotkey = "CTRL-BUTTON3"' not in rings:
-        fail("PaladinSelfBuffsCtrl must bind CTRL-BUTTON3")
-    if 'hotkey = "[@mouseover,exists,help] !CTRL-BUTTON3"' not in rings:
-        fail("PaladinUnitMenuCtrl must bind [@mouseover,exists,help] !CTRL-BUTTON3")
+    if 'hotkey = "CTRL-SPACE"' not in rings:
+        fail("PaladinSelfBuffsCtrl must bind CTRL-SPACE")
+    if 'hotkey = "[@mouseover,exists,help] !CTRL-SPACE"' not in rings:
+        fail("PaladinUnitMenuCtrl must bind [@mouseover,exists,help] !CTRL-SPACE")
+    if 'hotkey = "CTRL-BUTTON3"' in rings or 'hotkey = "[@mouseover,exists,help] !CTRL-BUTTON3"' in rings:
+        fail("no AddDefaultRing hotkey may still be CTRL-BUTTON3 (1.28 is a switch)")
     if not re.search(r'SetPassThroughButtons, frame, "Button4", "Button5"\)', code):
         fail('Rings.lua must call SetPassThroughButtons("Button4", "Button5")')
     if re.search(r"SetPassThroughButtons[^\n]*(LeftButton|RightButton|MiddleButton)", code):
@@ -688,8 +702,8 @@ def assert_source() -> None:
 def assert_toc_and_check() -> None:
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 27):
-        fail('KeyKit.toc must have "## Version: 1.27" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 28):
+        fail('KeyKit.toc must have "## Version: 1.28" or later')
     sh = CHECK_SH.read_text(encoding="utf-8")
     if "scripts/test-keykit-m4-context-ring.py" not in sh:
         fail("keykit-check.sh must run scripts/test-keykit-m4-context-ring.py")
