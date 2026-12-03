@@ -45,6 +45,15 @@ over a helpful mouseover ("[@mouseover,exists,help] !BUTTON4"); enemy seal
 slices are gone, so an enemy or empty cursor opens the seal ring. No
 PaladinTargetRing and no CTRL-BUTTON3 soft binding. Auras and Righteous
 Fury appear in no KeyKit ring.
+
+1.27 (Ryan, no M4/M5 mouse: try bare Ctrl, with Ctrl-M3 as the fallback):
+OPie 8.10's /opie bind capture rejects LCTRL/RCTRL/ALT/SHIFT as unbindable
+(ConfigHost.lua unbindableKeys). AddDefaultRing's single hotkey is one
+SecureCmdOptionParse value, so two keys cannot share one default ring.
+Fallback: two PALADIN-only default rings that copy the 1.24 context
+behavior onto CTRL-BUTTON3 (PingGuard 1.14 already covers modifier+M3).
+Mouse 4, Mouse 5, Shift-M3, and plain M3 stay as they are. No
+PaladinTargetRing (the 1.13 combined ring stays gone).
 """
 
 from __future__ import annotations
@@ -273,10 +282,10 @@ check(#blocked == 0, "no secure attribute writes may happen in combat: " .. tabl
 local menu, self4 = rings.PaladinUnitMenu, rings.PaladinSelfBuffs
 check(menu ~= nil and self4 ~= nil, "PaladinUnitMenu and PaladinSelfBuffs must be registered")
 check(rings.PaladinUnitPings == nil, "PaladinUnitPings is retired (1.22) and must not be registered")
-check(rings.PaladinTargetRing == nil, "PaladinTargetRing (Ctrl-M3) must be removed")
+check(rings.PaladinTargetRing == nil, "PaladinTargetRing (the 1.13 combined ring) must stay removed")
 for name, d in pairs(rings) do
-  if type(d.hotkey) == "string" then
-    check(not d.hotkey:find("CTRL-BUTTON3", 1, true), name .. " must not bind CTRL-BUTTON3")
+  if (name == "PaladinSelfBuffs" or name == "PaladinUnitMenu" or name == "PaladinBlessings") and type(d.hotkey) == "string" then
+    check(not d.hotkey:find("CTRL-BUTTON3", 1, true), name .. " must not bind CTRL-BUTTON3 (Mouse 4/5 stay as they are)")
   end
 end
 check(rings.PaladinBlessings and rings.PaladinBlessings.hotkey == "BUTTON5", "M5 ring must stay on BUTTON5")
@@ -288,6 +297,15 @@ end
 if menu and self4 then
   check(menu.hotkey == UNIT_HOTKEY, "PaladinUnitMenu hotkey must be " .. UNIT_HOTKEY .. ", got " .. tostring(menu.hotkey))
   check(self4.hotkey == "BUTTON4", "PaladinSelfBuffs must stay plain BUTTON4")
+  local menuC, selfC = rings.PaladinUnitMenuCtrl, rings.PaladinSelfBuffsCtrl
+  check(menuC ~= nil and selfC ~= nil, "PaladinUnitMenuCtrl and PaladinSelfBuffsCtrl must be registered")
+  if menuC and selfC then
+    check(selfC.hotkey == "CTRL-BUTTON3", "PaladinSelfBuffsCtrl hotkey must be CTRL-BUTTON3, got " .. tostring(selfC.hotkey))
+    check(menuC.hotkey == "[@mouseover,exists,help] !CTRL-BUTTON3",
+      "PaladinUnitMenuCtrl hotkey must be [@mouseover,exists,help] !CTRL-BUTTON3, got " .. tostring(menuC.hotkey))
+    check(menuC.limit == "PALADIN" and selfC.limit == "PALADIN", "Ctrl-M3 rings must be PALADIN-only")
+    check(selfC.name == "Seals", "PaladinSelfBuffsCtrl must be named Seals, got " .. tostring(selfC.name))
+  end
   check(menu.limit == "PALADIN", "unit menu ring must be limit=PALADIN")
   check(menu.onOpen == 1 and menu[1] and menu[1].id == "/focus [@mouseover]", "on-open slice must be /focus [@mouseover]")
   local seals, bls, jump = 0, 0, 0
@@ -374,8 +392,30 @@ check(#blocked == 0, "login events in combat must not attempt secure attribute w
 session("MAGE")
 guard = guardOf()
 local mlinks = softLinks("MAGE")
+-- Same context on Ctrl-M3 (1.27 fallback).
+check(resolveKey(links, "CTRL-BUTTON3", world("", "help")) == "PaladinUnitMenuCtrl", "help mouseover must open the Ctrl unit menu")
+check(resolveKey(links, "CTRL-BUTTON3", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl seal ring, not the unit menu")
+check(resolveKey(links, "CTRL-BUTTON3", world("", nil)) == "PaladinSelfBuffsCtrl", "no mouseover must open the Ctrl seal ring")
+check(resolveKey(links, "CTRL-BUTTON3", world("combat", nil)) == "PaladinSelfBuffsCtrl", "combat, no mouseover: Ctrl seal ring")
+check(resolveKey(links, "CTRL-BUTTON3", world("combat", "harm")) == "PaladinSelfBuffsCtrl", "combat, enemy: Ctrl seal ring")
+check(resolveKey(links, "CTRL-BUTTON3", world("combat", "help")) == "PaladinUnitMenuCtrl", "combat, friend: Ctrl unit menu")
+check(resolveKey(rev, "CTRL-BUTTON3", world("", "help")) == "PaladinUnitMenuCtrl", "unit menu must win CTRL-BUTTON3 by priority regardless of order")
+check(resolveKey(rev, "CTRL-BUTTON3", world("", "harm")) == "PaladinSelfBuffsCtrl", "enemy mouseover must open the Ctrl self ring, not the unit menu")
+
+local openedC, aipC, releasedC, afterC = pressHoldRelease(links, "CTRL-BUTTON3", world("", "help"), world("", nil))
+check(openedC == "PaladinUnitMenuCtrl", "Ctrl-M3 help: press must open the unit menu, got " .. tostring(openedC))
+check(aipC == "CTRL-BUTTON3", "help: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aipC))
+check(releasedC == "PaladinUnitMenuCtrl", "Ctrl-M3 help: release must stay on the unit menu after mid-hold world change, got " .. tostring(releasedC))
+
+local openedCs, aipCs, releasedCs = pressHoldRelease(links, "CTRL-BUTTON3", world("", "harm"), world("", nil))
+check(openedCs == "PaladinSelfBuffsCtrl", "Ctrl-M3 harm: press must open the self (seals) ring, got " .. tostring(openedCs))
+check(aipCs == "CTRL-BUTTON3", "harm: OPie must capture AIP_Binding CTRL-BUTTON3, got " .. tostring(aipCs))
+check(releasedCs == "PaladinSelfBuffsCtrl", "Ctrl-M3 harm: release must stay on the self ring, got " .. tostring(releasedCs))
+
 check(resolveKey(mlinks, "BUTTON4", world("", "harm")) == nil and resolveKey(mlinks, "BUTTON4", world("", nil)) == nil,
   "non-paladin BUTTON4 must have no KeyKit OPie ring (profile spell bind stays)")
+check(resolveKey(mlinks, "CTRL-BUTTON3", world("", "help")) == nil and resolveKey(mlinks, "CTRL-BUTTON3", world("", nil)) == nil,
+  "non-paladin CTRL-BUTTON3 must have no KeyKit OPie ring (Ctrl bars stay with classes that use them)")
 check(b3(guard, "", "harm") == "PING" and b3(guard, "shift", nil) == "KeyKitPingBlock", "MAGE BUTTON3 must match 1.14")
 
 if failures > 0 then os.exit(1) end
@@ -614,13 +654,16 @@ def assert_source() -> None:
     code = "\n".join(line.split("--", 1)[0] for line in rings.splitlines())
     if "SetRingOpensAtMousePreference" not in code:
         fail("Rings.lua must call OPie:SetRingOpensAtMousePreference per ring (1.23)")
-    for name in ("PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu"):
+    for name in ("PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu",
+                 "PaladinSelfBuffsCtrl", "PaladinUnitMenuCtrl"):
         if not re.search(r"KK_RINGS = \{[^}]*\"" + name + r"\"", code):
             fail(f"KK_RINGS must list {name}")
     if re.search(r"KK_RINGS = \{[^}]*\"PaladinTargetRing\"", code):
-        fail("KK_RINGS must not list PaladinTargetRing (Ctrl-M3 removed)")
-    if 'hotkey = "CTRL-BUTTON3"' in rings:
-        fail("no ring may bind CTRL-BUTTON3")
+        fail("KK_RINGS must not list PaladinTargetRing (the 1.13 combined ring stays gone)")
+    if 'hotkey = "CTRL-BUTTON3"' not in rings:
+        fail("PaladinSelfBuffsCtrl must bind CTRL-BUTTON3")
+    if 'hotkey = "[@mouseover,exists,help] !CTRL-BUTTON3"' not in rings:
+        fail("PaladinUnitMenuCtrl must bind [@mouseover,exists,help] !CTRL-BUTTON3")
     if not re.search(r'SetPassThroughButtons, frame, "Button4", "Button5"\)', code):
         fail('Rings.lua must call SetPassThroughButtons("Button4", "Button5")')
     if re.search(r"SetPassThroughButtons[^\n]*(LeftButton|RightButton|MiddleButton)", code):
@@ -640,8 +683,8 @@ def assert_source() -> None:
 def assert_toc_and_check() -> None:
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 24):
-        fail('KeyKit.toc must have "## Version: 1.24" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 27):
+        fail('KeyKit.toc must have "## Version: 1.27" or later')
     sh = CHECK_SH.read_text(encoding="utf-8")
     if "scripts/test-keykit-m4-context-ring.py" not in sh:
         fail("keykit-check.sh must run scripts/test-keykit-m4-context-ring.py")
