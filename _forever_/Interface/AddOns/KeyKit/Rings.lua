@@ -11,18 +11,15 @@
 -- seals, with no [harm]/[noharm] or combat branching. Auras stay on
 -- Blizzard's aura bar; Righteous Fury is a plain bar button. The 1.13
 -- combined PaladinTargetRing stays gone.
--- 1.27: the same context (seals, or blessings over a friend) also opens
--- on CTRL-BUTTON3, via PaladinSelfBuffsCtrl / PaladinUnitMenuCtrl. Bare
--- Ctrl is not a usable OPie 8.10 ring hotkey (/opie bind rejects LCTRL).
--- AddDefaultRing's hotkey is one SecureCmdOptionParse value, so the
--- second trigger is a pair of PALADIN-only default rings with unique
--- slice tokens, not a second bind on the Mouse 4 rings. Mouse 4, Mouse 5,
--- Shift-M3 and plain M3 are unchanged.
+-- 1.28: those Ctrl copies move from CTRL-BUTTON3 to CTRL-SPACE (a
+-- switch). Same context, Paladins only. Plain Space still jumps;
+-- Shift-Space, Alt-Space, Mouse 4, Mouse 5, Shift-M3 and plain M3 are
+-- unchanged.
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
 -- OPie soft defaults for PaladinTools / Alt-Q etc.: no documented public binding
 -- API in 8.10 (only AddDefaultRing + /opie bind). Our rings claim BUTTON4/BUTTON5
--- via hotkey= (and CTRL-BUTTON3 on the 1.27 Ctrl copies). Ash unbinds
+-- via hotkey= (and CTRL-SPACE on the Paladin Ctrl copies). Ash unbinds
 -- PaladinTools once in /opie bind if it still sticks.
 local ADDON, ns = ...
 
@@ -146,9 +143,9 @@ local function RegisterPaladinRings()
     v = 4,
   })
 
-  -- 1.27 Ctrl-M3 fallback: same 1.24 context as Mouse 4, on CTRL-BUTTON3.
-  -- PingGuard 1.14 already swallows bare BUTTON3 while Ctrl is held, so
-  -- plain M3 stays ping. Unique slice tokens: OPie requires them globally.
+  -- 1.28: same 1.24 context as Mouse 4, moved from CTRL-BUTTON3 to
+  -- CTRL-SPACE (a switch, not an addition). v 1→2 so OPie upgrades a
+  -- saved 1.27 hotkey. Unique slice tokens: OPie requires them globally.
   R:AddDefaultRing("PaladinSelfBuffsCtrl", {
     { id = "/cast {{spell:20154}}", sliceToken = "KKSealRighteousnessCtrl" },
     { id = "/cast {{spell:21082}}", sliceToken = "KKSealCrusaderCtrl" },
@@ -159,10 +156,10 @@ local function RegisterPaladinRings()
     { id = "/cast {{spell:20166}}", sliceToken = "KKSealWisdomCtrl" },
     { id = "/cast {{spell:20375}}", sliceToken = "KKSealCommandCtrl" },
     name = "Seals",
-    hotkey = "CTRL-BUTTON3",
+    hotkey = "CTRL-SPACE",
     limit = "PALADIN",
     _u = "KKPldSelfC",
-    v = 1,
+    v = 2,
   })
 
   R:AddDefaultRing("PaladinUnitMenuCtrl", {
@@ -180,11 +177,11 @@ local function RegisterPaladinRings()
     { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
       sliceToken = "KKUnitBlsGKingsCtrl", show = "[@mouseover,help]" },
     name = "Unit menu",
-    hotkey = "[@mouseover,exists,help] !CTRL-BUTTON3",
+    hotkey = "[@mouseover,exists,help] !CTRL-SPACE",
     limit = "PALADIN",
     onOpen = 1,
     _u = "KKPldUnitC",
-    v = 1,
+    v = 2,
   })
 end
 
