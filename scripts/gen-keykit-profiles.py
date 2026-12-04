@@ -549,11 +549,18 @@ def formless_keys(data: dict) -> dict[str, str]:
 
 
 def look_only_binds(p: dict) -> list[dict]:
-    """Preview-only OPie labels injected at render time (not stored in JSON)."""
+    """Preview-only labels injected at render time (not stored in JSON)."""
     extra: list[dict] = []
     if p.get("class") == "paladin":
         extra.append({"key": "MOUSE4", "mod": None, "action": "Seals (OPie)", "role": "buff"})
-        extra.append({"key": "MOUSE5", "mod": None, "action": "Blessings (OPie)", "role": "buff"})
+        # 1.29: parentheses keep this look-only. Apply binds the mouseover macro.
+        # Cleanse once this profile already has Cleanse on a key (Holy Optimal
+        # C at 42, and the other Paladin specs' Cleanse keys at 42).
+        has_cleanse = any(
+            (b.get("action") or "") == "Cleanse" for b in (p.get("binds") or [])
+        )
+        dispel = "Cleanse (mouseover)" if has_cleanse else "Purify (mouseover)"
+        extra.append({"key": "MOUSE5", "mod": None, "action": dispel, "role": "heal"})
     extra.append({"key": "MOUSE3", "mod": "shift", "action": "Junk drawer (OPie)", "role": "utility"})
     return extra
 

@@ -160,6 +160,52 @@ local function EnsurePad()
   return idx and idx > 0 and idx or nil
 end
 
+-- Paladin Mouse 5 (1.29): a plain macro, one cast per press. Bound only from
+-- Apply (not login: bindings only change on Apply or Undo). Body is
+-- /cast [@mouseover,help,nodead][@player] Purify, or Cleanse once the
+-- selected profile already has Cleanse on a key — the same upgrade Holy
+-- Optimal uses on C at 42 (Holy C / Protection and Retribution Shift-E
+-- also gain Cleanse at 42). Two macros, so Undo can restore the other
+-- bind without rewriting a shared body.
+local M5_PURIFY, M5_CLEANSE = "KK_M5Purify", "KK_M5Cleanse"
+local M5_ICON = 135894
+local M5_BODY = {
+  Purify = "/cast [@mouseover,help,nodead][@player] Purify",
+  Cleanse = "/cast [@mouseover,help,nodead][@player] Cleanse",
+}
+
+local function PaladinM5Spell(p)
+  if p then
+    for _, b in ipairs(p.binds or {}) do
+      if b.value == "Cleanse" or b.label == "Cleanse" then
+        return "Cleanse"
+      end
+    end
+  end
+  return "Purify"
+end
+
+local function EnsureM5Macro(spell)
+  local name = (spell == "Cleanse") and M5_CLEANSE or M5_PURIFY
+  local idx = GetMacroIndexByName(name)
+  if idx and idx > 0 then return name end
+  if GetNumMacros() >= (MAX_ACCOUNT_MACROS or 120) then return nil end
+  CreateMacro(name, M5_ICON, M5_BODY[spell], false)
+  idx = GetMacroIndexByName(name)
+  return idx and idx > 0 and name or nil
+end
+
+-- saveKey is Apply's SaveKey, so Undo can put the previous BUTTON5 back.
+local function BindPaladinM5(p, saveKey)
+  local _, class = UnitClass("player")
+  if class ~= "PALADIN" then return end
+  local name = EnsureM5Macro(PaladinM5Spell(p))
+  if not name then return "full" end
+  if saveKey then saveKey("BUTTON5") end
+  SetOne("BUTTON5", "macro", name)
+  return true
+end
+
 -- Classes with no forms or stances get full Shift and Ctrl layers: copies of the
 -- plain layer on ElvUI bars 2 and 8 (Shift) and 9 and 10 (Ctrl). Druid, Rogue and
 -- Warrior use pages 7 to 10 for forms and stances, so they keep the compact Shift
@@ -757,6 +803,12 @@ local function Apply()
     end
   end
 
+  -- Paladin M5 macro (1.29). SaveKey first so Undo can restore the previous bind.
+  local m5
+  if selected.class == "paladin" then
+    m5 = BindPaladinM5(selected, SaveKey)
+  end
+
   local which = frame.charOnly:GetChecked() and CHARACTER or ACCOUNT
   SaveBindings(which)
   char.undo = snap
@@ -768,6 +820,7 @@ local function Apply()
     selected.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")
   if cleared > 0 then msg = msg .. (" Cleared %d bar buttons first."):format(cleared) end
   if padsFull then msg = msg .. " Macro slots are full, so no placeholders." end
+  if m5 == "full" then msg = msg .. " Macro slots are full, so Mouse 5 was not bound." end
   if unpadded > 0 then msg = msg .. (" Removed %d placeholders."):format(unpadded) end
   if rebound > 0 then msg = msg .. (" Rebound %d keys to the keyboard layout."):format(rebound) end
   if reset > 0 then msg = msg .. (" Reset %d keys this level leaves empty."):format(reset) end

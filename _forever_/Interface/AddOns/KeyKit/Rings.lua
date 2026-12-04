@@ -1,6 +1,7 @@
 -- KeyKit OPie rings: Paladin M4 seal ring and unit menu (blessings on a
--- helpful mouseover), Paladin M5 blessing ring, and a junk drawer on
--- SHIFT-BUTTON3 for every class. The Paladin rings register on
+-- helpful mouseover), and a junk drawer on SHIFT-BUTTON3 for every class.
+-- Paladin Mouse 5 is a KeyKit Apply macro (1.29), not an OPie ring. The
+-- Paladin rings register on
 -- ADDON_LOADED (SavedVariables ready), before
 -- PLAYER_LOGIN (OPie locks AddDefaultRing after that). The junk drawer (1.22)
 -- is an OPie external ring, set after login and rebuilt whenever the spellbook,
@@ -13,12 +14,13 @@
 -- combined PaladinTargetRing stays gone.
 -- 1.28: those Ctrl copies move from CTRL-BUTTON3 to CTRL-SPACE (a
 -- switch). Same context, Paladins only. Plain Space still jumps;
--- Shift-Space, Alt-Space, Mouse 4, Mouse 5, Shift-M3 and plain M3 are
--- unchanged.
+-- Shift-Space, Alt-Space, Mouse 4, Shift-M3 and plain M3 are unchanged.
+-- 1.29: PaladinBlessings leaves BUTTON5. Mouse 5 is a KeyKit Apply
+-- macro (Purify, or Cleanse once the profile has Cleanse on a key).
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
 -- OPie soft defaults for PaladinTools / Alt-Q etc.: no documented public binding
--- API in 8.10 (only AddDefaultRing + /opie bind). Our rings claim BUTTON4/BUTTON5
+-- API in 8.10 (only AddDefaultRing + /opie bind). Our rings claim BUTTON4
 -- via hotkey= (and CTRL-SPACE on the Paladin Ctrl copies). Ash unbinds
 -- PaladinTools once in /opie bind if it still sticks.
 local ADDON, ns = ...
@@ -81,28 +83,6 @@ local function RegisterPaladinRings()
     limit = "PALADIN",
     _u = "KKPldSelf",
     v = 4,
-  })
-
-  R:AddDefaultRing("PaladinBlessings", {
-    { id = "/focus [@mouseover,help,nodead]", sliceToken = "KKBlsFocus" },
-    { id = "/cast [@focus,help,nodead][@player] {{spell:19740}}",
-      sliceToken = "KKBlsMight" },
-    { id = "/cast [@focus,help,nodead][@player] {{spell:19742}}",
-      sliceToken = "KKBlsWisdom" },
-    { id = "/cast [@focus,help,nodead][@player] {{spell:20217}}",
-      sliceToken = "KKBlsKings" },
-    { id = "/cast [@focus,help,nodead][@player] {{spell:25782}}",
-      sliceToken = "KKBlsGMight" },
-    { id = "/cast [@focus,help,nodead][@player] {{spell:25894}}",
-      sliceToken = "KKBlsGWisdom" },
-    { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
-      sliceToken = "KKBlsGKings" },
-    name = "Blessings",
-    hotkey = "BUTTON5",
-    limit = "PALADIN",
-    onOpen = 1,
-    _u = "KKPldBls",
-    v = 2,
   })
 
   -- M4 unit menu (1.24). Middle mouse stays Blizzard ping. OPie owns this
@@ -337,7 +317,7 @@ local loggedIn, queued, waitCombat, lastSig = false, false, false, nil
 -- OPie's PLAYER_LOGIN, so this runs after login, out of combat, in a pcall.
 -- Where the ring opens does not change what [@mouseover] means at open.
 local KK_RINGS = {
-  "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu",
+  "PaladinSelfBuffs", "PaladinUnitMenu",
   "PaladinSelfBuffsCtrl", "PaladinUnitMenuCtrl",
 }
 local atMouseDone, waitAtMouse = {}, false

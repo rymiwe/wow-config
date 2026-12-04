@@ -7703,7 +7703,7 @@ ns.PROFILES = {
       { key = "ALT-Q", base = "Q", layer = "alt", label = "Devotion Aura", role = "buff", kind = "spell", value = "Devotion Aura" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -7764,7 +7764,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -7826,7 +7826,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -7887,7 +7887,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -7950,7 +7950,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8010,7 +8010,7 @@ ns.PROFILES = {
       { key = "ALT-C", base = "C", layer = "alt", label = "Blessing of Wisdom", role = "buff", kind = "spell", value = "Blessing of Wisdom" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8070,7 +8070,7 @@ ns.PROFILES = {
       { key = "ALT-C", base = "C", layer = "alt", label = "Blessing of Wisdom", role = "buff", kind = "spell", value = "Blessing of Wisdom" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8132,7 +8132,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8193,7 +8193,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8252,7 +8252,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8312,7 +8312,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8371,7 +8371,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8431,7 +8431,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8490,7 +8490,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8550,7 +8550,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8610,7 +8610,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8670,7 +8670,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8704,7 +8704,7 @@ ns.PROFILES = {
       { key = "SHIFT-F", base = "F", layer = "shift", label = "Holy Light", role = "heal", kind = "spell", value = "Holy Light" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8764,7 +8764,7 @@ ns.PROFILES = {
       { key = "SHIFT-F", base = "F", layer = "shift", label = "Holy Light", role = "heal", kind = "spell", value = "Holy Light" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8825,7 +8825,7 @@ ns.PROFILES = {
       { key = "SHIFT-G", base = "G", layer = "shift", label = "Divine Protection", role = "defensive", kind = "spell", value = "Divine Protection" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8886,7 +8886,7 @@ ns.PROFILES = {
       { key = "SHIFT-G", base = "G", layer = "shift", label = "Divine Protection", role = "defensive", kind = "spell", value = "Divine Protection" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -8948,7 +8948,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9008,7 +9008,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9068,7 +9068,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9130,7 +9130,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9190,7 +9190,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9250,7 +9250,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9309,7 +9309,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9370,7 +9370,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9430,7 +9430,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9489,7 +9489,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9549,7 +9549,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9609,7 +9609,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9669,7 +9669,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9729,7 +9729,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9789,7 +9789,7 @@ ns.PROFILES = {
       { key = "ALT-B", base = "B", layer = "alt", label = "Divine Intervention", role = "defensive", kind = "spell", value = "Divine Intervention" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9827,7 +9827,7 @@ ns.PROFILES = {
       { key = "ALT-Q", base = "Q", layer = "alt", label = "Devotion Aura", role = "buff", kind = "spell", value = "Devotion Aura" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9888,7 +9888,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -9950,7 +9950,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10011,7 +10011,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10074,7 +10074,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10134,7 +10134,7 @@ ns.PROFILES = {
       { key = "ALT-C", base = "C", layer = "alt", label = "Blessing of Wisdom", role = "buff", kind = "spell", value = "Blessing of Wisdom" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10194,7 +10194,7 @@ ns.PROFILES = {
       { key = "ALT-C", base = "C", layer = "alt", label = "Blessing of Wisdom", role = "buff", kind = "spell", value = "Blessing of Wisdom" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10258,7 +10258,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10318,7 +10318,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10380,7 +10380,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10441,7 +10441,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10502,7 +10502,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10562,7 +10562,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10623,7 +10623,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10683,7 +10683,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10744,7 +10744,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10805,7 +10805,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10866,7 +10866,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10900,7 +10900,7 @@ ns.PROFILES = {
       { key = "ALT-Q", base = "Q", layer = "alt", label = "Devotion Aura", role = "buff", kind = "spell", value = "Devotion Aura" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -10961,7 +10961,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11023,7 +11023,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11084,7 +11084,7 @@ ns.PROFILES = {
       { key = "ALT-Z", base = "Z", layer = "alt", label = "Blessing of Might", role = "buff", kind = "spell", value = "Blessing of Might" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11147,7 +11147,7 @@ ns.PROFILES = {
       { key = "ALT-X", base = "X", layer = "alt", label = "Righteous Fury", role = "buff", kind = "spell", value = "Righteous Fury" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11207,7 +11207,7 @@ ns.PROFILES = {
       { key = "ALT-C", base = "C", layer = "alt", label = "Blessing of Wisdom", role = "buff", kind = "spell", value = "Blessing of Wisdom" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11267,7 +11267,7 @@ ns.PROFILES = {
       { key = "ALT-C", base = "C", layer = "alt", label = "Blessing of Wisdom", role = "buff", kind = "spell", value = "Blessing of Wisdom" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11331,7 +11331,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11393,7 +11393,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11454,7 +11454,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11515,7 +11515,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11575,7 +11575,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11636,7 +11636,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11696,7 +11696,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Purify (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11757,7 +11757,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11818,7 +11818,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
@@ -11879,7 +11879,7 @@ ns.PROFILES = {
       { key = "ALT-V", base = "V", layer = "alt", label = "Blessing of Kings", role = "buff", kind = "spell", value = "Blessing of Kings" },
       { key = "ALT-H", base = "H", layer = "alt", label = "Hearthstone", role = "utility", kind = "item", value = "Hearthstone" },
       { key = "BUTTON4", base = "BUTTON4", layer = "none", label = "Seals (OPie)", role = "buff" },
-      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Blessings (OPie)", role = "buff" },
+      { key = "BUTTON5", base = "BUTTON5", layer = "none", label = "Cleanse (mouseover)", role = "heal" },
       { key = "SHIFT-BUTTON3", base = "BUTTON3", layer = "shift", label = "Junk drawer (OPie)", role = "utility" },
     },
     junk = {
