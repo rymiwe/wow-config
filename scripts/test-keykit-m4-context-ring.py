@@ -284,12 +284,12 @@ check(menu ~= nil and self4 ~= nil, "PaladinUnitMenu and PaladinSelfBuffs must b
 check(rings.PaladinUnitPings == nil, "PaladinUnitPings is retired (1.22) and must not be registered")
 check(rings.PaladinTargetRing == nil, "PaladinTargetRing (the 1.13 combined ring) must stay removed")
 for name, d in pairs(rings) do
-  if (name == "PaladinSelfBuffs" or name == "PaladinUnitMenu" or name == "PaladinBlessings") and type(d.hotkey) == "string" then
+  if (name == "PaladinSelfBuffs" or name == "PaladinUnitMenu") and type(d.hotkey) == "string" then
     check(not d.hotkey:find("CTRL-BUTTON3", 1, true) and not d.hotkey:find("CTRL-SPACE", 1, true),
       name .. " must not bind CTRL-BUTTON3 or CTRL-SPACE (Mouse 4/5 stay as they are)")
   end
 end
-check(rings.PaladinBlessings and rings.PaladinBlessings.hotkey == "BUTTON5", "M5 ring must stay on BUTTON5")
+check(rings.PaladinBlessings == nil, "PaladinBlessings must be removed from BUTTON5 (1.29)")
 for name, d in pairs(rings) do
   if type(d.hotkey) == "string" then
     check(not d.hotkey:match("^%s*!*%s*BUTTON3%s*$") and not d.hotkey:match("%]%s*!*%s*BUTTON3"), name .. " must not claim bare BUTTON3")
@@ -356,6 +356,8 @@ end
 
 -- M4 driver states.
 local links = softLinks("PALADIN")
+check(resolveKey(links, "BUTTON5", world("", "help")) == nil and resolveKey(links, "BUTTON5", world("", nil)) == nil,
+  "no KeyKit OPie ring may own BUTTON5 after 1.29")
 for _, c in ipairs({ { "harm", "PaladinSelfBuffs" }, { "help", "PaladinUnitMenu" }, { "neutral", "PaladinSelfBuffs" }, { nil, "PaladinSelfBuffs" } }) do
   local got = resolveKey(links, "BUTTON4", world("", c[1]))
   check(got == c[2], "BUTTON4 with mouseover=" .. tostring(c[1]) .. " -> " .. tostring(got) .. ", expected " .. c[2])
@@ -565,7 +567,7 @@ local function session(opts)
   return UF, uf
 end
 local function same(t, want) return t ~= nil and table.concat(t, ",") == want end
-local KK = { "PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu", "PaladinSelfBuffsCtrl", "PaladinUnitMenuCtrl", "KeyKitJunk" }
+local KK = { "PaladinSelfBuffs", "PaladinUnitMenu", "PaladinSelfBuffsCtrl", "PaladinUnitMenuCtrl", "KeyKitJunk" }
 
 ---------------------------------------------------------------- paladin, ElvUI loaded first
 local UF, uf = session({ class = "PALADIN", elvui = "before" })
@@ -671,10 +673,12 @@ def assert_source() -> None:
     code = "\n".join(line.split("--", 1)[0] for line in rings.splitlines())
     if "SetRingOpensAtMousePreference" not in code:
         fail("Rings.lua must call OPie:SetRingOpensAtMousePreference per ring (1.23)")
-    for name in ("PaladinSelfBuffs", "PaladinBlessings", "PaladinUnitMenu",
+    for name in ("PaladinSelfBuffs", "PaladinUnitMenu",
                  "PaladinSelfBuffsCtrl", "PaladinUnitMenuCtrl"):
         if not re.search(r"KK_RINGS = \{[^}]*\"" + name + r"\"", code):
             fail(f"KK_RINGS must list {name}")
+    if re.search(r"KK_RINGS = \{[^}]*\"PaladinBlessings\"", code):
+        fail("KK_RINGS must not list PaladinBlessings (removed from BUTTON5 in 1.29)")
     if re.search(r"KK_RINGS = \{[^}]*\"PaladinTargetRing\"", code):
         fail("KK_RINGS must not list PaladinTargetRing (the 1.13 combined ring stays gone)")
     if 'hotkey = "CTRL-SPACE"' not in rings:
@@ -683,6 +687,8 @@ def assert_source() -> None:
         fail("PaladinUnitMenuCtrl must bind [@mouseover,exists,help] !CTRL-SPACE")
     if 'hotkey = "CTRL-BUTTON3"' in rings or 'hotkey = "[@mouseover,exists,help] !CTRL-BUTTON3"' in rings:
         fail("no AddDefaultRing hotkey may still be CTRL-BUTTON3 (1.28 is a switch)")
+    if 'hotkey = "BUTTON5"' in rings:
+        fail("no AddDefaultRing hotkey may still be BUTTON5 (1.29 removes PaladinBlessings)")
     if not re.search(r'SetPassThroughButtons, frame, "Button4", "Button5"\)', code):
         fail('Rings.lua must call SetPassThroughButtons("Button4", "Button5")')
     if re.search(r"SetPassThroughButtons[^\n]*(LeftButton|RightButton|MiddleButton)", code):
@@ -702,8 +708,8 @@ def assert_source() -> None:
 def assert_toc_and_check() -> None:
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 28):
-        fail('KeyKit.toc must have "## Version: 1.28" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 29):
+        fail('KeyKit.toc must have "## Version: 1.29" or later')
     sh = CHECK_SH.read_text(encoding="utf-8")
     if "scripts/test-keykit-m4-context-ring.py" not in sh:
         fail("keykit-check.sh must run scripts/test-keykit-m4-context-ring.py")

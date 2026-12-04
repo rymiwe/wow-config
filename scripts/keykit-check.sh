@@ -19,6 +19,9 @@ python3 scripts/test-keykit-ping-guard.py
 echo "==> python3 scripts/test-keykit-m4-context-ring.py"
 python3 scripts/test-keykit-m4-context-ring.py
 
+echo "==> python3 scripts/test-keykit-m5-purify.py"
+python3 scripts/test-keykit-m5-purify.py
+
 echo "==> python3 scripts/test-keykit-bar-declutter.py"
 python3 scripts/test-keykit-bar-declutter.py
 
