@@ -33,15 +33,13 @@ KeyKitCharDB = {
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
-["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 ["E"] = "ACTIONBUTTON10",
 ["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 },
-["direct"] = {
-["ALT-H"] = true,
-},
+["char"] = "Wesso-",
 ["slots"] = {
 {
 ["id"] = 5588,
@@ -264,10 +262,12 @@ nil,
 ["kind"] = "spell",
 },
 },
-["char"] = "Wesso-",
-},
 ["direct"] = {
 ["ALT-H"] = true,
 },
+},
 ["zygorPlaced"] = true,
+["direct"] = {
+["ALT-H"] = true,
+},
 }
