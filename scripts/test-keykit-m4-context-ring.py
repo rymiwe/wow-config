@@ -306,15 +306,30 @@ if menu and self4 then
       "PaladinUnitMenuCtrl hotkey must be [@mouseover,exists,help] !CTRL-SPACE, got " .. tostring(menuC.hotkey))
     check(menuC.limit == "PALADIN" and selfC.limit == "PALADIN", "Ctrl-Space rings must be PALADIN-only")
     check(selfC.name == "Seals", "PaladinSelfBuffsCtrl must be named Seals, got " .. tostring(selfC.name))
+    local oathC = 0
+    for i = 2, #menuC do
+      local s, id = menuC[i], menuC[i].id or ""
+      if id:match("^/cast %[@focus,help,nodead%]%[@player%] {{spell:1328548}}$") then
+        oathC = oathC + 1
+        check(s.show == "[@mouseover,help]", "Ctrl Oath slice must show on [@mouseover,help]")
+        check(s.sliceToken == "KKUnitOathCtrl", "Ctrl Oath sliceToken must be KKUnitOathCtrl")
+      end
+    end
+    check(oathC == 1, "PaladinUnitMenuCtrl must hold Oath of Light ({{spell:1328548}}), got " .. oathC)
+    check((menuC.v or 0) >= 3, "PaladinUnitMenuCtrl v must be bumped to 3+ so OPie adds the Oath slice, got " .. tostring(menuC.v))
   end
   check(menu.limit == "PALADIN", "unit menu ring must be limit=PALADIN")
   check(menu.onOpen == 1 and menu[1] and menu[1].id == "/focus [@mouseover]", "on-open slice must be /focus [@mouseover]")
-  local seals, bls, jump = 0, 0, 0
+  local seals, bls, oath, jump = 0, 0, 0, 0
   for i = 2, #menu do
     local s, id = menu[i], menu[i].id or ""
     check(not (id:find("/cast") and id:find("/ping")), "slice " .. i .. " fuses /cast and /ping")
     if s[1] == "ring" then
       jump = jump + 1
+    elseif id:match("^/cast %[@focus,help,nodead%]%[@player%] {{spell:1328548}}$") then
+      oath = oath + 1
+      check(s.show == "[@mouseover,help]", "Oath of Light slice " .. i .. " must show on [@mouseover,help]")
+      check(s.sliceToken == "KKUnitOath", "Oath of Light sliceToken must be KKUnitOath")
     elseif id:match("^/cast %[@focus,help,nodead%]%[@player%] {{spell:%d+}}$") then
       bls = bls + 1
       check(s.show == "[@mouseover,help]", "blessing slice " .. i .. " must show on [@mouseover,help]")
@@ -323,7 +338,9 @@ if menu and self4 then
       fail("unit menu must not have an enemy seal slice " .. i .. ": " .. id)
     else fail("unexpected slice " .. i .. ": " .. id) end
   end
-  check(seals == 0 and bls == 6 and jump == 0, ("expected 0 seals/6 blessings/no ring slice, got %d/%d/%d"):format(seals, bls, jump))
+  check(seals == 0 and bls == 6 and oath == 1 and jump == 0,
+    ("expected 0 seals/6 blessings/1 oath/no ring slice, got %d/%d/%d/%d"):format(seals, bls, oath, jump))
+  check((menu.v or 0) >= 5, "PaladinUnitMenu v must be bumped to 5+ so OPie adds the Oath slice, got " .. tostring(menu.v))
   -- Self ring: seals only, no show conditions, no auras or Righteous Fury.
   check(self4.name == "Seals", "PaladinSelfBuffs must be named Seals, got " .. tostring(self4.name))
   local AURA_OR_RF = { [465] = true, [7294] = true, [19746] = true, [19876] = true,
@@ -689,6 +706,12 @@ def assert_source() -> None:
         fail("no AddDefaultRing hotkey may still be CTRL-BUTTON3 (1.28 is a switch)")
     if 'hotkey = "BUTTON5"' in rings:
         fail("no AddDefaultRing hotkey may still be BUTTON5 (1.29 removes PaladinBlessings)")
+    if "{{spell:1328548}}" not in rings:
+        fail("Paladin unit menus must include Oath of Light as {{spell:1328548}}")
+    if "KKUnitOath" not in rings or "KKUnitOathCtrl" not in rings:
+        fail("Oath of Light slice tokens KKUnitOath and KKUnitOathCtrl must be present")
+    if not re.search(r'RING_SPELLS = \{[^}]*"Oath of Light"', rings, re.S):
+        fail('RING_SPELLS must list "Oath of Light"')
     if not re.search(r'SetPassThroughButtons, frame, "Button4", "Button5"\)', code):
         fail('Rings.lua must call SetPassThroughButtons("Button4", "Button5")')
     if re.search(r"SetPassThroughButtons[^\n]*(LeftButton|RightButton|MiddleButton)", code):
@@ -708,8 +731,8 @@ def assert_source() -> None:
 def assert_toc_and_check() -> None:
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 29):
-        fail('KeyKit.toc must have "## Version: 1.29" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 30):
+        fail('KeyKit.toc must have "## Version: 1.30" or later')
     sh = CHECK_SH.read_text(encoding="utf-8")
     if "scripts/test-keykit-m4-context-ring.py" not in sh:
         fail("keykit-check.sh must run scripts/test-keykit-m4-context-ring.py")

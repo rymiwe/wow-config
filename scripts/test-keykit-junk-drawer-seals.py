@@ -48,7 +48,7 @@ HOLY_OPTIMAL_60 = {
     ("", "`"): "Hammer of Justice", ("", "1"): "Hammer of the Righteous", ("", "3"): "Holy Shock",
     ("", "4"): "Hammer of Wrath", ("", "Q"): "Judgement", ("", "E"): "Holy Strike",
     ("", "R"): "Consecration", ("", "T"): "Exorcism", ("", "F"): "Flash of Light", ("", "C"): "Cleanse",
-    ("shift", "2"): "Oath of Light", ("shift", "5"): "Holy Wrath", ("shift", "E"): "Light's Vigil",
+    ("shift", "5"): "Holy Wrath", ("shift", "E"): "Light's Vigil",
     ("shift", "F"): "Holy Light", ("shift", "G"): "Divine Shield", ("shift", "R"): "Divine Favor",
     ("shift", "T"): "Blessing of Protection", ("shift", "X"): "Blessing of Sacrifice",
     ("alt", "B"): "Divine Intervention", ("alt", "F"): "Blessing of Freedom", ("alt", "H"): "Hearthstone",
@@ -72,7 +72,7 @@ local NAMES = {
   [19876] = "Shadow Resistance Aura", [19888] = "Frost Resistance Aura", [19891] = "Fire Resistance Aura",
   [25780] = "Righteous Fury", [19740] = "Blessing of Might", [19742] = "Blessing of Wisdom",
   [20217] = "Blessing of Kings", [25782] = "Greater Blessing of Might", [25894] = "Greater Blessing of Wisdom",
-  [25898] = "Greater Blessing of Kings",
+  [25898] = "Greater Blessing of Kings", [1328548] = "Oath of Light",
 }
 local IDS, nextId = {}, 900000
 for id, name in pairs(NAMES) do if not IDS[name] or id < IDS[name] then IDS[name] = id end end
@@ -410,12 +410,14 @@ def assert_holy_optimal() -> None:
             errs.append(f"{name}: 4 must be {want_4}, has {m.get(('', '4'))}")
         if ("", "5") in m:
             errs.append(f"{name}: 5 must be empty, has {m[('', '5')]}")
+        if ("shift", "2") in m:
+            errs.append(f"{name}: Shift-2 must be empty (Oath of Light is on the ring), has {m[('shift', '2')]}")
         want_rf = "Righteous Fury" if lvl >= 10 else None
         if m.get(("alt", "X")) != want_rf:
             errs.append(f"{name}: Alt-X must be {want_rf}, has {m.get(('alt', 'X'))}")
         if lvl >= 57 and m != HOLY_OPTIMAL_60:
             extra = sorted(set(m.items()) ^ set(HOLY_OPTIMAL_60.items()))
-            errs.append(f"{name}: at 57+ the keys must be exactly the 1.24 map; differs on {extra}")
+            errs.append(f"{name}: at 57+ the keys must be exactly the 1.30 map (Shift-2 empty); differs on {extra}")
     if errs:
         fail("; ".join(errs))
 
@@ -433,6 +435,21 @@ def assert_source() -> None:
     digest = hashlib.sha256(PING.read_bytes()).hexdigest()
     if digest != PING_GUARD_SHA256:
         fail(f"PingGuard.lua changed (sha256 {digest}); 1.22 keeps it as in 1.21")
+    rings = (KEYKIT_DIR / "Rings.lua").read_text(encoding="utf-8")
+    block = re.search(r"local RING_SPELLS = \{.*?\n\}", rings, re.S)
+    if not block or '"Oath of Light"' not in block.group(0):
+        fail("RING_SPELLS paladin list must include Oath of Light (so it stays out of the junk drawer)")
+    yaml = (ROOT / "profiles" / "source" / "forever-keymaps.yaml").read_text(encoding="utf-8")
+    # Only the Holy Optimal paladin section may not assign Shift 2 to Oath of Light.
+    # Other classes (e.g. Mage Cone of Cold) keep their own Shift 2.
+    in_ho = False
+    for line in yaml.splitlines():
+        if re.match(r"^  \"Holy Optimal\":", line) or re.match(r'^  "Holy Optimal":', line):
+            in_ho = True
+        elif in_ho and (re.match(r'^  "[A-Z]', line) or re.match(r'^[a-z].*:', line)):
+            in_ho = False
+        if in_ho and re.search(r'Shift 2"?\s*:\s*"Oath of Light"', line):
+            fail(f"forever-keymaps.yaml Holy Optimal must not put Oath of Light on Shift-2: {line.strip()}")
 
 
 def assert_toc_and_check() -> None:
