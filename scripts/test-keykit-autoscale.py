@@ -4,7 +4,7 @@
 On login (and DISPLAY_SIZE_CHANGED / UI_SCALE_CHANGED) KeyKit sets ElvUI's
 UIScale from the physical screen height, out of combat, and places
 Blizzard's Essential (and Utility, if present) Cooldown Manager just
-above the KeyKit bar rows with a 24 px gutter. /kk scale off|on is the
+above the ElvUI unit frames and classbar (fallback: the bar rows) with a 24 px gutter. /kk scale off|on is the
 off switch (on by default). Buff viewers, the player frame, and bar
 coordinates are not moved.
 """
@@ -69,6 +69,9 @@ local function frame(name, shown, bottom, top, w, h)
   function f:GetHeight() return self._h end
   function f:GetWidth() return self._w end
   function f:IsProtected() return false end
+  function f:GetEffectiveScale() return 1 end
+  function f:GetLeft() return self._left or 0 end
+  function f:GetRight() return (self._left or 0) + (self._w or 0) end
   function f:ClearAllPoints() self._points = {} end
   function f:SetPoint(point, rel, relPoint, x, y)
     if type(rel) == "number" then
@@ -113,19 +116,32 @@ end
 frame("ElvAB_9", false, 139, 214, 231, 75)
 frame("ElvAB_10", false, 52, 127, 231, 75)
 frame("ElvAB_6", true, 4, 40, 465, 36)
-frame("ElvUF_PlayerMover", true, 230, 280, 200, 50)
-frame("ElvUF_PlayerCastbarMover", true, 216, 230, 200, 14)
+-- Repo ElvUI profile (Default) unit-frame geometry, UI units.
+local function uf(name, left, bottom, w, h, point)
+  local f = frame(name, true, bottom, bottom + h, w, h)
+  f._left = left
+  f._points = { point }
+  return f
+end
+local playerUF = uf("ElvUF_Player", -252.5, 245, 231, 54, { "BOTTOM", "UIParent", "BOTTOM", -137, 245 })
+local playerMv = uf("ElvUF_PlayerMover", -252.5, 245, 231, 54, { "BOTTOM", "UIParent", "BOTTOM", -137, 245 })
+local targetUF = uf("ElvUF_Target", 21.5, 245, 231, 54, { "BOTTOM", "UIParent", "BOTTOM", 137, 245 })
+local targetMv = uf("ElvUF_TargetMover", 21.5, 245, 231, 54, { "BOTTOM", "UIParent", "BOTTOM", 137, 245 })
+local playerCB = uf("ElvUF_PlayerCastbarMover", -252.5, 230, 231, 8, { "BOTTOM", "UIParent", "BOTTOM", -137, 230 })
+local targetCB = uf("ElvUF_TargetCastbarMover", 21.5, 226, 231, 8, { "BOTTOM", "UIParent", "BOTTOM", 137, 226 })
+local focusUF = uf("ElvUF_FocusMover", 2002.23, 369, 130, 42, { "BOTTOMRIGHT", "ElvUIParent", "BOTTOMRIGHT", -572, 369 })
+local focusCB = uf("ElvUF_FocusCastbarMover", 2002.23, 357, 130, 8, { "BOTTOMRIGHT", "ElvUIParent", "BOTTOMRIGHT", -572, 357 })
+local classBar = uf("ClassBarMover", -253, 302, 506, 10, { "BOTTOM", "ElvUIParent", "BOTTOM", 0, 302 })
+-- Hidden / not detached: present but not shown, so it must not set the CDM y.
+local powerBar = uf("PlayerPowerBarMover", -100, 340, 200, 8, { "BOTTOM", "ElvUIParent", "BOTTOM", 0, 340 })
+powerBar._shown = false
 
 local essential = frame("EssentialCooldownViewer", true, 100, 148, 400, 48)
 local utility = frame("UtilityCooldownViewer", true, 160, 208, 400, 48)
 local buffIcon = frame("BuffIconCooldownViewer", true, 400, 448, 200, 48)
-local buffBar = frame("BuffBarCooldownViewer", true, 500, 548, 200, 48)
+local buffBar = frame("BuffBarCooldownViewer", true, 500, 548, 220, 56)
 buffIcon._points = { { "TOP", "UIParent", "TOP", 200, -80 } }
 buffBar._points = { { "TOP", "UIParent", "TOP", 200, -20 } }
-local playerPts = { { "BOTTOM", "ElvUIParent", "BOTTOM", -136, 230 } }
-local castPts = { { "BOTTOM", "ElvUIParent", "BOTTOM", -136, 216 } }
-ElvUF_PlayerMover._points = { playerPts[1] }
-ElvUF_PlayerCastbarMover._points = { castPts[1] }
 
 local edit = frame("EditModeManagerFrame", true)
 EditModeManagerFrame = edit
@@ -263,24 +279,39 @@ flush()
 check(KeyKitDB.autoScale == true, "/kk scale on must save autoScale true")
 check(E.global.general.UIScale == 0.71, "/kk scale on must apply the target scale, got " .. tostring(E.global.general.UIScale))
 
--- Cooldown Manager placement (3-block top 214 + 24 = 238)
+-- Cooldown Manager placement: above the highest unit-frame top (ClassBar 312) + 24 = 336.
 -- Re-place after the last scale apply
 if ns.PlaceCooldownManager then ns.PlaceCooldownManager() end
 check(type(ns.PlaceCooldownManager) == "function", "ns.PlaceCooldownManager must exist")
 local ep = essential._points[#essential._points]
-check(ep and ep[1] == "BOTTOM" and ep[3] == "BOTTOM" and ep[4] == 0 and ep[5] == 238,
-  "Essential must be BOTTOM, ElvUIParent, BOTTOM, 0, 238 (block top 214 + 24), got "
+check(ep and ep[1] == "BOTTOM" and ep[3] == "BOTTOM" and ep[4] == 0 and ep[5] == 336,
+  "Essential must be BOTTOM, ElvUIParent, BOTTOM, 0, 336 (ClassBar top 312 + 24), got "
   .. tostring(ep and (ep[1] .. "," .. tostring(ep[2]) .. "," .. tostring(ep[3]) .. "," .. tostring(ep[4]) .. "," .. tostring(ep[5]))))
 check(ep[2] == "ElvUIParent" or ep[2] == "UIParent",
   "Essential must be anchored to ElvUIParent/UIParent, not a pixel-only parent, got " .. tostring(ep and ep[2]))
 local up = utility._points[#utility._points]
 check(up and up[1] == "BOTTOM" and up[2] == "EssentialCooldownViewer" and up[3] == "TOP",
   "Utility must stack BOTTOM-to-TOP on Essential, got " .. tostring(up and (up[1] .. "," .. tostring(up[2]) .. "," .. tostring(up[3]))))
--- Buff viewers and player/castbar untouched
-check(buffIcon._points[1] and buffIcon._points[1][5] == -80, "BuffIconCooldownViewer must not be moved")
-check(buffBar._points[1] and buffBar._points[1][5] == -20, "BuffBarCooldownViewer must not be moved")
-check(ElvUF_PlayerMover._points[1] and ElvUF_PlayerMover._points[1][5] == 230, "player frame mover must not be moved")
-check(ElvUF_PlayerCastbarMover._points[1] and ElvUF_PlayerCastbarMover._points[1][5] == 216, "castbar mover must not be moved")
+-- Buff icon left alone; buff-bar moved just right of the Target frame; no ElvUI mover is SetPoint'd.
+check(buffIcon._points[1] and buffIcon._points[1][5] == -80, "BuffIconCooldownViewer must not be moved unless it overlaps")
+local bp = buffBar._points[#buffBar._points]
+check(bp and not (bp[1] == "TOP" and bp[5] == -20), "BuffBarCooldownViewer must be moved off the Focus frame")
+check(bp and ((bp[1] == "LEFT" and bp[2] == "ElvUF_Target" and bp[3] == "RIGHT" and bp[4] == 24)
+           or (bp[1] == "LEFT" and bp[2] == "ElvUF_TargetMover" and bp[3] == "RIGHT" and bp[4] == 24)),
+  "BuffBar must be LEFT, Target, RIGHT, 24 (just right of the Target frame), got "
+  .. tostring(bp and (bp[1] .. "," .. tostring(bp[2]) .. "," .. tostring(bp[3]) .. "," .. tostring(bp[4]))))
+local function unchanged(f, y, label)
+  check(f._points[1] and f._points[1][5] == y, label .. " must not be moved, y now " .. tostring(f._points[1] and f._points[1][5]))
+end
+unchanged(playerMv, 245, "player frame mover")
+unchanged(playerUF, 245, "ElvUF_Player")
+unchanged(targetUF, 245, "ElvUF_Target")
+unchanged(targetMv, 245, "target frame mover")
+unchanged(playerCB, 230, "player castbar mover")
+unchanged(targetCB, 226, "target castbar mover")
+unchanged(focusUF, 369, "focus frame mover")
+unchanged(focusCB, 357, "focus castbar mover")
+unchanged(classBar, 302, "ClassBarMover")
 
 -- Combat: do not SetPoint
 combat = true
@@ -343,8 +374,12 @@ def assert_source() -> None:
     # Do not SetPoint the buff viewers or unit frames.
     if re.search(r'SetPoint[^\n]*Buff(Icon|Bar)CooldownViewer', src):
         fail("Scale.lua must not SetPoint the buff cooldown viewers")
-    if "ElvUF_Player" in src or "PlayerCastbar" in src:
-        fail("Scale.lua must not touch the player frame or castbar")
+    if re.search(r"SetPoint[^\n]*(ElvUF_|ClassBarMover|PlayerPowerBarMover)", src):
+        fail("Scale.lua must not SetPoint any ElvUI unit frame, mover, classbar, or power bar")
+    if "ElvUF_Player" not in src or "ElvUF_Target" not in src:
+        fail("Scale.lua must read ElvUF_Player and ElvUF_Target tops when placing the CDM stack")
+    if "BuffBarCooldownViewer" not in src:
+        fail("Scale.lua must move BuffBarCooldownViewer off the Focus frame")
     if "EDIT_MODE_LAYOUTS_UPDATED" not in src and "EditModeManagerFrame" not in src:
         fail("Scale.lua must re-apply placement when Edit Mode closes")
     keykit = KEYKIT.read_text(encoding="utf-8")
@@ -352,8 +387,8 @@ def assert_source() -> None:
         fail("KeyKit.lua /kk must dispatch 'scale' to HandleScaleSlash")
     toc = TOC.read_text(encoding="utf-8")
     ver = re.search(r"^## Version: (\d+)\.(\d+)\s*$", toc, re.M)
-    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 31):
-        fail('KeyKit.toc must have "## Version: 1.31" or later')
+    if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 32):
+        fail('KeyKit.toc must have "## Version: 1.32" or later')
     if "Scale.lua" not in toc:
         fail("KeyKit.toc must load Scale.lua")
     check_sh = CHECK_SH.read_text(encoding="utf-8")
