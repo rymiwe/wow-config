@@ -1300,6 +1300,11 @@ SLASH_KEYKIT1 = "/keykit"
 SLASH_KEYKIT2 = "/kk"
 SlashCmdList.KEYKIT = function(msg)
   msg = (msg or ""):match("^%s*(.-)%s*$") or ""
+  local cmd, rest = msg:lower():match("^(%S+)%s*(.*)$")
+  if cmd == "scale" then
+    if ns.HandleScaleSlash then ns.HandleScaleSlash(rest) end
+    return
+  end
   if msg:lower() == "zygor" then
     if ns.SnapZygor and ns.SnapZygor() then
       print("KeyKit: Zygor viewer placed above the minimap. Drag it anywhere; KeyKit won't move it again.")

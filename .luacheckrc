@@ -28,6 +28,7 @@ globals = {
   "UnitLevel",
   "GetRealmName",
   "InCombatLockdown",
+  "GetPhysicalScreenSize",
   "RegisterStateDriver",
   "SetBinding",
   "SetBindingSpell",

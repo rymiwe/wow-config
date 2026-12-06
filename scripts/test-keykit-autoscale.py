@@ -309,7 +309,7 @@ _G.UtilityCooldownViewer = nil
 ns.PlaceCooldownManager()  -- must not throw
 
 if failures > 0 then os.exit(1) end
-print("harness: ok")
+io.stdout:write("harness: ok\n")
 """
 
 
