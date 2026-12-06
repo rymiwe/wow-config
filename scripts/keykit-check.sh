@@ -34,6 +34,9 @@ python3 scripts/test-keykit-shift-plain-alt-row.py
 echo "==> python3 scripts/test-keykit-junk-drawer-seals.py"
 python3 scripts/test-keykit-junk-drawer-seals.py
 
+echo "==> python3 scripts/test-keykit-autoscale.py"
+python3 scripts/test-keykit-autoscale.py
+
 echo "==> python3 scripts/test-keykit-chat-dock.py"
 python3 scripts/test-keykit-chat-dock.py
 
@@ -53,6 +56,7 @@ luacheck \
   _forever_/Interface/AddOns/KeyKit/Profiles.lua \
   _forever_/Interface/AddOns/KeyKit/Rings.lua \
   _forever_/Interface/AddOns/KeyKit/CouchUI.lua \
-  _forever_/Interface/AddOns/KeyKit/PingGuard.lua
+  _forever_/Interface/AddOns/KeyKit/PingGuard.lua \
+  _forever_/Interface/AddOns/KeyKit/Scale.lua
 
 echo "keykit-check: ok"
