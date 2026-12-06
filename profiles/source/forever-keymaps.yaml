@@ -1092,7 +1092,6 @@ paladin:
         "Shift G": "Divine Shield"
       40:
         "1": "Hammer of the Righteous"
-        "Shift 2": "Oath of Light"
       41:
         "Shift R": "Divine Favor"
       42:
@@ -1119,7 +1118,6 @@ paladin:
       "T": "Exorcism"
       "`": "Hammer of Justice"
       "Shift 5": "Holy Wrath"
-      "Shift 2": "Oath of Light"
       "Shift E": "Light's Vigil"
       "Shift F": "Holy Light"
       "Shift G": "Divine Shield"

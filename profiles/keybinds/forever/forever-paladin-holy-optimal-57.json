@@ -80,12 +80,6 @@
       "role": "heal"
     },
     {
-      "key": "2",
-      "mod": "shift",
-      "action": "Oath of Light",
-      "role": "buff"
-    },
-    {
       "key": "5",
       "mod": "shift",
       "action": "Holy Wrath",

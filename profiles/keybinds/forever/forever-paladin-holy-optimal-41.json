@@ -68,12 +68,6 @@
       "role": "heal"
     },
     {
-      "key": "2",
-      "mod": "shift",
-      "action": "Oath of Light",
-      "role": "buff"
-    },
-    {
       "key": "R",
       "mod": "shift",
       "action": "Divine Favor",

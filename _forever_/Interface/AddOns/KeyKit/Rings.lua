@@ -17,6 +17,11 @@
 -- Shift-Space, Alt-Space, Mouse 4, Shift-M3 and plain M3 are unchanged.
 -- 1.29: PaladinBlessings leaves BUTTON5. Mouse 5 is a KeyKit Apply
 -- macro (Purify, or Cleanse once the profile has Cleanse on a key).
+-- 1.30: Oath of Light ({{spell:1328548}}) is a slice on both Paladin
+-- unit menus (Mouse 4 / Ctrl-Space over a friend; self-cast fallback
+-- like the blessings). OPie hides it until the spell is known. Holy
+-- Optimal no longer binds it on Shift-2. PaladinUnitMenu v 4→5,
+-- PaladinUnitMenuCtrl v 2→3 so a saved ring picks up the new token.
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
 -- OPie soft defaults for PaladinTools / Alt-Q etc.: no documented public binding
@@ -36,6 +41,7 @@ local RING_SPELLS = {
     "Seal of Light", "Seal of Wisdom", "Seal of Command",
     "Blessing of Might", "Blessing of Wisdom", "Blessing of Kings",
     "Greater Blessing of Might", "Greater Blessing of Wisdom", "Greater Blessing of Kings",
+    "Oath of Light",
   },
 }
 
@@ -115,12 +121,14 @@ local function RegisterPaladinRings()
       sliceToken = "KKUnitBlsGWisdom", show = "[@mouseover,help]" },
     { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
       sliceToken = "KKUnitBlsGKings", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:1328548}}",
+      sliceToken = "KKUnitOath", show = "[@mouseover,help]" },
     name = "Unit menu",
     hotkey = "[@mouseover,exists,help] !BUTTON4",
     limit = "PALADIN",
     onOpen = 1,
     _u = "KKPldUnit",
-    v = 4,
+    v = 5,
   })
 
   -- 1.28: same 1.24 context as Mouse 4, moved from CTRL-BUTTON3 to
@@ -156,12 +164,14 @@ local function RegisterPaladinRings()
       sliceToken = "KKUnitBlsGWisdomCtrl", show = "[@mouseover,help]" },
     { id = "/cast [@focus,help,nodead][@player] {{spell:25898}}",
       sliceToken = "KKUnitBlsGKingsCtrl", show = "[@mouseover,help]" },
+    { id = "/cast [@focus,help,nodead][@player] {{spell:1328548}}",
+      sliceToken = "KKUnitOathCtrl", show = "[@mouseover,help]" },
     name = "Unit menu",
     hotkey = "[@mouseover,exists,help] !CTRL-SPACE",
     limit = "PALADIN",
     onOpen = 1,
     _u = "KKPldUnitC",
-    v = 2,
+    v = 3,
   })
 end
 
