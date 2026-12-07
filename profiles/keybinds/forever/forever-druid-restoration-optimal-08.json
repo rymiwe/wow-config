@@ -1,0 +1,119 @@
+{
+  "id": "forever-druid-restoration-optimal-08",
+  "title": "Restoration Optimal druid, level 8-9",
+  "subtitle": "New at 8: Alt-` Entangling Roots",
+  "summary": "Restoration Optimal druid keys as of level 8. New: Alt-` Entangling Roots.",
+  "class": "druid",
+  "level": 8,
+  "levels": "8-9",
+  "spec": "Restoration Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Wrath",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Moonfire",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Rejuvenation",
+      "role": "heal"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Touch",
+      "role": "heal"
+    },
+    {
+      "key": "`",
+      "mod": "alt",
+      "action": "Entangling Roots",
+      "role": "cc"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Mark of the Wild",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Thorns",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Abolish Poison",
+    "Aquatic Form",
+    "Barkskin",
+    "Bash",
+    "Bear Form",
+    "Cat Form",
+    "Challenging Roar",
+    "Claw",
+    "Cower",
+    "Cure Poison",
+    "Dash",
+    "Demoralizing Roar",
+    "Dire Bear Form",
+    "Enrage",
+    "Faerie Fire",
+    "Feral Charge",
+    "Ferocious Bite",
+    "Frenzied Regeneration",
+    "Growl",
+    "Hibernate",
+    "Hurricane",
+    "Innervate",
+    "Insect Swarm",
+    "Maul",
+    "Nature's Swiftness",
+    "Pounce",
+    "Prowl",
+    "Rake",
+    "Ravage",
+    "Rebirth",
+    "Regrowth",
+    "Remove Curse",
+    "Revive",
+    "Rip",
+    "Shred",
+    "Smart Z",
+    "Soothe Animal",
+    "Starfire",
+    "Swiftmend",
+    "Swipe",
+    "Tiger's Fury",
+    "Track Humanoids",
+    "Tranquility",
+    "Travel Form",
+    "Wild Growth"
+  ]
+}

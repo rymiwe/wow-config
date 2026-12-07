@@ -1,0 +1,142 @@
+{
+  "id": "forever-druid-feral-optimal-10",
+  "title": "Feral Optimal druid, level 10-11",
+  "subtitle": "New at 10: Bear Q Maul, Bear 1 Growl, Bear 5 Demoralizing Roar, Shift-B Bear Form",
+  "summary": "Feral Optimal druid keys as of level 10. New: Bear Q Maul, Bear 1 Growl, Bear 5 Demoralizing Roar, Shift-B Bear Form.",
+  "class": "druid",
+  "level": 10,
+  "levels": "10-11",
+  "spec": "Feral Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Wrath",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Moonfire",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Rejuvenation",
+      "role": "heal"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Touch",
+      "role": "heal"
+    },
+    {
+      "key": "B",
+      "mod": "shift",
+      "action": "Bear Form",
+      "role": "buff"
+    },
+    {
+      "key": "`",
+      "mod": "alt",
+      "action": "Entangling Roots",
+      "role": "cc"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Mark of the Wild",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Thorns",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Growl",
+      "role": "cc",
+      "form": "bear"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Demoralizing Roar",
+      "role": "rotation",
+      "form": "bear"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Maul",
+      "role": "rotation",
+      "form": "bear"
+    }
+  ],
+  "junk": [
+    "Abolish Poison",
+    "Aquatic Form",
+    "Barkskin",
+    "Bash",
+    "Cat Form",
+    "Challenging Roar",
+    "Claw",
+    "Cower",
+    "Cure Poison",
+    "Dash",
+    "Dire Bear Form",
+    "Enrage",
+    "Faerie Fire",
+    "Feral Charge",
+    "Ferocious Bite",
+    "Frenzied Regeneration",
+    "Hibernate",
+    "Hurricane",
+    "Innervate",
+    "Insect Swarm",
+    "Lacerate",
+    "Pounce",
+    "Primal Bite",
+    "Prowl",
+    "Rake",
+    "Ravage",
+    "Rebirth",
+    "Regrowth",
+    "Remove Curse",
+    "Revive",
+    "Rip",
+    "Shifting Power",
+    "Shred",
+    "Smart Z",
+    "Soothe Animal",
+    "Starfire",
+    "Swipe",
+    "Tiger's Fury",
+    "Track Humanoids",
+    "Tranquility",
+    "Travel Form"
+  ]
+}

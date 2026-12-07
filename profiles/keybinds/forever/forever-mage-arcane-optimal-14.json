@@ -1,0 +1,128 @@
+{
+  "id": "forever-mage-arcane-optimal-14",
+  "title": "Arcane Optimal mage, level 14-15",
+  "subtitle": "New at 14: T Arcane Explosion",
+  "summary": "Arcane Optimal mage keys as of level 14. New: T Arcane Explosion.",
+  "class": "mage",
+  "level": 14,
+  "levels": "14-15",
+  "spec": "Arcane Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Shoot",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Arcane Missiles",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Frostbolt",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Arcane Explosion",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Fire Blast",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Frost Nova",
+      "role": "cc"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Polymorph on mouseover",
+      "role": "cc"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Fireball",
+      "role": "rotation"
+    },
+    {
+      "key": "2",
+      "mod": "alt",
+      "action": "Conjure Food",
+      "role": "utility"
+    },
+    {
+      "key": "3",
+      "mod": "alt",
+      "action": "Conjure Water",
+      "role": "utility"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Arcane Intellect",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Frost Armor",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Amplify Magic",
+    "Arcane Blast",
+    "Arcane Power",
+    "Arcane Wrath",
+    "Blink",
+    "Blizzard",
+    "Cone of Cold",
+    "Counterspell",
+    "Dampen Magic",
+    "Evocation",
+    "Fire Ward",
+    "Flamestrike",
+    "Frost Ward",
+    "Frostfire Bolt",
+    "Ice Armor",
+    "Mage Armor",
+    "Mana Shield",
+    "Mount",
+    "Polymorph",
+    "Polymorph: Cow",
+    "Presence of Mind",
+    "Pyroblast",
+    "Remove Lesser Curse",
+    "Scorch"
+  ]
+}

@@ -63,6 +63,31 @@ JUNK_SKIP = {
     "Attack", "Hearthstone", "Follow", "Pet ability 1", "Stay or Move To", "Mine!",
 }
 
+# New KeyKit 1.33 profiles. Existing specs compute their junk universe without
+# these, so adding them does not rewrite existing JSON.
+OPT_IN_SPECS = {
+    ("druid", "Feral Optimal"),
+    ("druid", "Balance Optimal"),
+    ("druid", "Restoration Optimal"),
+    ("mage", "Arcane Optimal"),
+    ("warlock", "Affliction Optimal"),
+}
+# Druid Shift keys Apply binds straight to the spell (KeyKit.lua, MOD_BAR).
+DIRECT_SHIFT = frozenset({"`", "3", "C", "V", "B"})
+FORMLESS_CLASSES = frozenset({"hunter", "mage", "paladin", "priest", "shaman", "warlock"})
+# Form pages are bar 1 only (` 1 2 3 4 5 Q E R T).
+PAGED_KEYS = frozenset({"`", "1", "2", "3", "4", "5", "Q", "E", "R", "T"})
+FORM_PREFIX = frozenset({"cat", "prowl", "bear"})
+# Macro labels on the new profiles only (render-time kind=macro).
+MACRO_ACTIONS = {
+    ("druid", "Smart Z"): "KK_ZDRUID",
+    ("mage", "Mount"): "KK_ZMAGE",
+    ("warlock", "Mount"): "KK_ZLOCK",
+    ("mage", "Polymorph on mouseover"): "KK_POLYMO",
+    ("warlock", "Fear on mouseover"): "KK_FEARMO",
+    ("warlock", "Spell Lock"): "KK_SPELLLOCK",
+}
+
 
 def norm_mod(mod):
     if mod in (None, "", "none"):
@@ -304,7 +329,13 @@ def sibling_kept_vanishings(data: dict) -> list[dict]:
                 for spell in sorted(set_a - set_b):
                     if spell in later:
                         continue
-                    keepers = sorted(s for s, spells in at60[cls].items() if s != spec and spell in spells)
+                    # Opt-in Optimal specs must not create new sibling-kept
+                    # vanishings on existing specs (same additive rule as the junk universe).
+                    keepers = sorted(
+                        s for s, spells in at60[cls].items()
+                        if s != spec and spell in spells
+                        and ((cls, spec) in OPT_IN_SPECS or (cls, s) not in OPT_IN_SPECS)
+                    )
                     if not keepers:
                         continue
                     out.append({
@@ -320,15 +351,18 @@ def sibling_kept_vanishings(data: dict) -> list[dict]:
 
 
 def split_key(raw: str):
-    """'Shift F' -> ('F', 'shift'); 'Mouse 5' -> ('MOUSE5', None); '1' -> ('1', None)."""
+    """'Shift F' -> ('F', 'shift', None); 'Cat Q' -> ('Q', None, 'cat'); '1' -> ('1', None, None)."""
     parts = raw.split()
+    form = None
+    if parts and parts[0].lower() in FORM_PREFIX:
+        form = parts.pop(0).lower()
     mod = None
-    if parts[0].lower() in ("shift", "alt", "ctrl"):
+    if parts and parts[0].lower() in ("shift", "alt", "ctrl"):
         mod = parts.pop(0).lower()
     key = "".join(parts).upper()
     if not re.fullmatch(r"[0-9A-Z`]|MOUSE[345]", key):
         raise ValueError(f"unknown key {raw!r}")
-    return key, mod
+    return key, mod, form
 
 
 # Role colours for the preview. Ryan's paladin roles first, then name rules.
@@ -336,6 +370,8 @@ ROLE_BY_NAME = {
     "Hearthstone": "utility", "Attack": "rotation", "Auto Shot": "rotation", "Shoot": "rotation",
     "Blessing of Protection": "buff", "Lay on Hands": "heal",
     "Divine Intervention": "defensive", "Hammer of Justice": "cc",
+    "Smart Z": "movement", "Mount": "movement",
+    "Polymorph on mouseover": "cc", "Fear on mouseover": "cc",
 }
 ROLE_RULES = [
     ("defensive", r"Divine (Protection|Shield)|Barkskin|Shield Wall|Last Stand|Evasion|Ice Block|Ice Barrier|"
@@ -387,14 +423,35 @@ KEY_ORDER = "`123456QWERTASDFGZXCVBH"
 
 
 def _bind_sort(item):
-    (key, mod), _ = item
-    return (MOD_ORDER[mod], KEY_ORDER.find(key) if key in KEY_ORDER else 100, key)
+    keymod, _ = item
+    if len(keymod) == 3:
+        key, mod, form = keymod
+    else:
+        key, mod = keymod
+        form = None
+    form_order = {None: 0, "cat": 1, "prowl": 2, "bear": 3}
+    return (form_order.get(form, 9), MOD_ORDER[mod], KEY_ORDER.find(key) if key in KEY_ORDER else 100, key)
 
 
 def _pretty_key(raw: str) -> str:
-    key, mod = split_key(raw)
+    key, mod, form = split_key(raw)
     key = {"MOUSE4": "Mouse 4", "MOUSE5": "Mouse 5", "MOUSE3": "Mouse 3"}.get(key, key)
-    return f"{mod.capitalize()}-{key}" if mod else key
+    pretty = f"{mod.capitalize()}-{key}" if mod else key
+    if form:
+        pretty = f"{form.capitalize()} {pretty}"
+    return pretty
+
+
+def inherit_prowl(state: dict[str, str]) -> dict[str, str]:
+    """Copy each Cat key onto the Prowl page unless Prowl already has that key."""
+    out = dict(state)
+    for raw, spell in state.items():
+        parts = raw.split()
+        if parts and parts[0].lower() == "cat" and len(parts) >= 2:
+            prowl_raw = "Prowl " + raw.split(" ", 1)[1]
+            if prowl_raw not in out:
+                out[prowl_raw] = spell
+    return out
 
 
 def keymap_profiles(data: dict, paladin_roles: dict,
@@ -416,17 +473,27 @@ def keymap_profiles(data: dict, paladin_roles: dict,
         for cls in data
     }
     for cls, specs in data.items():
-        universe = universes[cls]
+        base_universe = universes[cls]
         for spec, body in specs.items():
+            opt_in = (cls, spec) in OPT_IN_SPECS
+            universe = base_universe | spec_spell_names(body) if opt_in else base_universe
             levels = sorted(body["changes"])
             state: dict[str, str] = {}
             for i, lvl in enumerate(levels):
                 changes = body["changes"][lvl]
                 for raw, spell in changes.items():
+                    key, mod, form = split_key(raw)
+                    if form and (mod or key not in PAGED_KEYS):
+                        problems.append(
+                            f"{cls}/{spec} level {lvl}: form key {raw!r} is only allowed "
+                            f"on unmodded bar-1 keys {sorted(PAGED_KEYS)}"
+                        )
                     if spell is None:
                         state.pop(raw, None)
                     else:
                         state[raw] = spell
+                if opt_in and cls == "druid":
+                    state = inherit_prowl(state)
                 top = levels[i + 1] - 1 if i + 1 < len(levels) else 60
                 band = f"{lvl}-{top}" if top > lvl else f"{lvl}"
                 new = [f"{_pretty_key(k)} {v}" for k, v in changes.items() if v is not None]
@@ -437,13 +504,17 @@ def keymap_profiles(data: dict, paladin_roles: dict,
                 binds = {}
                 for raw, spell in state.items():
                     binds[split_key(raw)] = spell
-                bind_list = [
-                    dict(
-                        {"key": key, "mod": mod, "action": spell, "role": role_for(spell, paladin_roles)},
-                        **({"item": spell} if spell == "Hearthstone" else {}),
-                    )
-                    for (key, mod), spell in sorted(binds.items(), key=_bind_sort)
-                ]
+                bind_list = []
+                for (key, mod, form), spell in sorted(binds.items(), key=_bind_sort):
+                    entry = {
+                        "key": key, "mod": mod, "action": spell,
+                        "role": role_for(spell, paladin_roles),
+                    }
+                    if spell == "Hearthstone":
+                        entry["item"] = spell
+                    if form:
+                        entry["form"] = form
+                    bind_list.append(entry)
                 pid = f"forever-{cls}-{slug(spec)}-{lvl:02d}"
                 out[pid + ".json"] = {
                     "id": pid,
@@ -468,7 +539,10 @@ def keymap_profiles(data: dict, paladin_roles: dict,
                     "binds": bind_list,
                     "junk": profile_junk(universe, bind_list),
                 }
-            want = {split_key(k): v for k, v in body["at_60"].items()}
+            want_state = dict(body["at_60"])
+            if opt_in and cls == "druid":
+                want_state = inherit_prowl(want_state)
+            want = {split_key(k): v for k, v in want_state.items()}
             got = {split_key(k): v for k, v in state.items()}
             if got != want:
                 diff = sorted(set(got.items()) ^ set(want.items()), key=str)
@@ -519,7 +593,7 @@ def used_keys(data: dict, mod: str) -> set[str]:
             raw |= set(body["at_60"])
             for step in body["changes"].values():
                 raw |= {k for k, v in step.items() if v}
-    return {key for key, m in map(split_key, raw) if m == mod}
+    return {key for key, m, _form in map(split_key, raw) if m == mod}
 
 
 # Formless classes (Hunter, Mage, Paladin, Priest, Shaman, Warlock) get full keyboard-shaped
@@ -580,17 +654,31 @@ def junkable_spell(name: str | None) -> bool:
     return True
 
 
-def class_spell_universe(data: dict, cls: str, talent_swap_names: set[str] | None = None) -> set[str]:
-    """Every spell name that appears in this class's YAML, plus talent-swap names."""
+def spec_spell_names(body: dict) -> set[str]:
+    """Junkable spell names in one spec's changes and at_60."""
     names: set[str] = set()
-    for body in data.get(cls, {}).values():
-        for step in body["changes"].values():
-            for spell in step.values():
-                if junkable_spell(spell):
-                    names.add(SPELL_ALIASES.get(spell, spell))
-        for spell in body["at_60"].values():
+    for step in body.get("changes", {}).values():
+        for spell in step.values():
             if junkable_spell(spell):
                 names.add(SPELL_ALIASES.get(spell, spell))
+    for spell in body.get("at_60", {}).values():
+        if junkable_spell(spell):
+            names.add(SPELL_ALIASES.get(spell, spell))
+    return names
+
+
+def class_spell_universe(data: dict, cls: str, talent_swap_names: set[str] | None = None,
+                         include_opt_in: bool = False) -> set[str]:
+    """Every spell name that appears in this class's YAML, plus talent-swap names.
+
+    Opt-in Optimal specs are omitted by default so existing profile junk lists
+    stay byte-identical.
+    """
+    names: set[str] = set()
+    for spec, body in data.get(cls, {}).items():
+        if not include_opt_in and (cls, spec) in OPT_IN_SPECS:
+            continue
+        names |= spec_spell_names(body)
     for name in talent_swap_names or ():
         if junkable_spell(name):
             names.add(name)
@@ -631,12 +719,20 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str],
         out.append(f"    note = {lua_str(summary(p))},")
         out.append(f"    url = {lua_str(src['url'])},")
         out.append(f"    credit = {lua_str(src.get('credit', ''))},")
+        if (p["class"], p.get("spec")) in OPT_IN_SPECS:
+            if p["class"] == "druid":
+                out.append("    forms = true,")
+            out.append("    smart = true,")
         out.append("    binds = {")
         applied = preview = 0
         for b in list(p["binds"]) + look_only_binds(p):
             mod = norm_mod(b["mod"])
             base = wow_key(b["key"])
             kind, value = apply_target(b)
+            if (p["class"], p.get("spec")) in OPT_IN_SPECS:
+                macro = MACRO_ACTIONS.get((p["class"], b["action"]))
+                if macro:
+                    kind, value = "macro", macro
             fields = [
                 f"key = {lua_str(MOD_PREFIX[mod] + base)}",
                 f"base = {lua_str(base)}",
@@ -644,6 +740,8 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str],
                 f"label = {lua_str(b['action'])}",
                 f"role = {lua_str(b['role'])}",
             ]
+            if b.get("form"):
+                fields.append(f"form = {lua_str(b['form'])}")
             if kind:
                 fields += [f"kind = {lua_str(kind)}", f"value = {lua_str(value)}"]
                 applied += 1
@@ -705,9 +803,23 @@ def main(argv=None) -> int:
     talent_swaps = read_talent_swaps()
     generated, problems = keymap_profiles(keymaps, PALADIN_ROLES, talent_swaps=talent_swaps)
     shift_bar = {k for k, c in bar_keys().items() if c.startswith("ELVUIBAR2BUTTON")}
-    missing = sorted(k for k in used_keys(keymaps, "shift") if f"SHIFT-{k}" not in shift_bar)
-    if missing:
-        problems.append(f"Shift keys the keymaps use but {BINDINGS.name} does not bind to ELVUIBAR2: {missing}")
+    formless = formless_keys(keymaps)
+    for cls in keymaps:
+        used = set()
+        for body in keymaps[cls].values():
+            raw = set(body["at_60"]) | {k for step in body["changes"].values() for k, v in step.items() if v}
+            used |= {key for key, m, _form in map(split_key, raw) if m == "shift"}
+        if cls in FORMLESS_CLASSES:
+            bad = sorted(k for k in used if f"SHIFT-{k}" not in formless)
+            rule = "formless_keys (Shift layer bars)"
+        elif cls == "druid":
+            bad = sorted(k for k in used if f"SHIFT-{k}" not in shift_bar and k not in DIRECT_SHIFT)
+            rule = "ELVUIBAR2 or DIRECT_SHIFT"
+        else:
+            bad = sorted(k for k in used if f"SHIFT-{k}" not in shift_bar)
+            rule = "ELVUIBAR2"
+        if bad:
+            problems.append(f"{cls}: Shift keys not allowed by {rule}: {bad}")
     for msg in problems:
         print(f"ERROR {msg}", file=sys.stderr)
     if problems:
@@ -736,7 +848,15 @@ def main(argv=None) -> int:
               f"(every spec replays to its at_60)")
 
     # 2. JSON -> Profiles.lua
-    files = sorted(PROFILE_DIR.glob("*.json")) + sorted(FOREVER_DIR.glob("*.json"))
+    def is_opt_in_file(path: Path) -> bool:
+        pjson = json.loads(path.read_text(encoding="utf-8"))
+        return (pjson.get("class"), pjson.get("spec")) in OPT_IN_SPECS
+
+    root_json = sorted(PROFILE_DIR.glob("*.json"))
+    forever = sorted(FOREVER_DIR.glob("*.json"))
+    # Existing profiles first, in their previous order, so Profiles.lua grows
+    # only by appended lines (deleted-lines column stays 0).
+    files = root_json + [f for f in forever if not is_opt_in_file(f)] + [f for f in forever if is_opt_in_file(f)]
     if not files:
         print(f"No profiles in {PROFILE_DIR}", file=sys.stderr)
         return 1

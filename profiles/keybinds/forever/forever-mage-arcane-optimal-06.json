@@ -1,0 +1,108 @@
+{
+  "id": "forever-mage-arcane-optimal-06",
+  "title": "Arcane Optimal mage, level 6-7",
+  "subtitle": "New at 6: F Fire Blast, Alt-2 Conjure Food",
+  "summary": "Arcane Optimal mage keys as of level 6. New: F Fire Blast, Alt-2 Conjure Food.",
+  "class": "mage",
+  "level": 6,
+  "levels": "6-7",
+  "spec": "Arcane Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Shoot",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Frostbolt",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Fire Blast",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Fireball",
+      "role": "rotation"
+    },
+    {
+      "key": "2",
+      "mod": "alt",
+      "action": "Conjure Food",
+      "role": "utility"
+    },
+    {
+      "key": "3",
+      "mod": "alt",
+      "action": "Conjure Water",
+      "role": "utility"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Arcane Intellect",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Frost Armor",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Amplify Magic",
+    "Arcane Blast",
+    "Arcane Explosion",
+    "Arcane Missiles",
+    "Arcane Power",
+    "Arcane Wrath",
+    "Blink",
+    "Blizzard",
+    "Cone of Cold",
+    "Counterspell",
+    "Dampen Magic",
+    "Evocation",
+    "Fire Ward",
+    "Flamestrike",
+    "Frost Nova",
+    "Frost Ward",
+    "Frostfire Bolt",
+    "Ice Armor",
+    "Mage Armor",
+    "Mana Shield",
+    "Mount",
+    "Polymorph",
+    "Polymorph on mouseover",
+    "Polymorph: Cow",
+    "Presence of Mind",
+    "Pyroblast",
+    "Remove Lesser Curse",
+    "Scorch"
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "id": "forever-druid-feral-optimal-26",
+  "title": "Feral Optimal druid, level 26-27",
+  "subtitle": "New at 26: Cat 4 Dash, Prowl 4 Dash",
+  "summary": "Feral Optimal druid keys as of level 26. New: Cat 4 Dash, Prowl 4 Dash.",
+  "class": "druid",
+  "level": 26,
+  "levels": "26-27",
+  "spec": "Feral Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Faerie Fire",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Wrath",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Moonfire",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Starfire",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Rejuvenation",
+      "role": "heal"
+    },
+    {
+      "key": "Z",
+      "mod": null,
+      "action": "Smart Z",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Regrowth",
+      "role": "heal"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Remove Curse",
+      "role": "heal"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Hibernate",
+      "role": "cc"
+    },
+    {
+      "key": "Q",
+      "mod": "shift",
+      "action": "Shred",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Touch",
+      "role": "heal"
+    },
+    {
+      "key": "C",
+      "mod": "shift",
+      "action": "Cat Form",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": "shift",
+      "action": "Aquatic Form",
+      "role": "movement"
+    },
+    {
+      "key": "B",
+      "mod": "shift",
+      "action": "Bear Form",
+      "role": "buff"
+    },
+    {
+      "key": "`",
+      "mod": "alt",
+      "action": "Entangling Roots",
+      "role": "cc"
+    },
+    {
+      "key": "T",
+      "mod": "alt",
+      "action": "Revive",
+      "role": "heal"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Mark of the Wild",
+      "role": "buff"
+    },
+    {
+      "key": "C",
+      "mod": "alt",
+      "action": "Soothe Animal",
+      "role": "rotation"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Thorns",
+      "role": "buff"
+    },
+    {
+      "key": "B",
+      "mod": "alt",
+      "action": "Rebirth",
+      "role": "heal"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    },
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Prowl",
+      "role": "movement",
+      "form": "cat"
+    },
+    {
+      "key": "4",
+      "mod": null,
+      "action": "Dash",
+      "role": "movement",
+      "form": "cat"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Claw",
+      "role": "rotation",
+      "form": "cat"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Rake",
+      "role": "rotation",
+      "form": "cat"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Rip",
+      "role": "rotation",
+      "form": "cat"
+    },
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Prowl",
+      "role": "movement",
+      "form": "prowl"
+    },
+    {
+      "key": "4",
+      "mod": null,
+      "action": "Dash",
+      "role": "movement",
+      "form": "prowl"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Claw",
+      "role": "rotation",
+      "form": "prowl"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Rake",
+      "role": "rotation",
+      "form": "prowl"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Rip",
+      "role": "rotation",
+      "form": "prowl"
+    },
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Bash",
+      "role": "cc",
+      "form": "bear"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Growl",
+      "role": "cc",
+      "form": "bear"
+    },
+    {
+      "key": "3",
+      "mod": null,
+      "action": "Enrage",
+      "role": "rotation",
+      "form": "bear"
+    },
+    {
+      "key": "4",
+      "mod": null,
+      "action": "Feral Charge",
+      "role": "cc",
+      "form": "bear"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Demoralizing Roar",
+      "role": "rotation",
+      "form": "bear"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Maul",
+      "role": "rotation",
+      "form": "bear"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Lacerate",
+      "role": "rotation",
+      "form": "bear"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Swipe",
+      "role": "rotation",
+      "form": "bear"
+    }
+  ],
+  "junk": [
+    "Abolish Poison",
+    "Barkskin",
+    "Challenging Roar",
+    "Cower",
+    "Cure Poison",
+    "Dire Bear Form",
+    "Ferocious Bite",
+    "Frenzied Regeneration",
+    "Hurricane",
+    "Innervate",
+    "Insect Swarm",
+    "Pounce",
+    "Primal Bite",
+    "Ravage",
+    "Shifting Power",
+    "Tiger's Fury",
+    "Track Humanoids",
+    "Tranquility",
+    "Travel Form"
+  ]
+}

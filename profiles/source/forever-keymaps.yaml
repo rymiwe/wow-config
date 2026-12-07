@@ -29,6 +29,11 @@ vanishing-spell-gate:
     "warrior/Fury/Disarm": "rotation; kept by Protection"
     "warrior/Fury/Overpower": "rotation; kept by Arms"
     "warrior/Protection/Overpower": "rotation; kept by Arms"
+    "druid/Feral Optimal/Bear Form": "upgrade; Dire Bear Form takes the key at 40"
+    "druid/Balance Optimal/Bear Form": "upgrade; Dire Bear Form takes the key at 40"
+    "druid/Restoration Optimal/Bear Form": "upgrade; Dire Bear Form takes the key at 40"
+    "mage/Arcane Optimal/Frost Armor": "upgrade; Ice Armor 30, Mage Armor 34"
+    "warlock/Affliction Optimal/Demon Skin": "upgrade; Demon Armor at 20"
   pending-ryan:
     "paladin/Holy/Lay on Hands": "heal; gone from 20; kept by Protection, Retribution"
     "priest/Holy/Prayer of Healing": "heal; gone from 40; kept by Shadow"
@@ -421,6 +426,395 @@ druid:
       "Alt X": "Thorns"
       "Alt Z": "Mark of the Wild"
       "Mouse 5": "Feral Charge (Bear)"
+
+  "Feral Optimal":
+    changes:
+      1:
+        "Q": "Wrath"
+        "Shift F": "Healing Touch"
+        "Alt H": "Hearthstone"
+        "Alt X": "Mark of the Wild"
+      4:
+        "E": "Moonfire"
+        "F": "Rejuvenation"
+      6:
+        "Alt V": "Thorns"
+      8:
+        "Alt `": "Entangling Roots"
+      10:
+        "Bear Q": "Maul"
+        "Bear 1": "Growl"
+        "Bear 5": "Demoralizing Roar"
+        "Shift B": "Bear Form"
+      12:
+        "Bear 3": "Enrage"
+        "X": "Regrowth"
+        "Alt T": "Revive"
+      14:
+        "Bear `": "Bash"
+      16:
+        "Bear T": "Swipe"
+        "Z": "Smart Z"
+        "Shift V": "Aquatic Form"
+      18:
+        "1": "Faerie Fire"
+        "Shift `": "Hibernate"
+      20:
+        "R": "Starfire"
+        "Cat Q": "Claw"
+        "Cat R": "Rip"
+        "Cat `": "Prowl"
+        "Prowl Q": "Claw"
+        "Prowl R": "Rip"
+        "Prowl `": "Prowl"
+        "Shift Q": "Shred"
+        "Shift C": "Cat Form"
+        "Alt B": "Rebirth"
+        "Bear 4": "Feral Charge"
+      22:
+        "Alt C": "Soothe Animal"
+      24:
+        "Cat E": "Rake"
+        "Prowl E": "Rake"
+        "C": "Remove Curse"
+      25:
+        "Bear E": "Lacerate"
+      26:
+        "Cat 4": "Dash"
+        "Prowl 4": "Dash"
+      28:
+        "Cat 1": "Cower"
+        "Prowl 1": "Cower"
+        "Shift 5": "Challenging Roar"
+      30:
+        "Shift Z": "Travel Form"
+        "Shift T": "Tranquility"
+      32:
+        "Cat T": "Ferocious Bite"
+        "Prowl Q": "Ravage"
+        "Prowl T": "Ferocious Bite"
+      36:
+        "Prowl `": "Pounce"
+        "Alt 3": "Frenzied Regeneration"
+      40:
+        "5": "Hurricane"
+        "Shift B": "Dire Bear Form"
+        "Bear R": "Primal Bite"
+      41:
+        "Cat 3": "Shifting Power"
+      44:
+        "Shift G": "Barkskin"
+    at_60:
+      "Q": "Wrath"
+      "Shift F": "Healing Touch"
+      "Alt H": "Hearthstone"
+      "Alt X": "Mark of the Wild"
+      "E": "Moonfire"
+      "F": "Rejuvenation"
+      "Alt V": "Thorns"
+      "Alt `": "Entangling Roots"
+      "Bear Q": "Maul"
+      "Bear 1": "Growl"
+      "Bear 5": "Demoralizing Roar"
+      "Shift B": "Dire Bear Form"
+      "Bear 3": "Enrage"
+      "X": "Regrowth"
+      "Alt T": "Revive"
+      "Bear `": "Bash"
+      "Bear T": "Swipe"
+      "Z": "Smart Z"
+      "Shift V": "Aquatic Form"
+      "1": "Faerie Fire"
+      "Shift `": "Hibernate"
+      "R": "Starfire"
+      "Cat Q": "Claw"
+      "Cat R": "Rip"
+      "Cat `": "Prowl"
+      "Prowl Q": "Ravage"
+      "Prowl R": "Rip"
+      "Prowl `": "Pounce"
+      "Shift Q": "Shred"
+      "Shift C": "Cat Form"
+      "Alt B": "Rebirth"
+      "Bear 4": "Feral Charge"
+      "Alt C": "Soothe Animal"
+      "Cat E": "Rake"
+      "Prowl E": "Rake"
+      "C": "Remove Curse"
+      "Bear E": "Lacerate"
+      "Cat 4": "Dash"
+      "Prowl 4": "Dash"
+      "Cat 1": "Cower"
+      "Prowl 1": "Cower"
+      "Shift 5": "Challenging Roar"
+      "Shift Z": "Travel Form"
+      "Shift T": "Tranquility"
+      "Cat T": "Ferocious Bite"
+      "Prowl T": "Ferocious Bite"
+      "Alt 3": "Frenzied Regeneration"
+      "5": "Hurricane"
+      "Bear R": "Primal Bite"
+      "Cat 3": "Shifting Power"
+      "Shift G": "Barkskin"
+
+  "Balance Optimal":
+    changes:
+      1:
+        "Q": "Wrath"
+        "Shift F": "Healing Touch"
+        "Alt H": "Hearthstone"
+        "Alt X": "Mark of the Wild"
+      4:
+        "E": "Moonfire"
+        "F": "Rejuvenation"
+      6:
+        "Alt V": "Thorns"
+      8:
+        "Alt `": "Entangling Roots"
+      10:
+        "Bear Q": "Maul"
+        "Bear 1": "Growl"
+        "Bear 5": "Demoralizing Roar"
+        "Shift B": "Bear Form"
+      12:
+        "Bear 3": "Enrage"
+        "X": "Regrowth"
+        "Alt T": "Revive"
+      14:
+        "Bear `": "Bash"
+      16:
+        "Bear T": "Swipe"
+        "Z": "Smart Z"
+        "Shift V": "Aquatic Form"
+      18:
+        "1": "Faerie Fire"
+        "Shift `": "Hibernate"
+      20:
+        "R": "Starfire"
+        "Cat Q": "Claw"
+        "Cat R": "Rip"
+        "Cat `": "Prowl"
+        "Prowl Q": "Claw"
+        "Prowl R": "Rip"
+        "Prowl `": "Prowl"
+        "Shift Q": "Shred"
+        "Shift C": "Cat Form"
+        "Alt B": "Rebirth"
+      22:
+        "Alt C": "Soothe Animal"
+      24:
+        "Cat E": "Rake"
+        "Prowl E": "Rake"
+        "C": "Remove Curse"
+      26:
+        "Cat 4": "Dash"
+        "Prowl 4": "Dash"
+      28:
+        "Cat 1": "Cower"
+        "Prowl 1": "Cower"
+        "Shift 5": "Challenging Roar"
+      30:
+        "Shift Z": "Travel Form"
+        "Shift T": "Tranquility"
+      32:
+        "Cat T": "Ferocious Bite"
+        "Prowl Q": "Ravage"
+        "Prowl T": "Ferocious Bite"
+      33:
+        "T": "Insect Swarm"
+      36:
+        "Prowl `": "Pounce"
+        "Alt 3": "Frenzied Regeneration"
+      40:
+        "5": "Hurricane"
+        "Shift B": "Dire Bear Form"
+      44:
+        "Shift G": "Barkskin"
+      53:
+        "Shift X": "Moonkin Form"
+    at_60:
+      "Q": "Wrath"
+      "Shift F": "Healing Touch"
+      "Alt H": "Hearthstone"
+      "Alt X": "Mark of the Wild"
+      "E": "Moonfire"
+      "F": "Rejuvenation"
+      "Alt V": "Thorns"
+      "Alt `": "Entangling Roots"
+      "Bear Q": "Maul"
+      "Bear 1": "Growl"
+      "Bear 5": "Demoralizing Roar"
+      "Shift B": "Dire Bear Form"
+      "Bear 3": "Enrage"
+      "X": "Regrowth"
+      "Alt T": "Revive"
+      "Bear `": "Bash"
+      "Bear T": "Swipe"
+      "Z": "Smart Z"
+      "Shift V": "Aquatic Form"
+      "1": "Faerie Fire"
+      "Shift `": "Hibernate"
+      "R": "Starfire"
+      "Cat Q": "Claw"
+      "Cat R": "Rip"
+      "Cat `": "Prowl"
+      "Prowl Q": "Ravage"
+      "Prowl R": "Rip"
+      "Prowl `": "Pounce"
+      "Shift Q": "Shred"
+      "Shift C": "Cat Form"
+      "Alt B": "Rebirth"
+      "Alt C": "Soothe Animal"
+      "Cat E": "Rake"
+      "Prowl E": "Rake"
+      "C": "Remove Curse"
+      "Cat 4": "Dash"
+      "Prowl 4": "Dash"
+      "Cat 1": "Cower"
+      "Prowl 1": "Cower"
+      "Shift 5": "Challenging Roar"
+      "Shift Z": "Travel Form"
+      "Shift T": "Tranquility"
+      "Cat T": "Ferocious Bite"
+      "Prowl T": "Ferocious Bite"
+      "T": "Insect Swarm"
+      "Alt 3": "Frenzied Regeneration"
+      "5": "Hurricane"
+      "Shift G": "Barkskin"
+      "Shift X": "Moonkin Form"
+
+  "Restoration Optimal":
+    changes:
+      1:
+        "Q": "Wrath"
+        "Shift F": "Healing Touch"
+        "Alt H": "Hearthstone"
+        "Alt X": "Mark of the Wild"
+      4:
+        "E": "Moonfire"
+        "F": "Rejuvenation"
+      6:
+        "Alt V": "Thorns"
+      8:
+        "Alt `": "Entangling Roots"
+      10:
+        "Bear Q": "Maul"
+        "Bear 1": "Growl"
+        "Bear 5": "Demoralizing Roar"
+        "Shift B": "Bear Form"
+      12:
+        "Bear 3": "Enrage"
+        "X": "Regrowth"
+        "Alt T": "Revive"
+      14:
+        "Bear `": "Bash"
+      16:
+        "Bear T": "Swipe"
+        "Z": "Smart Z"
+        "Shift V": "Aquatic Form"
+      18:
+        "1": "Faerie Fire"
+        "Shift `": "Hibernate"
+      20:
+        "R": "Starfire"
+        "Cat Q": "Claw"
+        "Cat R": "Rip"
+        "Cat `": "Prowl"
+        "Prowl Q": "Claw"
+        "Prowl R": "Rip"
+        "Prowl `": "Prowl"
+        "Shift Q": "Shred"
+        "Shift C": "Cat Form"
+        "Alt B": "Rebirth"
+      22:
+        "Alt C": "Soothe Animal"
+      24:
+        "Cat E": "Rake"
+        "Prowl E": "Rake"
+        "C": "Remove Curse"
+      26:
+        "Cat 4": "Dash"
+        "Prowl 4": "Dash"
+      28:
+        "Cat 1": "Cower"
+        "Prowl 1": "Cower"
+        "Shift 5": "Challenging Roar"
+      30:
+        "Shift Z": "Travel Form"
+        "Shift T": "Tranquility"
+      32:
+        "Cat T": "Ferocious Bite"
+        "Prowl Q": "Ravage"
+        "Prowl T": "Ferocious Bite"
+      33:
+        "T": "Insect Swarm"
+      36:
+        "Prowl `": "Pounce"
+        "Alt 3": "Frenzied Regeneration"
+      40:
+        "5": "Hurricane"
+        "Shift B": "Dire Bear Form"
+      41:
+        "Shift X": "Swiftmend"
+      44:
+        "Shift G": "Barkskin"
+      46:
+        "Alt R": "Nature's Swiftness"
+      56:
+        "Shift R": "Wild Growth"
+    at_60:
+      "Q": "Wrath"
+      "Shift F": "Healing Touch"
+      "Alt H": "Hearthstone"
+      "Alt X": "Mark of the Wild"
+      "E": "Moonfire"
+      "F": "Rejuvenation"
+      "Alt V": "Thorns"
+      "Alt `": "Entangling Roots"
+      "Bear Q": "Maul"
+      "Bear 1": "Growl"
+      "Bear 5": "Demoralizing Roar"
+      "Shift B": "Dire Bear Form"
+      "Bear 3": "Enrage"
+      "X": "Regrowth"
+      "Alt T": "Revive"
+      "Bear `": "Bash"
+      "Bear T": "Swipe"
+      "Z": "Smart Z"
+      "Shift V": "Aquatic Form"
+      "1": "Faerie Fire"
+      "Shift `": "Hibernate"
+      "R": "Starfire"
+      "Cat Q": "Claw"
+      "Cat R": "Rip"
+      "Cat `": "Prowl"
+      "Prowl Q": "Ravage"
+      "Prowl R": "Rip"
+      "Prowl `": "Pounce"
+      "Shift Q": "Shred"
+      "Shift C": "Cat Form"
+      "Alt B": "Rebirth"
+      "Alt C": "Soothe Animal"
+      "Cat E": "Rake"
+      "Prowl E": "Rake"
+      "C": "Remove Curse"
+      "Cat 4": "Dash"
+      "Prowl 4": "Dash"
+      "Cat 1": "Cower"
+      "Prowl 1": "Cower"
+      "Shift 5": "Challenging Roar"
+      "Shift Z": "Travel Form"
+      "Shift T": "Tranquility"
+      "Cat T": "Ferocious Bite"
+      "Prowl T": "Ferocious Bite"
+      "T": "Insect Swarm"
+      "Alt 3": "Frenzied Regeneration"
+      "5": "Hurricane"
+      "Shift X": "Swiftmend"
+      "Shift G": "Barkskin"
+      "Alt R": "Nature's Swiftness"
+      "Shift R": "Wild Growth"
+
 hunter:
   "Beast Mastery":
     changes:
@@ -963,6 +1357,92 @@ mage:
       "Alt Z": "Frost Armor"
       "Mouse 4": "Counterspell"
       "Mouse 5": "Blink"
+
+  "Arcane Optimal":
+    changes:
+      1:
+        "Shift F": "Fireball"
+        "1": "Shoot"
+        "Alt H": "Hearthstone"
+        "Alt X": "Arcane Intellect"
+        "Alt V": "Frost Armor"
+      4:
+        "R": "Frostbolt"
+        "Alt 3": "Conjure Water"
+      6:
+        "F": "Fire Blast"
+        "Alt 2": "Conjure Food"
+      8:
+        "Q": "Arcane Missiles"
+        "Shift `": "Polymorph on mouseover"
+      10:
+        "G": "Frost Nova"
+      14:
+        "T": "Arcane Explosion"
+      16:
+        "Shift T": "Flamestrike"
+      18:
+        "C": "Remove Lesser Curse"
+      20:
+        "Shift Q": "Evocation"
+        "E": "Arcane Blast"
+        "Shift G": "Mana Shield"
+        "Shift 5": "Blizzard"
+        "Shift X": "Fire Ward"
+        "V": "Blink"
+      22:
+        "X": "Frost Ward"
+      24:
+        "`": "Counterspell"
+      26:
+        "5": "Cone of Cold"
+      27:
+        "Shift E": "Arcane Wrath"
+      30:
+        "Alt V": "Ice Armor"
+      32:
+        "3": "Presence of Mind"
+      34:
+        "Alt V": "Mage Armor"
+      40:
+        "Shift R": "Frostfire Bolt"
+        "Z": "Mount"
+      42:
+        "4": "Arcane Power"
+      57:
+        "Shift 4": "Pyroblast"
+    at_60:
+      "Shift F": "Fireball"
+      "1": "Shoot"
+      "Alt H": "Hearthstone"
+      "Alt X": "Arcane Intellect"
+      "Alt V": "Mage Armor"
+      "R": "Frostbolt"
+      "Alt 3": "Conjure Water"
+      "F": "Fire Blast"
+      "Alt 2": "Conjure Food"
+      "Q": "Arcane Missiles"
+      "Shift `": "Polymorph on mouseover"
+      "G": "Frost Nova"
+      "T": "Arcane Explosion"
+      "Shift T": "Flamestrike"
+      "C": "Remove Lesser Curse"
+      "Shift Q": "Evocation"
+      "E": "Arcane Blast"
+      "Shift G": "Mana Shield"
+      "Shift 5": "Blizzard"
+      "Shift X": "Fire Ward"
+      "V": "Blink"
+      "X": "Frost Ward"
+      "`": "Counterspell"
+      "5": "Cone of Cold"
+      "Shift E": "Arcane Wrath"
+      "3": "Presence of Mind"
+      "Shift R": "Frostfire Bolt"
+      "Z": "Mount"
+      "4": "Arcane Power"
+      "Shift 4": "Pyroblast"
+
 paladin:
   "Holy":
     changes:
@@ -2440,6 +2920,81 @@ warlock:
       "Alt X": "Unending Breath"
       "Alt Z": "Demon Skin"
       "Mouse 5": "Howl of Terror"
+
+  "Affliction Optimal":
+    changes:
+      1:
+        "Q": "Shadow Bolt"
+        "1": "Shoot"
+        "3": "Immolate"
+        "Alt X": "Demon Skin"
+        "Alt H": "Hearthstone"
+      4:
+        "E": "Corruption"
+      6:
+        "4": "Life Tap"
+      8:
+        "R": "Bane of Agony"
+        "Shift `": "Fear on mouseover"
+      10:
+        "Shift F": "Drain Soul"
+        "Alt C": "Create Healthstone"
+      14:
+        "F": "Drain Life"
+      20:
+        "5": "Rain of Fire"
+        "Alt X": "Demon Armor"
+      24:
+        "X": "Drain Mana"
+      28:
+        "Alt 1": "Banish"
+      30:
+        "T": "Siphon Life"
+        "Alt G": "Hellfire"
+        "`": "Spell Lock"
+      32:
+        "Shift G": "Shadow Ward"
+      40:
+        "Alt `": "Howl of Terror"
+        "Z": "Mount"
+      42:
+        "Alt F": "Death Coil"
+      48:
+        "Shift Q": "Soul Fire"
+      50:
+        "Alt B": "Inferno"
+      51:
+        "G": "Wrack"
+      60:
+        "Shift R": "Bane of Doom"
+    at_60:
+      "Q": "Shadow Bolt"
+      "1": "Shoot"
+      "3": "Immolate"
+      "Alt X": "Demon Armor"
+      "Alt H": "Hearthstone"
+      "E": "Corruption"
+      "4": "Life Tap"
+      "R": "Bane of Agony"
+      "Shift `": "Fear on mouseover"
+      "Shift F": "Drain Soul"
+      "Alt C": "Create Healthstone"
+      "F": "Drain Life"
+      "5": "Rain of Fire"
+      "X": "Drain Mana"
+      "Alt 1": "Banish"
+      "T": "Siphon Life"
+      "Alt G": "Hellfire"
+      "`": "Spell Lock"
+      "Shift G": "Shadow Ward"
+      "Alt `": "Howl of Terror"
+      "Z": "Mount"
+      "Alt F": "Death Coil"
+      "Shift Q": "Soul Fire"
+      "Alt B": "Inferno"
+      "G": "Wrack"
+      "Shift R": "Bane of Doom"
+
 warrior:
   "Arms":
     changes:

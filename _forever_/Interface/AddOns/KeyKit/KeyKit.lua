@@ -102,6 +102,7 @@ local function KnownSpell(name)
   if GetSpellInfo then return select(7, GetSpellInfo(name)) end
   return nil
 end
+ns.KnownSpell = KnownSpell
 
 local function PickupThing(kind, id)
   if kind == "spell" and PickupSpellFn then PickupSpellFn(id)
@@ -249,6 +250,24 @@ local function WantCtrlBlock()
     if p.class == cls and ProfileHasCtrl(p) then return true end
   end
   return false
+end
+
+-- Selected profile first (Apply calls SetupBars before appliedProfileId is set),
+-- else the last applied profile. Used by form paging and the bar 7 -> 14 move.
+local function FormsProfile()
+  local _, class = UnitClass("player")
+  local cls = class and class:lower()
+  if selected and selected.class == cls then return selected end
+  local applied = char and char.appliedProfileId
+  if applied then
+    for _, p in ipairs(ns.PROFILES or {}) do
+      if p.id == applied then return p end
+    end
+  end
+end
+
+local function WantFormPaging()
+  return ns.Forms and ns.Forms.WantsPaging and ns.Forms.WantsPaging(FormsProfile())
 end
 
 -- Key -> bar button: the wow-config bindings template (ns.BAR_KEYS, generated),
@@ -446,6 +465,8 @@ local BAR_SETUP = {
   --          ctrl = Ctrl block only when the profile uses Ctrl binds }
   bar6  = { mover = "ElvAB_6",  full = "BOTTOM,ElvUIParent,BOTTOM,-117,4", row = 12 },
   bar7  = { mover = "ElvAB_7",  full = "BOTTOM,ElvUIParent,BOTTOM,234,4", row = 6 },
+  -- Druid Optimal only: the 6-button utility half moves here so page 7 is the cat page.
+  bar14 = { mover = "ElvAB_14", full = "BOTTOM,ElvUIParent,BOTTOM,234,4", row = 6, formsDruid = true },
   bar1  = { mover = "ElvAB_1",  full = "BOTTOM,ElvUIParent,BOTTOM,0,139",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-117,121" },
   bar3  = { mover = "ElvAB_3",  full = "BOTTOM,ElvUIParent,BOTTOM,0,52",
@@ -511,7 +532,23 @@ local function StripFormPaging(paging)
   return table.concat(kept, " ")
 end
 
-local function SetupBars()
+local CAT_UTIL = { 73, 74, 75, 76, 77, 78 }
+local BAR14_UTIL = { 157, 158, 159, 160, 161, 162 }
+
+local function MigrateUtil(fromSlots, toSlots, saveSlot)
+  for i = 1, #fromSlots do
+    local src, dst = fromSlots[i], toSlots[i]
+    if GetActionInfo(src) and not GetActionInfo(dst) then
+      if saveSlot then saveSlot(src) saveSlot(dst) end
+      ClearCursor()
+      PickupAction(src)
+      PlaceAction(dst)
+      ClearCursor()
+    end
+  end
+end
+
+local function SetupBars(saveSlot)
   if InCombatLockdown() then return end
   local E = ElvUI and ElvUI[1]
   local AB = E and E.GetModule and E:GetModule("ActionBars", true)
@@ -519,6 +556,7 @@ local function SetupBars()
   char.barsPlaced = char.barsPlaced or {}
   local formless = Formless()
   local wantCtrl = WantCtrlBlock()
+  local wantForms = WantFormPaging()
   local blocks = formless and (wantCtrl and 4 or 3) or 2
   for name, s in pairs(BAR_SETUP) do
     -- Ctrl bars (9+10) need a formless class that actually binds Ctrl. Other
@@ -527,9 +565,12 @@ local function SetupBars()
     local want
     if s.ctrl then
       want = wantCtrl
+    elseif s.formsDruid then
+      want = wantForms
     else
       want = formless or not s.formless
     end
+    if name == "bar7" and wantForms then want = false end
     -- Bar 2 has a form-class position, and the block bars one per block count.
     -- The utility row sits in the same place for everyone, so it keeps one tag.
     local compact = not formless and s.compact ~= nil
@@ -548,8 +589,26 @@ local function SetupBars()
     if bar and AB.handledBars[name] then
       local changed = bar.enabled ~= want
       if name == "bar1" and type(bar.paging) == "table" and E.myclass then
-        local paging = StripFormPaging(bar.paging[E.myclass])
-        if bar.paging[E.myclass] ~= paging then bar.paging[E.myclass] = paging changed = true end
+        -- Save ElvUI's original (or profile default) once, before the first strip
+        -- or Design A write, so switching off a forms profile can restore it.
+        if char.formPagingSaved == nil then
+          local current = bar.paging[E.myclass] or ""
+          local designed = ns.Forms and ns.Forms.PagingFor and ns.Forms.PagingFor(E.myclass)
+          if current == "" or current == designed then
+            local default = E.P and E.P.actionbar and E.P.actionbar.bar1
+              and E.P.actionbar.bar1.paging and E.P.actionbar.bar1.paging[E.myclass]
+            char.formPagingSaved = default or current or ""
+          else
+            char.formPagingSaved = current
+          end
+        end
+        local paging
+        if wantForms and ns.Forms.PagingFor then
+          paging = ns.Forms.PagingFor(E.myclass)
+        else
+          paging = StripFormPaging(char.formPagingSaved)
+        end
+        if paging and bar.paging[E.myclass] ~= paging then bar.paging[E.myclass] = paging changed = true end
       end
       bar.enabled = want
       if want then
@@ -578,6 +637,18 @@ local function SetupBars()
       end
     end
   end
+  -- Utility half: on a forms Druid, move slots 73-78 (cat page) to bar 14
+  -- (157-162). Switch back to any other profile and they come home.
+  if wantForms then
+    if not char.utilityOnBar14 then
+      MigrateUtil(CAT_UTIL, BAR14_UTIL, saveSlot)
+      char.utilityOnBar14 = true
+    end
+  elseif char.utilityOnBar14 then
+    MigrateUtil(BAR14_UTIL, CAT_UTIL, saveSlot)
+    char.utilityOnBar14 = false
+  end
+
   -- Like bar 2, the stance bar has one position per class kind and block count,
   -- so it is placed again when either changes, or when it sits exactly on another
   -- known spot. Skipped until ElvUI has made its mover.
@@ -621,7 +692,6 @@ end
 local function Apply()
   if not selected then return end
   if InCombat("Apply again") then return end
-  SetupBars()
   -- Snapshot every key and bar slot this touches, so Undo can put them back.
   local snap = {
     set = GetCurrentBindingSet(), keys = {}, slots = {}, profile = selected.title,
@@ -636,6 +706,11 @@ local function Apply()
       local t, id = GetActionInfo(slot)
       snap.slots[slot] = { kind = t or "", id = id }
     end
+  end
+  SetupBars(SaveSlot)
+  -- Macros must exist before PickUp places them on a bar button.
+  if ns.Macros and ns.Macros.Ensure then
+    ns.Macros.Ensure(selected, SaveKey)
   end
 
   -- 0. Make the bars keyboard-shaped. For each bar the profile uses, every
@@ -701,17 +776,30 @@ local function Apply()
   local plan, taken, bars, inProfile = {}, {}, {}, {}
   for _, b in ipairs(order) do
     inProfile[b.key] = true
-    local placeable = b.kind == "spell" or b.kind == "item" or b.kind == "macro"
-    local cmd = placeable and BarCommandFor(b.key)
-    if cmd and not OnBar(b.layer, cmd) then cmd = nil end
-    local slot = cmd and ns.SlotForCommand(cmd)
-    if slot and not taken[slot] then
-      taken[slot] = true
-      local bar, slots = ns.BarSlots(cmd)
-      bars[bar] = slots
-      plan[#plan + 1] = { b = b, cmd = cmd, slot = slot }
+    if b.form and ns.Forms and ns.Forms.Slot then
+      -- The key stays the plain bar-1 button; the game pages to 7/8/9.
+      local page1 = BarKeys()[b.base or b.key] or BarCommandFor(b.base or b.key)
+      local n = page1 and ns.SlotForCommand(page1)
+      local slot = n and ns.Forms.Slot(b.form, n)
+      if slot and not taken[slot] then
+        taken[slot] = true
+        plan[#plan + 1] = { b = b, cmd = page1, slot = slot }
+      else
+        plan[#plan + 1] = { b = b }
+      end
     else
-      plan[#plan + 1] = { b = b }
+      local placeable = b.kind == "spell" or b.kind == "item" or b.kind == "macro"
+      local cmd = placeable and BarCommandFor(b.key)
+      if cmd and not OnBar(b.layer, cmd) then cmd = nil end
+      local slot = cmd and ns.SlotForCommand(cmd)
+      if slot and not taken[slot] then
+        taken[slot] = true
+        local bar, slots = ns.BarSlots(cmd)
+        bars[bar] = slots
+        plan[#plan + 1] = { b = b, cmd = cmd, slot = slot }
+      else
+        plan[#plan + 1] = { b = b }
+      end
     end
   end
 
@@ -1303,6 +1391,9 @@ SlashCmdList.KEYKIT = function(msg)
   local cmd, rest = msg:lower():match("^(%S+)%s*(.*)$")
   if cmd == "scale" then
     if ns.HandleScaleSlash then ns.HandleScaleSlash(rest) end
+    return
+  end
+  if ns.Macros and ns.Macros.HandleSlash and cmd and ns.Macros.HandleSlash(cmd, rest) then
     return
   end
   if msg:lower() == "zygor" then

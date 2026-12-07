@@ -1,0 +1,176 @@
+{
+  "id": "forever-warlock-affliction-optimal-50",
+  "title": "Affliction Optimal warlock, level 50",
+  "subtitle": "New at 50: Alt-B Inferno",
+  "summary": "Affliction Optimal warlock keys as of level 50. New: Alt-B Inferno.",
+  "class": "warlock",
+  "level": 50,
+  "levels": "50",
+  "spec": "Affliction Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Spell Lock",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Shoot",
+      "role": "rotation"
+    },
+    {
+      "key": "3",
+      "mod": null,
+      "action": "Immolate",
+      "role": "rotation"
+    },
+    {
+      "key": "4",
+      "mod": null,
+      "action": "Life Tap",
+      "role": "buff"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Rain of Fire",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Shadow Bolt",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Corruption",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Bane of Agony",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Siphon Life",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Drain Life",
+      "role": "heal"
+    },
+    {
+      "key": "Z",
+      "mod": null,
+      "action": "Mount",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Drain Mana",
+      "role": "rotation"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Fear on mouseover",
+      "role": "cc"
+    },
+    {
+      "key": "Q",
+      "mod": "shift",
+      "action": "Soul Fire",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Drain Soul",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": "shift",
+      "action": "Shadow Ward",
+      "role": "defensive"
+    },
+    {
+      "key": "`",
+      "mod": "alt",
+      "action": "Howl of Terror",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": "alt",
+      "action": "Banish",
+      "role": "cc"
+    },
+    {
+      "key": "F",
+      "mod": "alt",
+      "action": "Death Coil",
+      "role": "defensive"
+    },
+    {
+      "key": "G",
+      "mod": "alt",
+      "action": "Hellfire",
+      "role": "rotation"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Demon Armor",
+      "role": "buff"
+    },
+    {
+      "key": "C",
+      "mod": "alt",
+      "action": "Create Healthstone",
+      "role": "heal"
+    },
+    {
+      "key": "B",
+      "mod": "alt",
+      "action": "Inferno",
+      "role": "rotation"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Bane of Doom",
+    "Demon Skin",
+    "Detect Invisibility",
+    "Health Funnel",
+    "Unending Breath",
+    "Wrack"
+  ]
+}

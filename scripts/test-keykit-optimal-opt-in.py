@@ -251,7 +251,7 @@ local function obj(name)
   function f:SetChecked(v) self._checked = not not v end
   function f:SetText(t) self._text = t end
   function f:GetText() return self._text end
-  function f:Show() self._shown = true end
+  function f:Show() self._shown = true if self._scripts.OnShow then self._scripts.OnShow(self) end end
   function f:Hide() self._shown = false end
   function f:IsShown() return self._shown end
   function f:Enable() self._enabled = true end

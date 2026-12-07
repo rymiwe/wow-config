@@ -60,6 +60,8 @@ luacheck \
   _forever_/Interface/AddOns/KeyKit/KeyKit.lua \
   _forever_/Interface/AddOns/KeyKit/Core.lua \
   _forever_/Interface/AddOns/KeyKit/Profiles.lua \
+  _forever_/Interface/AddOns/KeyKit/Forms.lua \
+  _forever_/Interface/AddOns/KeyKit/Macros.lua \
   _forever_/Interface/AddOns/KeyKit/Rings.lua \
   _forever_/Interface/AddOns/KeyKit/CouchUI.lua \
   _forever_/Interface/AddOns/KeyKit/PingGuard.lua \
