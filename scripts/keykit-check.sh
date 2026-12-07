@@ -43,6 +43,12 @@ python3 scripts/test-keykit-chat-dock.py
 echo "==> python3 scripts/check-keykit-anchors.py"
 python3 scripts/check-keykit-anchors.py
 
+echo "==> python3 scripts/test-keykit-optimal-opt-in.py"
+python3 scripts/test-keykit-optimal-opt-in.py
+
+echo "==> python3 scripts/test-keykit-druid-direct-shift.py"
+python3 scripts/test-keykit-druid-direct-shift.py
+
 if ! command -v luacheck >/dev/null 2>&1; then
   echo "ERROR: luacheck not found on PATH. Install user-level, e.g.:" >&2
   echo "  luarocks --lua-dir=\$(brew --prefix lua@5.4) --lua-version=5.4 --local install luacheck" >&2
