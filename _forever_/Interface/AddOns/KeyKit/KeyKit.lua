@@ -1538,6 +1538,10 @@ SlashCmdList.KEYKIT = function(msg)
     if ns.HandleScaleSlash then ns.HandleScaleSlash(rest) end
     return
   end
+  if cmd == "cdm" then
+    if ns.HandleCDMSlash then ns.HandleCDMSlash(rest) end
+    return
+  end
   if ns.Macros and ns.Macros.HandleSlash and cmd and ns.Macros.HandleSlash(cmd, rest) then
     return
   end

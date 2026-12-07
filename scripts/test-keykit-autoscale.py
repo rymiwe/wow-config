@@ -143,7 +143,7 @@ local buffBar = frame("BuffBarCooldownViewer", true, 500, 548, 220, 56)
 buffIcon._points = { { "TOP", "UIParent", "TOP", 200, -80 } }
 buffBar._points = { { "TOP", "UIParent", "TOP", 200, -20 } }
 
-local edit = frame("EditModeManagerFrame", true)
+local edit = frame("EditModeManagerFrame", false)
 EditModeManagerFrame = edit
 
 local evScale, evPixel, setScaleCalls = 0, 0, 0
@@ -292,8 +292,10 @@ check(ep[2] == "ElvUIParent" or ep[2] == "UIParent",
 local up = utility._points[#utility._points]
 check(up and up[1] == "BOTTOM" and up[2] == "EssentialCooldownViewer" and up[3] == "TOP",
   "Utility must stack BOTTOM-to-TOP on Essential, got " .. tostring(up and (up[1] .. "," .. tostring(up[2]) .. "," .. tostring(up[3]))))
--- Buff icon left alone; buff-bar moved just right of the Target frame; no ElvUI mover is SetPoint'd.
-check(buffIcon._points[1] and buffIcon._points[1][5] == -80, "BuffIconCooldownViewer must not be moved unless it overlaps")
+-- 1.36: BuffIcon always stacks on Utility; buff-bar stays just right of Target.
+local ip = buffIcon._points[#buffIcon._points]
+check(ip and ip[1] == "BOTTOM" and ip[2] == "UtilityCooldownViewer" and ip[3] == "TOP" and ip[5] == 8,
+  "BuffIcon must be BOTTOM, Utility, TOP, 8, got " .. tostring(ip and table.concat({tostring(ip[1]), tostring(ip[2]), tostring(ip[3]), tostring(ip[4]), tostring(ip[5])}, ",")))
 local bp = buffBar._points[#buffBar._points]
 check(bp and not (bp[1] == "TOP" and bp[5] == -20), "BuffBarCooldownViewer must be moved off the Focus frame")
 check(bp and ((bp[1] == "LEFT" and bp[2] == "ElvUF_Target" and bp[3] == "RIGHT" and bp[4] == 24)

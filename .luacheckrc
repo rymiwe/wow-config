@@ -101,4 +101,5 @@ globals = {
   "debugstack",
   "tinsert",
   "hooksecurefunc",
+  "GetTime",
 }
