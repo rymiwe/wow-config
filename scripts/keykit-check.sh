@@ -48,6 +48,8 @@ python3 scripts/test-keykit-optimal-opt-in.py
 
 echo "==> python3 scripts/test-keykit-druid-direct-shift.py"
 python3 scripts/test-keykit-druid-direct-shift.py
+echo "==> python3 scripts/test-keykit-druid-forms-ring.py"
+python3 scripts/test-keykit-druid-forms-ring.py
 
 if ! command -v luacheck >/dev/null 2>&1; then
   echo "ERROR: luacheck not found on PATH. Install user-level, e.g.:" >&2
