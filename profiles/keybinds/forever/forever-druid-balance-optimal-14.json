@@ -1,8 +1,8 @@
 {
   "id": "forever-druid-balance-optimal-14",
   "title": "Balance Optimal druid, level 14-15",
-  "subtitle": "New at 14: Bear ` Bash",
-  "summary": "Balance Optimal druid keys as of level 14. New: Bear ` Bash.",
+  "subtitle": "New at 14: Bear ` Bash, Mouse 5 Cure Poison (mouseover), Shift-E Cure Poison (mouseover)",
+  "summary": "Balance Optimal druid keys as of level 14. New: Bear ` Bash, Mouse 5 Cure Poison (mouseover), Shift-E Cure Poison (mouseover).",
   "class": "druid",
   "level": 14,
   "levels": "14-15",
@@ -41,6 +41,18 @@
       "key": "X",
       "mod": null,
       "action": "Regrowth",
+      "role": "heal"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "E",
+      "mod": "shift",
+      "action": "Cure Poison (mouseover)",
       "role": "heal"
     },
     {
@@ -130,7 +142,6 @@
     "Challenging Roar",
     "Claw",
     "Cower",
-    "Cure Poison",
     "Dash",
     "Dire Bear Form",
     "Faerie Fire",

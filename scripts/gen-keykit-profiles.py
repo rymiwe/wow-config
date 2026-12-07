@@ -86,6 +86,8 @@ MACRO_ACTIONS = {
     ("mage", "Polymorph on mouseover"): "KK_POLYMO",
     ("warlock", "Fear on mouseover"): "KK_FEARMO",
     ("warlock", "Spell Lock"): "KK_SPELLLOCK",
+    ("druid", "Cure Poison (mouseover)"): "KK_CUREPOISONMO",
+    ("druid", "Abolish Poison (mouseover)"): "KK_ABOLISHPOISONMO",
 }
 
 
@@ -372,6 +374,7 @@ ROLE_BY_NAME = {
     "Divine Intervention": "defensive", "Hammer of Justice": "cc",
     "Smart Z": "movement", "Mount": "movement",
     "Polymorph on mouseover": "cc", "Fear on mouseover": "cc",
+    "Cure Poison (mouseover)": "heal", "Abolish Poison (mouseover)": "heal",
 }
 ROLE_RULES = [
     ("defensive", r"Divine (Protection|Shield)|Barkskin|Shield Wall|Last Stand|Evasion|Ice Block|Ice Barrier|"
@@ -685,12 +688,24 @@ def class_spell_universe(data: dict, cls: str, talent_swap_names: set[str] | Non
     return names
 
 
+def bind_spell_name(action: str | None) -> str | None:
+    """Spell a bind covers, including 'Cure Poison (mouseover)' -> Cure Poison."""
+    if not action:
+        return None
+    suffix = " (mouseover)"
+    if action.endswith(suffix):
+        action = action[: -len(suffix)]
+    if junkable_spell(action):
+        return SPELL_ALIASES.get(action, action)
+    return None
+
+
 def profile_junk(universe: set[str], binds: list[dict]) -> list[str]:
     bound = set()
     for b in binds:
-        action = b.get("action")
-        if junkable_spell(action):
-            bound.add(SPELL_ALIASES.get(action, action))
+        name = bind_spell_name(b.get("action"))
+        if name:
+            bound.add(name)
     return sorted(universe - bound)
 
 

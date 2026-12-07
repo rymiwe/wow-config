@@ -35,7 +35,7 @@ OPT_IN = [
     ("mage", "Arcane Optimal"),
     ("warlock", "Affliction Optimal"),
 ]
-MACRO_NAMES = ("KK_ZDRUID", "KK_ZMAGE", "KK_ZLOCK", "KK_POLYMO", "KK_FEARMO", "KK_SPELLLOCK")
+MACRO_NAMES = ("KK_ZDRUID", "KK_ZMAGE", "KK_ZLOCK", "KK_POLYMO", "KK_FEARMO", "KK_SPELLLOCK", "KK_CUREPOISONMO", "KK_ABOLISHPOISONMO")
 PAGING = "[bonusbar:1,stealth] 8; [bonusbar:1] 7; [bonusbar:3] 9;"
 DIRECT_SHIFT = ("SHIFT-`", "SHIFT-3", "SHIFT-C", "SHIFT-V", "SHIFT-B")
 # Spells the box test binds on those keys (Shift-3 is allowed but unused in the YAML).
@@ -561,6 +561,7 @@ for _, c in ipairs(createLog) do
   local allowed = {
     KK_ZDRUID = true, KK_ZMAGE = true, KK_ZLOCK = true,
     KK_POLYMO = true, KK_FEARMO = true, KK_SPELLLOCK = true,
+    KK_CUREPOISONMO = true, KK_ABOLISHPOISONMO = true,
     KK_pad = true, KK_M5Purify = true, KK_M5Cleanse = true,
   }
   check(allowed[c.name], "unexpected macro name " .. tostring(c.name))

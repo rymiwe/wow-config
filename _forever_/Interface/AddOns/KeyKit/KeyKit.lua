@@ -307,10 +307,18 @@ local function FlushPendingBinds()
     return
   end
   local n = 0
+  local function pendingReady(info)
+    if not (info and info.value) then return false end
+    if info.kind == "spell" then return KnownSpell(info.value) end
+    if info.kind == "macro" and ns.Macros and ns.Macros.Ready then
+      return ns.Macros.Ready(info.value)
+    end
+    return false
+  end
   local slots = char.pendingSlots
   if slots then
     for slot, info in pairs(slots) do
-      if info.kind == "spell" and info.value and KnownSpell(info.value) then
+      if pendingReady(info) then
         -- Only fill a leftover pad or an empty slot; never clobber a real spell.
         if (IsPad(slot) or not GetActionInfo(slot)) and PickUp(info.kind, info.value) then
           PlaceAction(slot)
@@ -326,7 +334,7 @@ local function FlushPendingBinds()
   local pending = char.pendingBinds
   if pending then
     for key, info in pairs(pending) do
-      if info.kind == "spell" and info.value and KnownSpell(info.value) then
+      if pendingReady(info) then
         if not BIND_ALWAYS_DENY[key] and SetOne(key, info.kind, info.value) then
           char.direct[key] = true
           pending[key] = nil

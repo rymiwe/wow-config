@@ -62,6 +62,12 @@
       "role": "heal"
     },
     {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
+    },
+    {
       "key": "`",
       "mod": "shift",
       "action": "Hibernate",
@@ -72,6 +78,12 @@
       "mod": "shift",
       "action": "Shred",
       "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": "shift",
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
     },
     {
       "key": "F",
@@ -230,7 +242,6 @@
     "Barkskin",
     "Challenging Roar",
     "Cower",
-    "Cure Poison",
     "Dash",
     "Dire Bear Form",
     "Feral Charge",

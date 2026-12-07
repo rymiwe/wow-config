@@ -56,10 +56,22 @@
       "role": "heal"
     },
     {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
+    },
+    {
       "key": "`",
       "mod": "shift",
       "action": "Hibernate",
       "role": "cc"
+    },
+    {
+      "key": "E",
+      "mod": "shift",
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
     },
     {
       "key": "F",
@@ -160,7 +172,6 @@
     "Challenging Roar",
     "Claw",
     "Cower",
-    "Cure Poison",
     "Dash",
     "Dire Bear Form",
     "Feral Charge",

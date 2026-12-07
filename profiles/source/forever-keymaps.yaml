@@ -452,6 +452,8 @@ druid:
         "Alt T": "Revive"
       14:
         "Bear `": "Bash"
+        "Mouse 5": "Cure Poison (mouseover)"
+        "Shift E": "Cure Poison (mouseover)"
       16:
         "Bear T": "Swipe"
         "Z": "Smart Z"
@@ -482,6 +484,8 @@ druid:
       26:
         "Cat 4": "Dash"
         "Prowl 4": "Dash"
+        "Mouse 5": "Abolish Poison (mouseover)"
+        "Shift E": "Abolish Poison (mouseover)"
       28:
         "Cat 1": "Cower"
         "Prowl 1": "Cower"
@@ -556,6 +560,8 @@ druid:
       "Bear R": "Primal Bite"
       "Cat 3": "Shifting Power"
       "Shift G": "Barkskin"
+      "Mouse 5": "Abolish Poison (mouseover)"
+      "Shift E": "Abolish Poison (mouseover)"
 
   "Balance Optimal":
     changes:
@@ -582,6 +588,8 @@ druid:
         "Alt T": "Revive"
       14:
         "Bear `": "Bash"
+        "Mouse 5": "Cure Poison (mouseover)"
+        "Shift E": "Cure Poison (mouseover)"
       16:
         "Bear T": "Swipe"
         "Z": "Smart Z"
@@ -609,6 +617,8 @@ druid:
       26:
         "Cat 4": "Dash"
         "Prowl 4": "Dash"
+        "Mouse 5": "Abolish Poison (mouseover)"
+        "Shift E": "Abolish Poison (mouseover)"
       28:
         "Cat 1": "Cower"
         "Prowl 1": "Cower"
@@ -682,6 +692,8 @@ druid:
       "5": "Hurricane"
       "Shift G": "Barkskin"
       "Shift X": "Moonkin Form"
+      "Mouse 5": "Abolish Poison (mouseover)"
+      "Shift E": "Abolish Poison (mouseover)"
 
   "Restoration Optimal":
     changes:
@@ -708,6 +720,8 @@ druid:
         "Alt T": "Revive"
       14:
         "Bear `": "Bash"
+        "Mouse 5": "Cure Poison (mouseover)"
+        "Shift E": "Cure Poison (mouseover)"
       16:
         "Bear T": "Swipe"
         "Z": "Smart Z"
@@ -735,6 +749,8 @@ druid:
       26:
         "Cat 4": "Dash"
         "Prowl 4": "Dash"
+        "Mouse 5": "Abolish Poison (mouseover)"
+        "Shift E": "Abolish Poison (mouseover)"
       28:
         "Cat 1": "Cower"
         "Prowl 1": "Cower"
@@ -814,6 +830,8 @@ druid:
       "Shift G": "Barkskin"
       "Alt R": "Nature's Swiftness"
       "Shift R": "Wild Growth"
+      "Mouse 5": "Abolish Poison (mouseover)"
+      "Shift E": "Abolish Poison (mouseover)"
 
 hunter:
   "Beast Mastery":

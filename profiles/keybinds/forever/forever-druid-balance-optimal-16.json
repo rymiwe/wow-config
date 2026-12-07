@@ -50,6 +50,18 @@
       "role": "heal"
     },
     {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "E",
+      "mod": "shift",
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
+    },
+    {
       "key": "F",
       "mod": "shift",
       "action": "Healing Touch",
@@ -148,7 +160,6 @@
     "Challenging Roar",
     "Claw",
     "Cower",
-    "Cure Poison",
     "Dash",
     "Dire Bear Form",
     "Faerie Fire",

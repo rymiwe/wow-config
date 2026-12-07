@@ -90,6 +90,16 @@ local function MouseoverBody(spell)
   return "#showtooltip\n/cast [@mouseover,harm,nodead][] " .. spell
 end
 
+-- Friend-dispel (same targeting as Paladin Mouse 5 Purify / Cleanse).
+local function HelpMouseoverBody(spell)
+  return "#showtooltip\n/cast [@mouseover,help,nodead][@player] " .. spell
+end
+
+local POISON_MACROS = {
+  KK_CUREPOISONMO = "Cure Poison",
+  KK_ABOLISHPOISONMO = "Abolish Poison",
+}
+
 local function SpellLockBody()
   if ZSafe() then
     return "#showtooltip Spell Lock\n/cast Spell Lock"
@@ -147,6 +157,12 @@ local function BodiesFor(profile)
         out.KK_ZDRUID = DruidZBody(level, mount)
       end
     end
+    if Uses(profile, "KK_CUREPOISONMO", "Cure Poison (mouseover)") and Known("Cure Poison") then
+      out.KK_CUREPOISONMO = HelpMouseoverBody("Cure Poison")
+    end
+    if Uses(profile, "KK_ABOLISHPOISONMO", "Abolish Poison (mouseover)") and Known("Abolish Poison") then
+      out.KK_ABOLISHPOISONMO = HelpMouseoverBody("Abolish Poison")
+    end
   elseif class == "MAGE" then
     if Uses(profile, "KK_ZMAGE", "Mount") then
       if not mount then missingMount = true else out.KK_ZMAGE = MountZBody(mount) end
@@ -166,6 +182,19 @@ local function BodiesFor(profile)
     end
   end
   return out, missingMount
+end
+
+-- True when this KeyKit macro exists (or can be created) because its spell
+-- is known. FlushPendingBinds uses this so a queued poison key binds on learn.
+function ns.Macros.Ready(name)
+  if not name then return false end
+  local spell = POISON_MACROS[name]
+  if spell then
+    if not Known(spell) then return false end
+    return EnsureOne(name, HelpMouseoverBody(spell)) ~= nil
+  end
+  local idx = GetMacroIndexByName(name)
+  return idx and idx > 0
 end
 
 function ns.Macros.Ensure(profile, _saveKey)

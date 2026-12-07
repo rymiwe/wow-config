@@ -80,6 +80,12 @@
       "role": "heal"
     },
     {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Abolish Poison (mouseover)",
+      "role": "heal"
+    },
+    {
       "key": "`",
       "mod": "shift",
       "action": "Hibernate",
@@ -96,6 +102,12 @@
       "mod": "shift",
       "action": "Shred",
       "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": "shift",
+      "action": "Abolish Poison (mouseover)",
+      "role": "heal"
     },
     {
       "key": "T",
@@ -336,7 +348,6 @@
     }
   ],
   "junk": [
-    "Abolish Poison",
     "Bear Form",
     "Cure Poison",
     "Feral Charge",

@@ -1,8 +1,8 @@
 {
   "id": "forever-druid-restoration-optimal-26",
   "title": "Restoration Optimal druid, level 26-27",
-  "subtitle": "New at 26: Cat 4 Dash, Prowl 4 Dash",
-  "summary": "Restoration Optimal druid keys as of level 26. New: Cat 4 Dash, Prowl 4 Dash.",
+  "subtitle": "New at 26: Cat 4 Dash, Prowl 4 Dash, Mouse 5 Abolish Poison (mouseover), Shift-E Abolish Poison (mouseover)",
+  "summary": "Restoration Optimal druid keys as of level 26. New: Cat 4 Dash, Prowl 4 Dash, Mouse 5 Abolish Poison (mouseover), Shift-E Abolish Poison (mouseover).",
   "class": "druid",
   "level": 26,
   "levels": "26-27",
@@ -68,6 +68,12 @@
       "role": "heal"
     },
     {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Abolish Poison (mouseover)",
+      "role": "heal"
+    },
+    {
       "key": "`",
       "mod": "shift",
       "action": "Hibernate",
@@ -78,6 +84,12 @@
       "mod": "shift",
       "action": "Shred",
       "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": "shift",
+      "action": "Abolish Poison (mouseover)",
+      "role": "heal"
     },
     {
       "key": "F",
@@ -260,7 +272,6 @@
     }
   ],
   "junk": [
-    "Abolish Poison",
     "Barkskin",
     "Challenging Roar",
     "Cower",

@@ -229,9 +229,11 @@ def assert_generated_profiles() -> None:
 
 def assert_lua_source() -> None:
     macros = MACROS.read_text(encoding="utf-8")
-    for name in (CURE_MACRO, ABOLISH_MACRO, BODY_CURE, BODY_ABOLISH):
+    for name in (CURE_MACRO, ABOLISH_MACRO):
         if name not in macros:
             fail(f"Macros.lua must contain {name!r}")
+    if 'HelpMouseoverBody("Cure Poison")' not in macros or 'HelpMouseoverBody("Abolish Poison")' not in macros:
+        fail("Macros.lua must build Cure/Abolish Poison bodies with HelpMouseoverBody")
     if "ns.Macros.Ready" not in macros:
         fail("Macros.lua must export ns.Macros.Ready so 1.34 learn-rebind can Ensure the poison macros")
     # Friend-mouseover, not the harm CC helper alone
