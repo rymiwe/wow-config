@@ -34,15 +34,17 @@ KeyKitCharDB = {
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
-["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
 ["E"] = "ACTIONBUTTON10",
-["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 ["Q"] = "ACTIONBUTTON8",
+["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 },
-["char"] = "Wesso-",
+["direct"] = {
+["ALT-H"] = true,
+},
 ["slots"] = {
 {
 ["id"] = 5589,
@@ -240,6 +242,14 @@ nil,
 ["id"] = 3,
 ["kind"] = "macro",
 },
+[94] = {
+["id"] = 3,
+["kind"] = "macro",
+},
+[96] = {
+["id"] = 3,
+["kind"] = "macro",
+},
 [93] = {
 ["id"] = 3,
 ["kind"] = "macro",
@@ -248,29 +258,19 @@ nil,
 ["id"] = 3,
 ["kind"] = "macro",
 },
-[96] = {
-["id"] = 3,
-["kind"] = "macro",
+[90] = {
+["id"] = 642,
+["kind"] = "spell",
 },
 [89] = {
 ["id"] = 3472,
 ["kind"] = "spell",
 },
-[90] = {
-["id"] = 642,
-["kind"] = "spell",
 },
-[94] = {
-["id"] = 3,
-["kind"] = "macro",
-},
+["char"] = "Wesso-",
 },
 ["direct"] = {
 ["ALT-H"] = true,
-},
 },
 ["zygorPlaced"] = true,
-["direct"] = {
-["ALT-H"] = true,
-},
 }
