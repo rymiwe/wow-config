@@ -1,6 +1,6 @@
 
 KeyKitCharDB = {
-["appliedProfileId"] = "forever-paladin-holy-optimal-41",
+["appliedProfileId"] = "forever-paladin-holy-optimal-42",
 ["barsPlaced"] = {
 ["bar3"] = "8full3",
 ["bar6"] = "8full",
@@ -16,7 +16,7 @@ KeyKitCharDB = {
 ["bar4"] = "8full3",
 },
 ["undo"] = {
-["profile"] = "Holy Optimal paladin, level 41",
+["profile"] = "Holy Optimal paladin, level 42",
 ["set"] = 2,
 ["keys"] = {
 ["SHIFT-R"] = "ELVUIBAR2BUTTON11",
@@ -34,40 +34,38 @@ KeyKitCharDB = {
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
 ["E"] = "ACTIONBUTTON10",
-["Q"] = "ACTIONBUTTON8",
 ["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["Q"] = "ACTIONBUTTON8",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 },
-["direct"] = {
-["ALT-H"] = true,
-},
+["char"] = "Wesso-",
 ["slots"] = {
 {
-["id"] = 5588,
+["id"] = 5589,
 ["kind"] = "spell",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 nil,
@@ -81,7 +79,7 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 20116,
+["id"] = 20922,
 ["kind"] = "spell",
 },
 {
@@ -89,42 +87,42 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 nil,
 {
-["id"] = 2,
+["id"] = 3,
+["kind"] = "macro",
+},
+nil,
+{
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
-["kind"] = "macro",
+["id"] = 20216,
+["kind"] = "spell",
 },
 {
 ["id"] = 10278,
@@ -139,16 +137,16 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 nil,
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
@@ -156,27 +154,27 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
@@ -189,12 +187,12 @@ nil,
 },
 nil,
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 nil,
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
@@ -214,7 +212,7 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 nil,
@@ -227,11 +225,11 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 {
@@ -239,35 +237,37 @@ nil,
 ["kind"] = "spell",
 },
 [92] = {
-["id"] = 2,
-["kind"] = "macro",
-},
-[94] = {
-["id"] = 2,
-["kind"] = "macro",
-},
-[96] = {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 [93] = {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
 [95] = {
-["id"] = 2,
+["id"] = 3,
 ["kind"] = "macro",
 },
-[90] = {
-["id"] = 642,
-["kind"] = "spell",
+[96] = {
+["id"] = 3,
+["kind"] = "macro",
 },
 [89] = {
 ["id"] = 3472,
 ["kind"] = "spell",
 },
+[90] = {
+["id"] = 642,
+["kind"] = "spell",
 },
-["char"] = "Wesso-",
+[94] = {
+["id"] = 3,
+["kind"] = "macro",
+},
+},
+["direct"] = {
+["ALT-H"] = true,
+},
 },
 ["zygorPlaced"] = true,
 ["direct"] = {

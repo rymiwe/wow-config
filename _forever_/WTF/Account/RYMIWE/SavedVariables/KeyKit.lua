@@ -1,8 +1,9 @@
 
 KeyKitDB = {
 ["padsOffDefault"] = true,
-["clearBars"] = true,
-["placeholders"] = true,
+["autoScale"] = true,
 ["personal"] = {
 },
+["placeholders"] = true,
+["clearBars"] = true,
 }
