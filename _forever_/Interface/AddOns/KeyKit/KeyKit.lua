@@ -278,9 +278,23 @@ local function IsDruidFormsProfile(p)
   return p and p.class == "druid" and p.forms == true
 end
 
-local function QueueUnknownBind(b)
+local function IsFormPageSlot(slot)
+  -- Cat 73-84, prowl 85-96, bear 97-108 (Forms.lua FORM_BASE).
+  return slot and slot >= 73 and slot <= 108
+end
+
+local function QueueUnknownBind(b, slot)
   if not b or not b.key then return end
   if BIND_ALWAYS_DENY[b.key] then return end
+  -- Form-page slots share the page-1 key (Q stays ACTIONBUTTON8). Do not
+  -- clear it; record the slot so a later learn can replace the placeholder.
+  -- Other bar slots (e.g. leftover SHIFT-Z on ELVUIBAR2BUTTON11) still
+  -- clear the key, as 1.34 does, and rebind with SetBindingSpell on learn.
+  if IsFormPageSlot(slot) then
+    char.pendingSlots = char.pendingSlots or {}
+    char.pendingSlots[slot] = { kind = b.kind, value = b.value, key = b.key }
+    return
+  end
   SetBinding(b.key)
   char.pendingBinds = char.pendingBinds or {}
   char.pendingBinds[b.key] = { kind = b.kind, value = b.value }
@@ -292,15 +306,32 @@ local function FlushPendingBinds()
     pendingWaitCombat = true
     return
   end
-  local pending = char.pendingBinds
-  if not pending then return end
   local n = 0
-  for key, info in pairs(pending) do
-    if info.kind == "spell" and info.value and KnownSpell(info.value) then
-      if not BIND_ALWAYS_DENY[key] and SetOne(key, info.kind, info.value) then
-        char.direct[key] = true
-        pending[key] = nil
-        n = n + 1
+  local slots = char.pendingSlots
+  if slots then
+    for slot, info in pairs(slots) do
+      if info.kind == "spell" and info.value and KnownSpell(info.value) then
+        -- Only fill a leftover pad or an empty slot; never clobber a real spell.
+        if (IsPad(slot) or not GetActionInfo(slot)) and PickUp(info.kind, info.value) then
+          PlaceAction(slot)
+          ClearCursor()
+          slots[slot] = nil
+          n = n + 1
+        else
+          ClearCursor()
+        end
+      end
+    end
+  end
+  local pending = char.pendingBinds
+  if pending then
+    for key, info in pairs(pending) do
+      if info.kind == "spell" and info.value and KnownSpell(info.value) then
+        if not BIND_ALWAYS_DENY[key] and SetOne(key, info.kind, info.value) then
+          char.direct[key] = true
+          pending[key] = nil
+          n = n + 1
+        end
       end
     end
   end
@@ -759,6 +790,7 @@ local function Apply()
   end
   -- Rebuild the reserved-unlearned list for this Apply (Undo clears it).
   char.pendingBinds = {}
+  char.pendingSlots = {}
   char.formsActive = IsDruidFormsProfile(selected)
   SetupBars(SaveSlot)
   -- Macros must exist before PickUp places them on a bar button.
@@ -902,7 +934,7 @@ local function Apply()
       else
         ClearCursor()
         skipped[#skipped + 1] = b.key .. " " .. b.value
-        if char.formsActive then QueueUnknownBind(b) end
+        if char.formsActive then QueueUnknownBind(b, step.slot) end
       end
     elseif SetOne(b.key, b.kind, b.value) then
       char.direct[b.key] = true
@@ -942,6 +974,25 @@ local function Apply()
         PlaceAction(slot)
         ClearCursor()
         pads = pads + 1
+      end
+    end
+    -- 1.35: Druid Optimal form pages (cat 73-84, prowl 85-96, bear 97-108)
+    -- show on bar 1 via paging, so they are not in BarKeys() and were left
+    -- blank. Same KK_pad as the other bars; never place over a real spell.
+    -- Turning the checkbox off already lifts every pad through LAST_SLOT.
+    if padIdx and char.formsActive and ns.Forms and ns.Forms.Slot then
+      for _, form in ipairs({ "cat", "prowl", "bear" }) do
+        for btn = 1, 12 do
+          local slot = ns.Forms.Slot(form, btn)
+          if slot and not GetActionInfo(slot) then
+            SaveSlot(slot)
+            ClearCursor()
+            PickupMacroFn(padIdx)
+            PlaceAction(slot)
+            ClearCursor()
+            pads = pads + 1
+          end
+        end
       end
     end
   end
@@ -1005,6 +1056,7 @@ local function Undo()
   char.undo = nil
   char.formsActive = false
   char.pendingBinds = nil
+  char.pendingSlots = nil
   if ns.RefreshDruidForms then ns.RefreshDruidForms(nil) end
   frame.undo:Disable()
   local msg = "Put back the keys and bar buttons from before " .. (snap.profile or "the last Apply") .. "."
@@ -1452,6 +1504,7 @@ loader:SetScript("OnEvent", function(self, event, name)
   KeyKitCharDB.direct = KeyKitCharDB.direct or {}
   KeyKitCharDB.barsPlaced = KeyKitCharDB.barsPlaced or {}
   KeyKitCharDB.pendingBinds = KeyKitCharDB.pendingBinds or {}
+  KeyKitCharDB.pendingSlots = KeyKitCharDB.pendingSlots or {}
   char = KeyKitCharDB
   self:UnregisterEvent("ADDON_LOADED")
   -- Rebind reserved keys as spells are learned (Druid Optimal only).
