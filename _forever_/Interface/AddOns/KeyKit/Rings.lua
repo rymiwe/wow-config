@@ -22,6 +22,11 @@
 -- like the blessings). OPie hides it until the spell is known. Holy
 -- Optimal no longer binds it on Shift-2. PaladinUnitMenu v 4→5,
 -- PaladinUnitMenuCtrl v 2→3 so a saved ring picks up the new token.
+-- 1.34: Druid Optimal profiles get a custom OPie ring named "KeyKit Druid Forms"
+-- on CTRL-SPACE (SetExternalRing after Apply, not AddDefaultRing). Only known
+-- forms, in order: Bear/Dire Bear, Cat, Travel, Aquatic, Moonkin. Undo and a
+-- non-Optimal Apply remove the ring (and its hotkey). Paladin Ctrl-Space rings
+-- and Wesso are untouched. Shift-Z/C/V/B stays on the profile.
 -- Spell IDs from Forever spellbook (questing.wiki / client 1.60.1), not TBC docs.
 --
 -- OPie soft defaults for PaladinTools / Alt-Q etc.: no documented public binding
@@ -296,10 +301,23 @@ local function KnownCandidates(profile)
   return out
 end
 
+-- Forward: BuildDruidForms assigns these; JunkSpells reads formsRingOn.
+local formsRingOn, waitFormsCombat = false, false
+
 local function JunkSpells(class, profile)
   local on, claimed, newer = OnKeyOrBar(profile), {}, SUPERSEDED[class] or {}
   for _, name in ipairs(RING_SPELLS[class] or {}) do claimed[name:lower()] = true end
   for _, name in ipairs(JUNK_EXCLUDE[class] or {}) do claimed[name:lower()] = true end
+  -- Forms belong in the Optimal Ctrl-Space ring, not the junk drawer, and only
+  -- while that ring is active (old Druid profiles keep them in junk).
+  if formsRingOn then
+    for _, name in ipairs({
+      "Dire Bear Form", "Bear Form", "Cat Form", "Travel Form",
+      "Aquatic Form", "Moonkin Form",
+    }) do
+      claimed[name:lower()] = true
+    end
+  end
   local out = {}
   for _, c in ipairs(KnownCandidates(profile)) do
     local low, successor = c.name:lower(), newer[c.name]
@@ -318,6 +336,7 @@ end
 -- only after its PLAYER_LOGIN (before that it would queue the ring as a
 -- default and refuse every later update), so nothing runs before login.
 local JUNK_RING = "KeyKitJunk"
+local FORMS_RING = "KeyKitDruidForms"
 local watch = CreateFrame("Frame")
 local loggedIn, queued, waitCombat, lastSig = false, false, false, nil
 
@@ -349,6 +368,7 @@ local function AllRingsAtMouse()
     for _, name in ipairs(KK_RINGS) do RingAtMouse(name) end
   end
   if lastSig then RingAtMouse(JUNK_RING) end
+  if formsRingOn then RingAtMouse(FORMS_RING) end
 end
 
 local function BuildJunk()
@@ -393,6 +413,86 @@ local function RequestJunk()
   end)
 end
 ns.RebuildJunk = RequestJunk
+
+-- Druid forms ring (1.34). SetExternalRing, only when a Druid Optimal
+-- (forms=true) profile is applied on this character. AddDefaultRing would
+-- bind every Druid at login, including old profiles.
+local FORMS_RING_NAME = "KeyKit Druid Forms"
+-- Bear/Dire Bear is one slice (Dire Bear if known, else Bear). Then Cat,
+-- Travel, Aquatic, Moonkin: only names this character currently knows.
+local FORM_SLICES = {
+  { token = "KKFormBear", names = { "Dire Bear Form", "Bear Form" } },
+  { token = "KKFormCat", names = { "Cat Form" } },
+  { token = "KKFormTravel", names = { "Travel Form" } },
+  { token = "KKFormAquatic", names = { "Aquatic Form" } },
+  { token = "KKFormMoonkin", names = { "Moonkin Form" } },
+}
+
+local function FormsProfileNow()
+  local db = KeyKitCharDB
+  if not (db and db.formsActive and db.appliedProfileId and ns.PROFILES) then
+    return nil
+  end
+  for _, p in ipairs(ns.PROFILES) do
+    if p.id == db.appliedProfileId then return p end
+  end
+end
+
+local function FormsRingWanted(profile)
+  if not profile or profile.class ~= "druid" or not profile.forms then return false end
+  local _, token = UnitClass("player")
+  return token == "DRUID"
+end
+
+local function BuildDruidForms(profile)
+  local R = OPie and OPie.CustomRings
+  if not (loggedIn and R and R.SetExternalRing) then return end
+  if InCombatLockdown and InCombatLockdown() then
+    waitFormsCombat = true
+    watch:RegisterEvent("PLAYER_REGEN_ENABLED")
+    return
+  end
+  local want = (KeyKitCharDB and KeyKitCharDB.formsActive) and FormsRingWanted(profile)
+  if not want then
+    -- Only tear down a ring we created. A stub with no hotkey releases
+    -- CTRL-SPACE even if this OPie build ignores a nil desc.
+    if formsRingOn then
+      pcall(R.SetExternalRing, R, FORMS_RING, nil)
+      pcall(R.SetExternalRing, R, FORMS_RING, {
+        name = FORMS_RING_NAME, limit = "DRUID", _u = "KKDruidForms",
+      })
+    end
+    formsRingOn = false
+    return
+  end
+  local slices = {}
+  for _, row in ipairs(FORM_SLICES) do
+    local id
+    for _, name in ipairs(row.names) do
+      id = KnownSpellId(name)
+      if id then break end
+    end
+    if id then
+      slices[#slices + 1] = {
+        id = "/cast {{spell:" .. id .. "}}",
+        sliceToken = row.token,
+      }
+    end
+  end
+  slices.name = FORMS_RING_NAME
+  slices.hotkey = "CTRL-SPACE"
+  slices.limit = "DRUID"
+  slices._u = "KKDruidForms"
+  if pcall(R.SetExternalRing, R, FORMS_RING, slices) then
+    formsRingOn = true
+    RingAtMouse(FORMS_RING)
+  end
+end
+
+function ns.RefreshDruidForms(profile)
+  BuildDruidForms(profile or FormsProfileNow())
+end
+
 
 -- M4/M5 through ElvUI unit frames (1.23). A mouse-enabled frame takes every
 -- mouse button, whatever it registered for clicks, so M4 over a unit frame
@@ -462,6 +562,10 @@ watch:SetScript("OnEvent", function(self, event, name)
     if waitCombat then
       waitCombat = false
       RequestJunk()
+    end
+    if waitFormsCombat then
+      waitFormsCombat = false
+      BuildDruidForms(FormsProfileNow())
     end
   elseif loggedIn then
     RequestJunk()

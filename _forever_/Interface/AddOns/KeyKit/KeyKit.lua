@@ -270,6 +270,56 @@ local function WantFormPaging()
   return ns.Forms and ns.Forms.WantsPaging and ns.Forms.WantsPaging(FormsProfile())
 end
 
+-- 1.34: Druid Optimal only. A key the profile reserves for an unlearned spell
+-- is cleared (per-character), then rebound when the spell is learned.
+local pendingQueued, pendingWaitCombat = false, false
+
+local function IsDruidFormsProfile(p)
+  return p and p.class == "druid" and p.forms == true
+end
+
+local function QueueUnknownBind(b)
+  if not b or not b.key then return end
+  if BIND_ALWAYS_DENY[b.key] then return end
+  SetBinding(b.key)
+  char.pendingBinds = char.pendingBinds or {}
+  char.pendingBinds[b.key] = { kind = b.kind, value = b.value }
+end
+
+local function FlushPendingBinds()
+  if not char or not char.formsActive then return end
+  if InCombatLockdown and InCombatLockdown() then
+    pendingWaitCombat = true
+    return
+  end
+  local pending = char.pendingBinds
+  if not pending then return end
+  local n = 0
+  for key, info in pairs(pending) do
+    if info.kind == "spell" and info.value and KnownSpell(info.value) then
+      if not BIND_ALWAYS_DENY[key] and SetOne(key, info.kind, info.value) then
+        char.direct[key] = true
+        pending[key] = nil
+        n = n + 1
+      end
+    end
+  end
+  if n > 0 then SaveBindings(CHARACTER) end
+end
+
+local function SchedulePendingBinds()
+  if not char or not char.formsActive then return end
+  if pendingQueued then return end
+  pendingQueued = true
+  C_Timer.After(0.5, function()
+    pendingQueued = false
+    FlushPendingBinds()
+    if ns.RefreshDruidForms then
+      ns.RefreshDruidForms(char.formsActive and FormsProfile() or nil)
+    end
+  end)
+end
+
 -- Key -> bar button: the wow-config bindings template (ns.BAR_KEYS, generated),
 -- plus the full Shift and Ctrl layers (ns.FORMLESS_KEYS) for classes that have them.
 local barKeys
@@ -707,6 +757,9 @@ local function Apply()
       snap.slots[slot] = { kind = t or "", id = id }
     end
   end
+  -- Rebuild the reserved-unlearned list for this Apply (Undo clears it).
+  char.pendingBinds = {}
+  char.formsActive = IsDruidFormsProfile(selected)
   SetupBars(SaveSlot)
   -- Macros must exist before PickUp places them on a bar button.
   if ns.Macros and ns.Macros.Ensure then
@@ -849,12 +902,14 @@ local function Apply()
       else
         ClearCursor()
         skipped[#skipped + 1] = b.key .. " " .. b.value
+        if char.formsActive then QueueUnknownBind(b) end
       end
     elseif SetOne(b.key, b.kind, b.value) then
       char.direct[b.key] = true
       bound = bound + 1
     else
       skipped[#skipped + 1] = b.key .. " " .. b.value
+      if char.formsActive then QueueUnknownBind(b) end
     end
   end
 
@@ -898,11 +953,18 @@ local function Apply()
   end
 
   local which = frame.charOnly:GetChecked() and CHARACTER or ACCOUNT
+  -- Reserved-key clears are character bindings so the account template
+  -- (SHIFT-` = ACTIONBUTTON1, etc.) is left alone for other characters.
+  if char.formsActive then which = CHARACTER end
   SaveBindings(which)
   char.undo = snap
   char.appliedProfileId = selected.id
   -- The junk drawer follows the applied profile's keys (Rings.lua, 1.22).
   if ns.RebuildJunk then ns.RebuildJunk() end
+  -- Forms ring: create or refresh on Druid Optimal; remove otherwise.
+  if ns.RefreshDruidForms then
+    ns.RefreshDruidForms(char.formsActive and selected or nil)
+  end
   frame.undo:Enable()
   local msg = ("Applied %s: placed %d on bars, %d placeholders, %d keys bound, saved for %s."):format(
     selected.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")
@@ -941,6 +1003,9 @@ local function Undo()
   if snap.direct then char.direct = snap.direct end
   SaveBindings(snap.set or GetCurrentBindingSet())
   char.undo = nil
+  char.formsActive = false
+  char.pendingBinds = nil
+  if ns.RefreshDruidForms then ns.RefreshDruidForms(nil) end
   frame.undo:Disable()
   local msg = "Put back the keys and bar buttons from before " .. (snap.profile or "the last Apply") .. "."
   SetStatus(msg)
@@ -1361,7 +1426,13 @@ loader:RegisterEvent("ADDON_LOADED")
 loader:RegisterEvent("PLAYER_LOGIN")
 loader:SetScript("OnEvent", function(self, event, name)
   if event == "PLAYER_LOGIN" then
-    C_Timer.After(1, SetupBars)      -- after ElvUI has built its bars
+    C_Timer.After(1, function()      -- after ElvUI has built its bars
+      SetupBars()
+      if char and char.formsActive then
+        FlushPendingBinds()
+        if ns.RefreshDruidForms then ns.RefreshDruidForms(FormsProfile()) end
+      end
+    end)
     return
   end
   if name ~= ADDON then return end
@@ -1380,8 +1451,29 @@ loader:SetScript("OnEvent", function(self, event, name)
   KeyKitCharDB = KeyKitCharDB or {}
   KeyKitCharDB.direct = KeyKitCharDB.direct or {}
   KeyKitCharDB.barsPlaced = KeyKitCharDB.barsPlaced or {}
+  KeyKitCharDB.pendingBinds = KeyKitCharDB.pendingBinds or {}
   char = KeyKitCharDB
   self:UnregisterEvent("ADDON_LOADED")
+  -- Rebind reserved keys as spells are learned (Druid Optimal only).
+  -- SPELLS_CHANGED can fire in bursts: SchedulePendingBinds throttles to 0.5s.
+  -- In combat we wait for PLAYER_REGEN_ENABLED (SetBinding is protected).
+  local learn = CreateFrame("Frame")
+  for _, ev in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_REGEN_ENABLED" }) do
+    pcall(learn.RegisterEvent, learn, ev)
+  end
+  learn:SetScript("OnEvent", function(_, ev)
+    if ev == "PLAYER_REGEN_ENABLED" then
+      if pendingWaitCombat then
+        pendingWaitCombat = false
+        FlushPendingBinds()
+        if ns.RefreshDruidForms then
+          ns.RefreshDruidForms(char.formsActive and FormsProfile() or nil)
+        end
+      end
+      return
+    end
+    SchedulePendingBinds()
+  end)
 end)
 
 SLASH_KEYKIT1 = "/keykit"
