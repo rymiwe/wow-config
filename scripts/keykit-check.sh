@@ -36,6 +36,8 @@ python3 scripts/test-keykit-junk-drawer-seals.py
 
 echo "==> python3 scripts/test-keykit-autoscale.py"
 python3 scripts/test-keykit-autoscale.py
+echo "==> python3 scripts/test-keykit-cdm-sticky.py"
+python3 scripts/test-keykit-cdm-sticky.py
 
 echo "==> python3 scripts/test-keykit-chat-dock.py"
 python3 scripts/test-keykit-chat-dock.py

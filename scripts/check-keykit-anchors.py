@@ -22,6 +22,12 @@ Also proves Cooldown Manager clearance:
     Utility stacked on Essential) and the buff-bar viewer (just right of
     the Target frame) must not intersect any modeled bar or unit-frame
     mover at those same scales and layouts.
+  - KeyKit 1.36: the Edit Mode saved-position fallback overlaps bars at
+    1080p unless placement holds; the 1.36 stack (icon sizes 50/30/40,
+    bleed 8, BuffIcon always on Utility, classbar counted) must stay at
+    least 8 units clear of every bar, Player, Target, classbar, castbar
+    and Focus (10 Essential icons) at 0.4/4K and 0.71/0.7111 1080p, for
+    the 2-, 3- and 4-block layouts. The 480x48 box remains a smoke test.
 """
 
 from __future__ import annotations
@@ -532,11 +538,317 @@ def fit_note() -> str:
     )
 
 
+
+# --- KeyKit 1.36: saved-position fallback + new stack (copy of the model maths,
+# not an import of the handoff script). Coordinates are ElvUIParent units,
+# x from screen centre, y up from the bottom. UIParent size is 768/scale
+# (WoW's 768-pixel UI), not physical/scale.
+
+SAVED_CDM = {
+    "EssentialCooldownViewer": (0.0, -445.1),
+    "UtilityCooldownViewer": (0.0, -548.2),
+    "BuffIconCooldownViewer": (0.0, -501.5),
+    "BuffBarCooldownViewer": (470.7, -106.8),
+}
+CDM_PAD = -2.0  # setting 2 + Blizzard's -4
+ICON_H = {"EssentialCooldownViewer": 50.0, "UtilityCooldownViewer": 30.0,
+          "BuffIconCooldownViewer": 40.0, "BuffBarCooldownViewer": 30.0}
+ART_BLEED_V = 8.0
+ART_BLEED_H = 9.0
+
+
+def _ui_parent(pw: float, ph: float, scale: float) -> tuple[float, float]:
+    h = 768.0 / scale
+    w = h * (pw / ph)
+    return w, h
+
+
+def _gap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> float:
+    """Min clearance between two rects (0 if they overlap or touch)."""
+    if _rects_overlap(a, b):
+        return 0.0
+    dx = max(0.0, max(a[0] - b[2], b[0] - a[2]))
+    dy = max(0.0, max(a[1] - b[3], b[1] - a[3]))
+    if dx == 0.0:
+        return dy
+    if dy == 0.0:
+        return dx
+    return min(dx, dy)
+
+
+def _row_width(n: int, icon: float) -> float:
+    if n <= 0:
+        return icon
+    return n * icon + (n - 1) * CDM_PAD
+
+
+def _saved_rect(name: str, ui_h: float, n: int) -> tuple[float, float, float, float]:
+    ox, oy = SAVED_CDM[name]
+    cy = ui_h / 2.0 + oy
+    if name == "BuffBarCooldownViewer":
+        w, h = 220.0, 30.0
+        return (ox - w / 2, cy - h / 2, ox + w / 2, cy + h / 2)
+    icon = ICON_H[name]
+    w, h = _row_width(n, icon), icon
+    return (-w / 2, cy - h / 2, w / 2, cy + h / 2)
+
+
+def _scale_has_136(text: str) -> bool:
+    return (
+        "CDM_BLEED" in text
+        and "ApplySystemAnchor" in text
+        and "PLAYER_SPECIALIZATION_CHANGED" in text
+        and "Blizzard_CooldownViewer" in text
+    )
+
+
+def _art(r: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
+    return (r[0] - ART_BLEED_H, r[1] - ART_BLEED_V, r[2] + ART_BLEED_H, r[3] + ART_BLEED_V)
+
+
+def _layout_236_rects(keykit: str, kind: str) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """Bar + stance rects for 2-block (Druid), 3-block, or 4-block."""
+    bars: dict[str, dict[str, tuple[float, float]]] = {}
+    for m in BAR_Y.finditer(keykit):
+        name, x, y, x4, y4 = m.group(1), float(m.group(2)), float(m.group(3)), m.group(4), m.group(5)
+        bars[name] = {"full": (float(x), float(y))}
+        if x4 is not None:
+            bars[name]["full4"] = (float(x4), float(y4))
+    compact_re = re.compile(
+        r'\b(bar\d+)\s*=\s*\{[^}]*?\bcompact\s*=\s*"BOTTOM,ElvUIParent,BOTTOM,(-?[0-9.]+),(-?[0-9.]+)"',
+        re.S,
+    )
+    for m in compact_re.finditer(keykit):
+        bars.setdefault(m.group(1), {})["compact"] = (float(m.group(2)), float(m.group(3)))
+    sm = STANCE_AT.search(keykit)
+    stance = {}
+    if sm:
+        stance = {
+            "full": _parse_anchor(sm.group(1)),
+            "compact": _parse_anchor(sm.group(2)),
+            "full4": _parse_anchor(sm.group(3)),
+        }
+
+    BLOCK = {"bar1", "bar2", "bar3", "bar4", "bar5", "bar8", "bar9", "bar10"}
+    BLOCK_W, BLOCK_H = 231.0, 75.0
+    out: list[tuple[str, tuple[float, float, float, float]]] = []
+    if kind == "2-block":
+        for name, w, h, posk in (
+            ("bar1", BLOCK_W, BLOCK_H, "full4"),
+            ("bar3", BLOCK_W, BLOCK_H, "full4"),
+            ("bar4", BLOCK_W, BLOCK_H, "full4"),
+            ("bar5", BLOCK_W, BLOCK_H, "full4"),
+            ("bar2", 153.0, 114.0, "compact"),
+            ("bar6", 465.0, 36.0, "full"),
+            ("bar14", 231.0, 36.0, "full"),
+        ):
+            if name not in bars or posk not in bars[name]:
+                continue
+            x, y = bars[name][posk]
+            out.append((name, (x - w / 2, y, x + w / 2, y + h)))
+        if stance.get("compact"):
+            _p, _par, _rp, sx, sy = stance["compact"]
+            out.append(("ShiftAB", (sx - 96.0, sy, sx + 96.0, sy + 36.0)))
+        return out
+
+    posk = "full" if kind == "3-block" else "full4"
+    for name, pos in bars.items():
+        if posk not in pos:
+            continue
+        x, y = pos[posk]
+        if name in ("bar6", "bar7", "bar14"):
+            w, h = (465.0 if name == "bar6" else 231.0), 36.0
+        elif name not in BLOCK:
+            continue
+        else:
+            w, h = BLOCK_W, BLOCK_H
+        out.append((name, (x - w / 2, y, x + w / 2, y + h)))
+    sk = "full" if kind == "3-block" else "full4"
+    if stance.get(sk):
+        _p, _par, _rp, sx, sy = stance[sk]
+        out.append(("ShiftAB", (sx - 96.0, sy, sx + 96.0, sy + 36.0)))
+    return out
+
+
+def _proposed_136(top: float, bleed: float, n_ess: int = 10, n_util: int = 12, n_buff: int = 8):
+    ess_w = _row_width(n_ess, 50.0)
+    ut_w = _row_width(n_util, 30.0)
+    bi_w = _row_width(n_buff, 40.0)
+    e0 = top + 24.0
+    e = (-ess_w / 2, e0, ess_w / 2, e0 + 50.0)
+    u0 = e[3] + bleed
+    u = (-ut_w / 2, u0, ut_w / 2, u0 + 30.0)
+    b0 = u[3] + bleed
+    b = (-bi_w / 2, b0, bi_w / 2, b0 + 40.0)
+    return {"Essential": e, "Utility": u, "BuffIcon": b}
+
+
+def check_cdm_136(errors: list[str]) -> list[str]:
+    notes: list[str] = []
+    if not SCALE.exists():
+        errors.append("Scale.lua missing; cannot prove 1.36 CDM placement")
+        return notes
+    text = SCALE.read_text(encoding="utf-8")
+    keykit = KEYKIT.read_text(encoding="utf-8")
+    has136 = _scale_has_136(text)
+    bleed_m = re.search(r"ns\.CDM_BLEED\s*=\s*([0-9.]+)", text)
+    bleed = float(bleed_m.group(1)) if bleed_m else 8.0
+    if has136 and bleed != 8.0:
+        errors.append(f"CDM_BLEED must be 8, got {bleed}")
+
+    model = load_unitframe_model(errors)
+    if not model:
+        return notes
+    movers, sizes, _ = model
+
+    saved_cases = (
+        (0.71, 1920, 1080),
+        (0.7111, 1920, 1080),
+        (0.4, 3840, 2160),
+    )
+    bars2 = _layout_236_rects(keykit, "2-block")
+    if len(bars2) < 6:
+        errors.append(
+            f"2-block layout parsed too few bars ({len(bars2)}); "
+            "cannot model saved-position overlaps"
+        )
+        return notes
+
+    for scale, pw, ph in saved_cases:
+        ui_w, ui_h = _ui_parent(pw, ph, scale)
+        focus_anchor = movers["ElvUF_FocusMover"]
+        _, _, _, focus_x, focus_y = focus_anchor
+        fw, fh = sizes["ElvUF_FocusMover"]
+        focus_right = ui_w / 2.0 + focus_x
+        focus_rect = (focus_right - fw, focus_y, focus_right, focus_y + fh)
+        obstacles = list(bars2)
+        obstacles.append(("ElvUF_Focus", focus_rect))
+        for name, anchor in movers.items():
+            w, h = sizes[name]
+            if name in ("ElvUF_FocusMover", "ElvUF_FocusCastbarMover"):
+                continue
+            try:
+                rect = _mover_rect(anchor, w, h, ui_w)
+            except ValueError as exc:
+                errors.append(str(exc))
+                return notes
+            obstacles.append((name, rect))
+
+        counts = {
+            "EssentialCooldownViewer": 2,
+            "UtilityCooldownViewer": 1,
+            "BuffIconCooldownViewer": 2,
+            "BuffBarCooldownViewer": 1,
+        }
+        expected_1080 = {
+            "EssentialCooldownViewer": {"bar3", "bar5"},
+            "BuffIconCooldownViewer": {"bar3", "bar5", "bar6"},
+        }
+        hits_by: dict[str, set[str]] = {}
+        for name, n in counts.items():
+            r = _saved_rect(name, ui_h, n)
+            hits = {tag for tag, o in obstacles if _rects_overlap(r, o)}
+            hits_by[name] = hits
+            notes.append(
+                f"1.36 saved fallback {name} @ {scale}/{pw}x{ph}: "
+                f"x[{r[0]:g},{r[2]:g}] y[{r[1]:g},{r[3]:g}]"
+                + (f"; overlaps {sorted(hits)}" if hits else "; clear")
+            )
+        if scale in (0.71, 0.7111):
+            ess_ok = expected_1080["EssentialCooldownViewer"] <= hits_by["EssentialCooldownViewer"]
+            buf_ok = expected_1080["BuffIconCooldownViewer"] <= hits_by["BuffIconCooldownViewer"]
+            if not ess_ok or not buf_ok:
+                errors.append(
+                    f"saved-position model @ {scale}/{pw}x{ph} did not find the documented overlaps "
+                    f"(Essential vs bar3/bar5, BuffIcon vs bar3/bar5/bar6); "
+                    f"got Essential {sorted(hits_by['EssentialCooldownViewer'])} "
+                    f"BuffIcon {sorted(hits_by['BuffIconCooldownViewer'])}"
+                )
+            elif not has136:
+                errors.append(
+                    f"1.36 placement is not in Scale.lua; at {scale}/{pw}x{ph} the Edit Mode "
+                    f"saved positions overlap Essential vs {sorted(hits_by['EssentialCooldownViewer'])} "
+                    f"and BuffIcon vs {sorted(hits_by['BuffIconCooldownViewer'])}"
+                )
+
+    if not has136:
+        errors.append(
+            "Scale.lua is missing the 1.36 CDM placement (CDM_BLEED, ApplySystemAnchor hook, "
+            "PLAYER_SPECIALIZATION_CHANGED, Blizzard_CooldownViewer late load, BuffIcon always stacked)"
+        )
+        return notes
+
+    uf_cases = (
+        ("2-block", 0.4, 3840, 2160),
+        ("2-block", 0.71, 1920, 1080),
+        ("2-block", 0.7111, 1920, 1080),
+        ("3-block", 0.4, 3840, 2160),
+        ("3-block", 0.71, 1920, 1080),
+        ("3-block", 0.7111, 1920, 1080),
+        ("4-block", 0.4, 3840, 2160),
+        ("4-block", 0.71, 1920, 1080),
+        ("4-block", 0.7111, 1920, 1080),
+    )
+    for kind, scale, pw, ph in uf_cases:
+        ui_w, ui_h = _ui_parent(pw, ph, scale)
+        bar_rects = _layout_236_rects(keykit, kind)
+        obstacles: list[tuple[str, tuple[float, float, float, float]]] = list(bar_rects)
+        uf_tops: list[float] = []
+        for name, anchor in movers.items():
+            w, h = sizes[name]
+            if name in ("ElvUF_FocusMover", "ElvUF_FocusCastbarMover"):
+                _, _, _, focus_x, focus_y = anchor
+                right = ui_w / 2.0 + focus_x
+                rect = (right - w, focus_y, right, focus_y + h)
+            else:
+                try:
+                    rect = _mover_rect(anchor, w, h, ui_w)
+                except ValueError as exc:
+                    errors.append(str(exc))
+                    return notes
+            obstacles.append((name, rect))
+            if name in (
+                "ElvUF_PlayerMover", "ElvUF_TargetMover",
+                "ElvUF_PlayerCastbarMover", "ElvUF_TargetCastbarMover",
+                "ClassBarMover",
+            ):
+                uf_tops.append(rect[3])
+        if not uf_tops:
+            errors.append("no unit-frame tops for the 1.36 stack")
+            return notes
+        top = max(uf_tops)
+        stack = _proposed_136(top, bleed)
+        hit = []
+        for tag, box in stack.items():
+            art = _art(box)
+            for name, o in obstacles:
+                if _rects_overlap(art, o):
+                    hit.append(f"{tag}-art vs {name}")
+                elif _gap(box, o) < 8.0 and _rects_overlap(
+                    (box[0] - 8, box[1] - 8, box[2] + 8, box[3] + 8), o
+                ):
+                    hit.append(f"{tag} <8px from {name} (gap {_gap(box, o):g})")
+        line = (
+            f"1.36 CDM stack @ UIScale {scale} / {pw}x{ph} ({kind}): "
+            f"T={top:g}; Essential y[{stack['Essential'][1]:g},{stack['Essential'][3]:g}] "
+            f"Utility y[{stack['Utility'][1]:g},{stack['Utility'][3]:g}] "
+            f"BuffIcon y[{stack['BuffIcon'][1]:g},{stack['BuffIcon'][3]:g}]"
+        )
+        if hit:
+            errors.append(f"{line}: too close or overlaps: {hit}")
+        else:
+            notes.append(
+                line + "; >=8 units clear of every bar, Player, Target, classbar, castbar, Focus"
+            )
+    return notes
+
+
 def main() -> int:
     errors: list[str] = []
     check_keykit(errors)
     check_elvui_sv(errors)
     cdm_notes = check_cdm_clearance(errors)
+    cdm_notes.extend(check_cdm_136(errors))
     print(fit_note())
     for line in cdm_notes:
         print(line)
