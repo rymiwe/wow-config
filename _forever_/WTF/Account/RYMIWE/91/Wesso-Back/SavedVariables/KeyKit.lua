@@ -1,5 +1,7 @@
 
 KeyKitCharDB = {
+["pendingBinds"] = {
+},
 ["appliedProfileId"] = "forever-paladin-holy-optimal-42",
 ["barsPlaced"] = {
 ["bar3"] = "8full3",
@@ -15,6 +17,7 @@ KeyKitCharDB = {
 ["barPet"] = 2,
 ["bar4"] = "8full3",
 },
+["zygorPlaced"] = true,
 ["undo"] = {
 ["profile"] = "Holy Optimal paladin, level 42",
 ["set"] = 2,
@@ -269,8 +272,10 @@ nil,
 },
 ["char"] = "Wesso-",
 },
+["pendingSlots"] = {
+},
+["formPagingSaved"] = "",
 ["direct"] = {
 ["ALT-H"] = true,
 },
-["zygorPlaced"] = true,
 }
