@@ -163,47 +163,60 @@ end
 
 -- Paladin Mouse 5 (1.29): a plain macro, one cast per press. Bound only from
 -- Apply (not login: bindings only change on Apply or Undo). Body is
--- /cast [@mouseover,help,nodead][@player] Purify, or Cleanse once the
--- selected profile already has Cleanse on a key — the same upgrade Holy
--- Optimal uses on C at 42 (Holy C / Protection and Retribution Shift-E
--- also gain Cleanse at 42). Two macros, so Undo can restore the other
--- bind without rewriting a shared body.
+-- /cast [@mouseover,help,nodead][@player] Purify, or Cleanse once this
+-- character knows Cleanse (spell 4987). A profile that lists Cleanse on a
+-- later level row must not pick Cleanse while the spell is unknown (Wesso
+-- at 40: Purify known, Cleanse not). Two macros, so Undo can restore the
+-- other bind without rewriting a shared body.
 local M5_PURIFY, M5_CLEANSE = "KK_M5Purify", "KK_M5Cleanse"
 local M5_ICON = 135894
+local CLEANSE_SPELL_ID = 4987
 local M5_BODY = {
   Purify = "/cast [@mouseover,help,nodead][@player] Purify",
   Cleanse = "/cast [@mouseover,help,nodead][@player] Cleanse",
 }
 
-local function PaladinM5Spell(p)
-  if p then
-    for _, b in ipairs(p.binds or {}) do
-      if b.value == "Cleanse" or b.label == "Cleanse" then
-        return "Cleanse"
-      end
-    end
-  end
+local function KnowsCleanse()
+  if IsSpellKnown and IsSpellKnown(CLEANSE_SPELL_ID) then return true end
+  if IsPlayerSpell and IsPlayerSpell(CLEANSE_SPELL_ID) then return true end
+  return false
+end
+
+local function PaladinM5Spell()
+  if KnowsCleanse() then return "Cleanse" end
   return "Purify"
 end
 
-local function EnsureM5Macro(spell)
+local function EnsureOneM5(spell)
   local name = (spell == "Cleanse") and M5_CLEANSE or M5_PURIFY
   local idx = GetMacroIndexByName(name)
   if idx and idx > 0 then return name end
-  if GetNumMacros() >= (MAX_ACCOUNT_MACROS or 120) then return nil end
+  local n = GetNumMacros()
+  if n and n >= (MAX_ACCOUNT_MACROS or 120) then return nil end
   CreateMacro(name, M5_ICON, M5_BODY[spell], false)
   idx = GetMacroIndexByName(name)
   return idx and idx > 0 and name or nil
 end
 
+-- Recreate both macros if either is missing. Apply binds only the known spell.
+local function EnsureM5Macros()
+  return EnsureOneM5("Purify"), EnsureOneM5("Cleanse")
+end
+
 -- saveKey is Apply's SaveKey, so Undo can put the previous BUTTON5 back.
-local function BindPaladinM5(p, saveKey)
+local function BindPaladinM5(_, saveKey)
   local _, class = UnitClass("player")
   if class ~= "PALADIN" then return end
-  local name = EnsureM5Macro(PaladinM5Spell(p))
+  local purifyName, cleanseName = EnsureM5Macros()
+  local spell = PaladinM5Spell()
+  local name = (spell == "Cleanse") and cleanseName or purifyName
   if not name then return "full" end
   if saveKey then saveKey("BUTTON5") end
-  SetOne("BUTTON5", "macro", name)
+  local ok = SetOne("BUTTON5", "macro", name)
+  if not ok then
+    Print("could not bind Mouse 5 to " .. name .. ".")
+    return "bind-failed"
+  end
   return true
 end
 
@@ -1015,7 +1028,10 @@ local function Apply()
   -- Reserved-key clears are character bindings so the account template
   -- (SHIFT-` = ACTIONBUTTON1, etc.) is left alone for other characters.
   if char.formsActive then which = CHARACTER end
-  SaveBindings(which)
+  local savedOk, saved = pcall(SaveBindings, which)
+  if not savedOk or saved == false then
+    Print("SaveBindings failed.")
+  end
   char.undo = snap
   char.appliedProfileId = selected.id
   -- The junk drawer follows the applied profile's keys (Rings.lua, 1.22).

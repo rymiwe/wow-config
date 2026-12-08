@@ -49,6 +49,7 @@ globals = {
   "PickupMacro",
   "GetSpellInfo",
   "IsPlayerSpell",
+  "IsSpellKnown",
   "GetMacroInfo",
   "GetMacroIndexByName",
   "GetNumMacros",

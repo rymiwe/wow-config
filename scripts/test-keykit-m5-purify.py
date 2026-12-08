@@ -65,12 +65,14 @@ def assert_keykit_macro() -> None:
         fail("KeyKit.lua must create KK_M5Purify and KK_M5Cleanse macros")
     if not re.search(r'SetOne\(\s*"BUTTON5"\s*,\s*"macro"', src):
         fail('KeyKit.lua must SetOne("BUTTON5", "macro", ...) for Paladins')
-    # Reuse the profile's existing Cleanse-on-a-key upgrade (Holy Optimal C at 42),
-    # not a hard-coded parallel level table or a YAML Mouse 5 bind.
-    if not re.search(r'b\.value == "Cleanse"|b\.label == "Cleanse"', src):
-        fail("Paladin M5 must follow a profile bind whose value/label is Cleanse")
-    if re.search(r'UnitLevel\([^)]*\)\s*[>=]+\s*42', src):
-        fail("do not invent a parallel level-42 check; reuse the profile Cleanse bind")
+    # 1.38: Mouse 5 follows whether this character knows Cleanse (4987),
+    # not whether the selected profile lists Cleanse on a later level row.
+    if "IsSpellKnown(CLEANSE_SPELL_ID)" not in src and "IsSpellKnown(4987)" not in src:
+        fail("PaladinM5Spell must check IsSpellKnown(4987)")
+    if "IsPlayerSpell(CLEANSE_SPELL_ID)" not in src and "IsPlayerSpell(4987)" not in src:
+        fail("PaladinM5Spell must check IsPlayerSpell(4987)")
+    if re.search(r'b\.value == "Cleanse"|b\.label == "Cleanse"', src):
+        fail("Paladin M5 must not choose Cleanse from a profile bind")
     # Bindings only change on Apply/Undo, not on login (ToS: no automation).
     login = re.search(
         r'if event == "PLAYER_LOGIN" then\n(.*?)\n\s*end',
@@ -119,9 +121,276 @@ def assert_preview_and_yaml() -> None:
             fail(f"Paladin BUTTON5 {label!r} must stay look-only (no kind=); the macro is bound in Apply")
 
 
+
+HARNESS = r"""
+local dir = arg[1]
+local failures = 0
+local function fail(msg) failures = failures + 1; io.stderr:write("FAIL: " .. msg .. "\n") end
+local function check(c, msg) if not c then fail(msg) end end
+
+local frames, chat, timers = {}, {}, {}
+local function obj(name)
+  local f = setmetatable({
+    _name = name, _scripts = {}, _events = {}, _shown = false, _checked = false, _text = "",
+  }, { __index = function(_, k)
+    if type(k) == "string" and k:match("^[A-Z]") then return function() end end
+  end })
+  function f:GetName() return self._name end
+  function f:GetChecked() return self._checked end
+  function f:SetChecked(v) self._checked = not not v end
+  function f:SetText(t) self._text = t end
+  function f:GetText() return self._text end
+  function f:Show() self._shown = true if self._scripts.OnShow then self._scripts.OnShow(self) end end
+  function f:Hide() self._shown = false end
+  function f:IsShown() return self._shown end
+  function f:Enable() end
+  function f:Disable() end
+  function f:RegisterEvent(ev) self._events[ev] = true end
+  function f:UnregisterEvent(ev) self._events[ev] = nil end
+  function f:SetScript(ev, fn) self._scripts[ev] = fn end
+  function f:GetScript(ev) return self._scripts[ev] end
+  function f:CreateFontString() return obj("fs") end
+  function f:CreateTexture() return obj("tex") end
+  function f:GetParent() return UIParent end
+  frames[#frames + 1] = f
+  return f
+end
+function CreateFrame(_, name)
+  local f = obj(name)
+  if type(name) == "string" then _G[name] = f end
+  return f
+end
+UIParent = obj("UIParent"); UISpecialFrames = {}; tinsert = table.insert
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, m) chat[#chat + 1] = m end }
+C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+local function FlushTimers()
+  local t = timers
+  timers = {}
+  for _, fn in ipairs(t) do fn() end
+end
+function InCombatLockdown() return false end
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitName() return "Wesso" end
+function GetRealmName() return "Back" end
+function UnitLevel() return 40 end
+SlashCmdList = {}
+MAX_ACCOUNT_MACROS, MAX_CHARACTER_MACROS = 120, 18
+
+local bindings = {}
+function GetCurrentBindingSet() return 2 end
+function GetBindingAction(k) return bindings[k] or "" end
+function GetBindingKey() return end
+local bindMacroFail = false
+function SetBinding(k, cmd) bindings[k] = cmd or "" return true end
+function SetBindingSpell(k, v) bindings[k] = "SPELL " .. v return true end
+function SetBindingItem() return true end
+function SetBindingClick() return true end
+function SetBindingMacro(k, v)
+  if bindMacroFail then return false end
+  bindings[k] = "MACRO " .. v
+  return true
+end
+local saveFail = false
+function SaveBindings()
+  if saveFail then return false end
+  return true
+end
+
+local actions, cursor = {}, nil
+function GetActionInfo(s) local a = actions[s] if a then return a.kind, a.id end end
+function ClearCursor() cursor = nil end
+function GetCursorInfo() return cursor and cursor.kind end
+local function swap(s) actions[s], cursor = cursor, actions[s] end
+PickupAction = swap
+PlaceAction = swap
+
+local macros = {}
+function GetMacroIndexByName(n) for i, m in pairs(macros) do if m.name == n then return i end end return 0 end
+function GetMacroInfo(i) local m = macros[i] return m and m.name, m and m.icon, m and m.body end
+function GetNumMacros()
+  local acc = 0
+  for _, m in pairs(macros) do if not m.perChar then acc = acc + 1 end end
+  return acc, 0
+end
+function CreateMacro(n, icon, body, perChar)
+  local i = 1 while macros[i] do i = i + 1 end
+  macros[i] = { name = n, icon = icon, body = body or "", perChar = perChar and true or false }
+  return i
+end
+function EditMacro() end
+function PickupMacro(i) cursor = { kind = "macro", id = i } end
+
+-- Level 40 Wesso: Purify 1152 known, Cleanse 4987 unknown.
+local knownIds = { [1152] = true }
+function IsSpellKnown(id) return knownIds[id] == true end
+function IsPlayerSpell(id) return knownIds[id] == true end
+C_Spell = {
+  GetSpellInfo = function() return nil end,
+  PickupSpell = function() end,
+}
+C_Item = { PickupItem = function() end }
+C_SpellBook = nil
+OPie = { CustomRings = { AddDefaultRing = function() end, SetExternalRing = function() return true end } }
+
+local movers = {}
+local E = {
+  db = { actionbar = { barPet = {}, stanceBar = {} }, movers = movers },
+  P = { actionbar = { bar1 = { paging = {} } } },
+  CreatedMovers = {},
+}
+for i = 1, 15 do
+  E.db.actionbar["bar" .. i] = { enabled = true, paging = {}, buttons = 12 }
+  E.CreatedMovers["ElvAB_" .. i] = true
+end
+function E:SetMoverPoints() end
+local AB = { handledBars = {} }
+function AB:UpdateButtonSettings() end
+function AB:PositionAndSizeBarPet() end
+function E:GetModule() return AB end
+ElvUI = { E }
+
+KeyKitDB = { placeholders = false, clearBars = false }
+KeyKitCharDB = { direct = {}, barsPlaced = {} }
+
+local ns = {}
+for _, f in ipairs({ "Core.lua", "Profiles.lua", "Forms.lua", "Macros.lua", "Rings.lua", "KeyKit.lua" }) do
+  local chunk, err = loadfile(dir .. "/" .. f)
+  if not chunk then fail(f .. " failed to load: " .. tostring(err)) else chunk("KeyKit", ns) end
+end
+
+local function fire(ev, ...)
+  for _, fr in ipairs(frames) do
+    if fr._events[ev] and fr._scripts.OnEvent then fr._scripts.OnEvent(fr, ev, ...) end
+  end
+end
+fire("ADDON_LOADED", "KeyKit")
+fire("PLAYER_LOGIN")
+FlushTimers()
+
+local function openKK()
+  local f = _G.KeyKitFrame
+  if not f or not f._shown then
+    SlashCmdList.KEYKIT("")
+    f = _G.KeyKitFrame
+  end
+  if f and f._scripts.OnShow then f._scripts.OnShow(f) end
+  return f
+end
+
+local function findProfile(id)
+  for _, p in ipairs(ns.PROFILES or {}) do
+    if p.id == id then return p end
+  end
+end
+
+local function applyId(id)
+  local f = openKK()
+  check(f and f._shown, "/kk did not open the frame")
+  local want = findProfile(id)
+  check(want ~= nil, "missing profile " .. id)
+  local picked
+  for _, fr in ipairs(frames) do
+    if rawget(fr, "profile") and fr.profile.id == id and fr._scripts.OnClick then
+      picked = fr
+    end
+  end
+  if not picked then fail("no list button for " .. id) return end
+  picked._scripts.OnClick(picked)
+  if f.apply and f.apply._scripts.OnClick then f.apply._scripts.OnClick(f.apply) end
+  FlushTimers()
+end
+
+-- Profile level 42 lists Cleanse on C, but Cleanse is not known.
+local p42 = findProfile("forever-paladin-holy-optimal-42")
+check(p42 ~= nil, "forever-paladin-holy-optimal-42 missing")
+local profileHasCleanse = false
+if p42 then
+  for _, b in ipairs(p42.binds or {}) do
+    if b.value == "Cleanse" or b.label == "Cleanse" then profileHasCleanse = true end
+  end
+end
+check(profileHasCleanse, "level-42 Holy Optimal profile must list Cleanse (the old trigger)")
+
+check(GetMacroIndexByName("KK_M5Purify") == 0, "KK_M5Purify should start missing")
+check(GetMacroIndexByName("KK_M5Cleanse") == 0, "KK_M5Cleanse should start missing")
+
+applyId("forever-paladin-holy-optimal-42")
+
+check(GetMacroIndexByName("KK_M5Purify") > 0, "Apply must recreate missing KK_M5Purify")
+check(GetMacroIndexByName("KK_M5Cleanse") > 0, "Apply must recreate missing KK_M5Cleanse")
+check(bindings["BUTTON5"] == "MACRO KK_M5Purify",
+  "level 40, Cleanse unknown: BUTTON5 must be MACRO KK_M5Purify, got " .. tostring(bindings["BUTTON5"]))
+
+-- Known Cleanse still selects the Cleanse macro.
+knownIds[4987] = true
+bindings["BUTTON5"] = nil
+applyId("forever-paladin-holy-optimal-42")
+check(bindings["BUTTON5"] == "MACRO KK_M5Cleanse",
+  "Cleanse known: BUTTON5 must be MACRO KK_M5Cleanse, got " .. tostring(bindings["BUTTON5"]))
+
+-- Binding failure is reported in chat.
+knownIds[4987] = nil
+bindMacroFail = true
+chat = {}
+applyId("forever-paladin-holy-optimal-42")
+local sawBindFail = false
+for _, m in ipairs(chat) do
+  if tostring(m):find("could not bind Mouse 5", 1, true) then sawBindFail = true end
+end
+check(sawBindFail, "failed SetBindingMacro must print in chat")
+
+bindMacroFail = false
+saveFail = true
+chat = {}
+applyId("forever-paladin-holy-optimal-42")
+local sawSaveFail = false
+for _, m in ipairs(chat) do
+  if tostring(m):find("SaveBindings failed", 1, true) then sawSaveFail = true end
+end
+check(sawSaveFail, "failed SaveBindings must print in chat")
+
+if failures > 0 then
+  io.stderr:write("m5 runtime: " .. failures .. " failure(s)\n")
+  os.exit(1)
+end
+io.stdout:write("m5 runtime: ok\n")
+"""
+
+
+def assert_runtime() -> None:
+    import subprocess
+    import tempfile
+    exe = None
+    for name in ("lua5.1", "luajit", "lua"):
+        try:
+            out = subprocess.run([name, "-v"], capture_output=True, text=True)
+        except FileNotFoundError:
+            continue
+        text = (out.stdout or "") + (out.stderr or "")
+        if "Lua 5.1" in text or "LuaJIT" in text:
+            exe = name
+            break
+    if not exe:
+        fail("need lua5.1 to run the Paladin M5 runtime harness")
+    with tempfile.NamedTemporaryFile("w", suffix=".lua", delete=False) as fh:
+        fh.write(HARNESS)
+        path = fh.name
+    proc = subprocess.run(
+        [exe, path, str(KEYKIT)],
+        capture_output=True,
+        text=True,
+    )
+    if proc.stdout:
+        print(proc.stdout, end="")
+    if proc.returncode != 0:
+        if proc.stderr:
+            print(proc.stderr, end="", file=sys.stderr)
+        fail("Paladin M5 runtime harness failed")
+
+
 def main() -> int:
     errors = 0
-    for step in (assert_toc_and_check, assert_rings, assert_keykit_macro, assert_preview_and_yaml):
+    for step in (assert_toc_and_check, assert_rings, assert_keykit_macro, assert_preview_and_yaml, assert_runtime):
         try:
             step()
         except AssertionError as e:

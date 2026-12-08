@@ -116,6 +116,8 @@ KeyKit is a small addon for **WoW: Forever** (its TOC also lists Classic Era and
 
 **Druid Optimal poison keys (KeyKit 1.37).** Feral, Balance and Restoration Optimal put Cure Poison on Mouse 5 and Shift E from level 14, as a friend-mouseover macro (`[@mouseover,help,nodead][@player]`), the same targeting as Paladin Mouse 5 Purify. At 26 both keys upgrade to Abolish Poison. Shift E is a temporary keyboard backup for stations without a side button. Unlearned spells are queued and bind when learned, as in 1.34. Next release: Mouse 4 / Ctrl-Space rings and Mouse 5 for Mage and Warlock, Alt-C / Alt-J rings, the Warlock Ctrl pet layer and Ctrl-G demons ring, and Alt-R "oh no" items.
 
+**Paladin Mouse 5 Purify (KeyKit 1.38).** Mouse 5 uses the Purify mouseover macro unless this character knows Cleanse (spell 4987). A later profile row that lists Cleanse no longer switches Mouse 5 to the Cleanse macro. Apply recreates `KK_M5Purify` and `KK_M5Cleanse` if either macro is missing, and prints in chat if binding Mouse 5 or saving bindings fails.
+
 
    **Racials go on Alt-4 and Alt-5.** No class's profile uses those two keys, so on Apply KeyKit adds your race's active racials there, combat racial first (War Stomp, Stoneform, Blood Fury and the like on Alt-4). It finds them by name in your spellbook, so each character gets its own race's. A Horde Skyborne gets Skysight on Alt-4 and Walk on Air on Alt-5. The keyboard preview shows them too.
 
