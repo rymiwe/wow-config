@@ -70,6 +70,8 @@
 !scripts/**
 !docs/
 !docs/**
+!tools/
+!tools/**
 !.claude/
 !.claude/**
 
@@ -136,10 +138,12 @@ _forever_/WTF/Account/*/*/*/*
 _forever_/WTF/Account/*/*/*/SavedVariables/*
 !_forever_/WTF/Account/*/*/*/SavedVariables/KeyKit.lua
 
-# AddOns: only KeyKit. Third-party addons stay untracked.
+# AddOns: only our own (KeyKit, GearSnap). Third-party addons stay untracked.
 _forever_/Interface/AddOns/*
 !_forever_/Interface/AddOns/KeyKit/
 !_forever_/Interface/AddOns/KeyKit/**
+!_forever_/Interface/AddOns/GearSnap/
+!_forever_/Interface/AddOns/GearSnap/**
 
 # Even within whitelisted paths, always ignore noise
 __pycache__/
