@@ -1,0 +1,666 @@
+#!/usr/bin/env python3
+"""ah-upgrades: rank cheap auction-house upgrades by gain per gold. Offline and deterministic.
+
+Reads local files only (no network, no model calls):
+  --prices        TSM AppHelper AppData.lua (AUCTIONDB_NON_COMMODITY_DATA, values base 32)
+  --items-cache   Wowhead tooltip JSON per item: <id>.json, or <id>_b<bonus>.json for a suffix variant
+  --item-csv      Wago Item.csv (ClassID, SubclassID, InventoryType per item id)
+  --weights       one JSON file per profile (repeatable; a directory takes every *.json in it)
+  --equipped      equipped_slot_map.json (Zygor per-slot scores, optionally exact items)
+  --gearsnap      GearSnap SavedVariables file (optional; exact equipped links, suffixes included)
+
+Baseline per slot and profile:
+  1. the GearSnap link for that slot, scored under the profile (needs the item in the stats cache);
+  2. an item named in the equipped map, scored the same way;
+  3. profile "zygor-holy" only: the slot's Zygor score from the equipped map;
+  4. otherwise "baseline unknown": no gain is printed for that slot under that profile.
+Sort: gain per gold (3 decimals) desc, then price asc, then item id asc.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime
+import hashlib
+import json
+import re
+import sys
+import time
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+PT = ZoneInfo("America/Los_Angeles")
+ZYGOR_PROFILE = "zygor-holy"
+EPS = 1e-9
+
+# Wago InventoryType -> where it can go. ints are slot ids; 'HAND_1' = one-hand weapon (slot 16 only),
+# 'HAND_2' = two-hand weapon (slots 16 + 17).
+INV_SLOTS = {
+    1: [1], 2: [2], 3: [3], 5: [5], 20: [5], 6: [6], 7: [7], 8: [8], 9: [9], 10: [10],
+    11: [11, 12], 16: [15], 13: ["HAND_1"], 21: [16], 14: [17], 22: [17], 23: [17], 17: ["HAND_2"],
+}
+INV_TRINKET = 12
+INV_NOT_GEAR = {0, 4, 19}  # non-equippable, shirt, tabard
+SLOT_LABEL = {1: "Head", 2: "Neck", 3: "Shoulder", 5: "Chest", 6: "Waist", 7: "Legs", 8: "Feet", 9: "Wrist",
+              10: "Hands", 11: "Ring", 15: "Back", 16: "Main hand", 17: "Off hand", "HAND_2": "Two-hand"}
+# Item.csv ClassID 2 = weapon, 4 = armor; SubclassIDs a class can use. Only classes listed here are supported.
+CLASS_PROFICIENCY = {
+    "PALADIN": {2: {0, 1, 4, 5, 6, 7, 8}, 4: {0, 1, 2, 3, 4, 6, 7}},
+}
+STAT_BY_MARKER = {"3": "AGILITY", "4": "STRENGTH", "5": "INTELLECT", "6": "SPIRIT", "7": "STAMINA"}
+
+
+class UserError(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- small Lua reader
+
+class LuaReader:
+    """Minimal reader for SavedVariables files: `Name = <table|string|number|true|false|nil>`."""
+
+    def __init__(self, text: str):
+        self.s = text
+        self.i = 0
+
+    def skip(self):
+        s = self.s
+        while self.i < len(s):
+            c = s[self.i]
+            if c in " \t\r\n":
+                self.i += 1
+            elif s.startswith("--", self.i):
+                j = s.find("\n", self.i)
+                self.i = len(s) if j < 0 else j + 1
+            else:
+                break
+
+    def parse_file(self) -> dict:
+        out = {}
+        while True:
+            self.skip()
+            if self.i >= len(self.s):
+                return out
+            m = re.compile(r"[A-Za-z_][A-Za-z0-9_]*").match(self.s, self.i)
+            if not m:
+                raise UserError(f"Lua parse error near offset {self.i}")
+            self.i = m.end()
+            self.skip()
+            if self.s[self.i] != "=":
+                raise UserError(f"Lua parse error after {m.group(0)}")
+            self.i += 1
+            out[m.group(0)] = self.value()
+
+    def value(self):
+        self.skip()
+        c = self.s[self.i]
+        if c == "{":
+            return self.table()
+        if c in "\"'":
+            return self.string()
+        m = re.compile(r"-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?").match(self.s, self.i)
+        if m:
+            self.i = m.end()
+            f = float(m.group(0))
+            return int(f) if f == int(f) and "." not in m.group(0) and "e" not in m.group(0).lower() else f
+        for word, val in (("true", True), ("false", False), ("nil", None)):
+            if self.s.startswith(word, self.i):
+                self.i += len(word)
+                return val
+        raise UserError(f"Lua parse error at offset {self.i}: {self.s[self.i:self.i + 20]!r}")
+
+    def string(self) -> str:
+        q = self.s[self.i]
+        self.i += 1
+        buf = []
+        s = self.s
+        while s[self.i] != q:
+            c = s[self.i]
+            if c == "\\":
+                self.i += 1
+                e = s[self.i]
+                if e.isdigit():
+                    j = self.i
+                    while j < len(s) and j < self.i + 3 and s[j].isdigit():
+                        j += 1
+                    buf.append(chr(int(s[self.i:j])))
+                    self.i = j
+                    continue
+                buf.append({"n": "\n", "t": "\t", "r": "\r"}.get(e, e))
+            else:
+                buf.append(c)
+            self.i += 1
+        self.i += 1
+        return "".join(buf)
+
+    def table(self):
+        self.i += 1
+        items, pos = {}, 1
+        while True:
+            self.skip()
+            c = self.s[self.i]
+            if c == "}":
+                self.i += 1
+                return items
+            if c == "[":
+                self.i += 1
+                key = self.value()
+                self.skip()
+                self.i += 1  # ]
+                self.skip()
+                self.i += 1  # =
+                items[key] = self.value()
+            else:
+                m = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*=(?!=)").match(self.s, self.i)
+                if m:
+                    self.i = m.end()
+                    items[m.group(1)] = self.value()
+                else:
+                    items[pos] = self.value()
+                    pos += 1
+            self.skip()
+            if self.s[self.i] in ",;":
+                self.i += 1
+
+
+# ---------------------------------------------------------------- inputs
+
+def read_prices(path: Path, realm: str):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r'LoadData\("AUCTIONDB_NON_COMMODITY_DATA","' + re.escape(realm) + r'",\[\[return \{(.*?)\}\]\]\)',
+                  text, re.S)
+    if not m:
+        raise UserError(f"{path}: no AUCTIONDB_NON_COMMODITY_DATA block for {realm!r}")
+    body = m.group(1)
+    dt = re.search(r"downloadTime=(\d+)", body)
+    fm = re.search(r"fields=\{([^}]*)\}", body)
+    if not dt or not fm:
+        raise UserError(f"{path}: missing downloadTime or fields")
+    fields = re.findall(r'"([A-Za-z]+)"', fm.group(1))
+    need = ["itemString", "minBuyout", "numAuctions", "marketValueRecent"]
+    if [f for f in need if f not in fields]:
+        raise UserError(f"{path}: fields {fields} lack one of {need}")
+    data = body.split("data=", 1)[1]
+    records, non_plain = [], 0
+    for row in re.findall(r"\{([^{}]*)\}", data):
+        cells = re.findall(r'"[^"]*"|[^,]+', row)
+        if len(cells) != len(fields):
+            continue
+        rec = dict(zip(fields, cells))
+        if not re.fullmatch(r"\d+", rec["itemString"]):
+            non_plain += 1  # bonus/level item strings: TSM price is for a specific variant, not scored
+            continue
+        records.append({
+            "item_id": int(rec["itemString"]), "bonus_id": None,
+            "min_buyout_c": int(rec["minBuyout"], 32), "market_c": int(rec["marketValueRecent"], 32),
+            "num_auctions": int(rec["numAuctions"], 32), "snapshot_unix": int(dt.group(1)),
+            "source": f"TSM AppData {realm}",
+        })
+    return int(dt.group(1)), records, non_plain
+
+
+def read_item_csv(path: Path):
+    out = {}
+    with open(path, encoding="utf-8-sig", newline="") as fh:
+        for r in csv.DictReader(fh):
+            out[int(r["ID"])] = (int(r["ClassID"]), int(r["SubclassID"]), int(r["InventoryType"]))
+    return out
+
+
+def parse_tooltip(html: str):
+    st = {}
+    m = re.search(r"<!--amr-->(\d+)", html)
+    if m:
+        st["ARMOR"] = int(m.group(1))
+    for k, v in re.findall(r"<!--stat(\d+)-->\+?(-?\d+)", html):
+        if k in STAT_BY_MARKER:
+            st[STAT_BY_MARKER[k]] = st.get(STAT_BY_MARKER[k], 0) + int(v)
+    m = re.search(r"<!--dps-->\(([\d.]+)", html)
+    if m:
+        st["DAMAGE_PER_SECOND"] = float(m.group(1))
+    txt = re.sub(r"<[^>]+>", "", html)
+    m = (re.search(r"healing done by up to (\d+)", txt)
+         or re.search(r"damage and healing done by magical spells and effects by up to (\d+)", txt))
+    if m:
+        st["SPELL_HEALING_DONE"] = int(m.group(1))
+    m = re.search(r"Restores \+?(\d+) mana per 5 sec", txt)
+    if m:
+        st["MANA_REGENERATION"] = int(m.group(1))
+    m = re.search(r"Restores \+?(\d+) health per 5 sec", txt)
+    if m:
+        st["HEALTH_REGENERATION"] = int(m.group(1))
+    m = re.search(r"Increased Defense \+(\d+)", txt)
+    if m:
+        st["DEFENSE_SKILL"] = int(m.group(1))
+    body = re.sub(r"<!--set-start-->.*?<!--set-end-->", "", html, flags=re.S)
+    m = re.search(r"Equip: Improves your chance to get a critical strike by (\d+(?:\.\d+)?)%",
+                  re.sub(r"<[^>]+>", "", body))
+    if m:
+        st["CRIT_SPELL"] = float(m.group(1))
+    m = re.search(r"Requires Level <!--rlvl-->(\d+)", html)
+    classes = re.search(r"Classes: ([^<]+)", txt)
+    return {"stats": st, "required_level": int(m.group(1)) if m else 0,
+            "random_suffix": "Random enchantment" in html, "classes": classes.group(1) if classes else None}
+
+
+class ItemCache:
+    def __init__(self, directory: Path):
+        self.dir = directory
+        self.memo = {}
+
+    def get(self, item_id: int, bonus_ids=()):
+        """(record, how) with how in 'exact' | 'base' | None. Tries each bonus variant file, then the base file."""
+        key = (item_id, tuple(bonus_ids))
+        if key in self.memo:
+            return self.memo[key]
+        res = (None, None)
+        for b in bonus_ids:
+            p = self.dir / f"{item_id}_b{b}.json"
+            if p.exists():
+                res = (self.load(p), "exact")
+                break
+        if res[0] is None:
+            p = self.dir / f"{item_id}.json"
+            if p.exists():
+                res = (self.load(p), "exact" if not bonus_ids else "base")
+        self.memo[key] = res
+        return res
+
+    @staticmethod
+    def load(p: Path):
+        d = json.loads(p.read_text(encoding="utf-8"))
+        rec = parse_tooltip(d["tooltip"])
+        rec["name"] = d.get("name", "")
+        return rec
+
+
+def read_weights(paths):
+    files = []
+    for p in paths:
+        p = Path(p)
+        files += sorted(p.glob("*.json")) if p.is_dir() else [p]
+    out = []
+    for f in files:
+        w = json.loads(f.read_text(encoding="utf-8"))
+        for k in ("profile", "confidence", "white_weight", "stats"):
+            if k not in w:
+                raise UserError(f"{f}: weights file lacks {k!r}")
+        out.append(w)
+    names = [w["profile"] for w in out]
+    if len(set(names)) != len(names):
+        raise UserError(f"duplicate profile names: {names}")
+    if not out:
+        raise UserError("no weights files given (--weights FILE_OR_DIR, repeatable)")
+    return out
+
+
+def parse_link(link: str):
+    m = re.search(r"\|Hitem:([^|]*)\|h", link)
+    if not m:
+        return None
+    parts = m.group(1).split(":")
+    try:
+        item_id = int(parts[0])
+        n = int(parts[12]) if len(parts) > 12 and parts[12] else 0
+        bonus = [int(x) for x in parts[13:13 + n] if x]
+    except ValueError:
+        return None
+    return item_id, bonus
+
+
+def pick_gearsnap(path: Path, character: str):
+    db = LuaReader(path.read_text(encoding="utf-8", errors="replace")).parse_file().get("GearSnapDB")
+    if not isinstance(db, dict) or not db:
+        raise UserError(f"{path}: no GearSnapDB table")
+    if character in db:
+        return character, db[character]
+    hits = sorted(k for k in db if isinstance(k, str) and k.startswith(character + " - "))
+    if len(hits) == 1:
+        return hits[0], db[hits[0]]
+    if not hits:
+        return None, None
+    raise UserError(f"GearSnapDB has several records for {character!r}: {hits}; pass --character 'Name - Realm'")
+
+
+# ---------------------------------------------------------------- scoring
+
+def score(stats: dict, w: dict) -> float:
+    s = sum(v * w["stats"].get(k, 0) for k, v in stats.items())
+    if "DAMAGE_PER_SECOND" not in w["stats"]:
+        s += stats.get("DAMAGE_PER_SECOND", 0) * w["white_weight"]
+    return s
+
+
+def build_baselines(profiles, gearsnap_rec, equipped_map, cache):
+    """base[profile][slot] = (score | None, source text)."""
+    slots_map = equipped_map.get("slots", {})
+    exact = {}  # slot -> ('empty'|stats record|None, note)
+    notes = []
+    for slot in range(1, 18):
+        link = gearsnap_rec["slots"].get(slot) if gearsnap_rec else None
+        spec = slots_map.get(str(slot), {}).get("item")
+        if gearsnap_rec and gearsnap_rec["slots"].get(slot) is False:
+            exact[slot] = ("empty", "GearSnap: empty")
+            continue
+        ref = None
+        if link:
+            parsed = parse_link(link)
+            if parsed:
+                ref = (parsed[0], parsed[1], "GearSnap")
+        elif spec and spec.get("item_id"):
+            ref = (int(spec["item_id"]), [spec["bonus_id"]] if spec.get("bonus_id") else [], "equipped map")
+        if not ref:
+            continue
+        rec, how = cache.get(ref[0], ref[1])
+        if rec is None:
+            notes.append(f"slot {slot}: {ref[2]} item {ref[0]} is not in the stats cache")
+            continue
+        label = f"{ref[2]} item {ref[0]}"
+        if how == "base":
+            label += " (suffix variant not cached: base stats)"
+            notes.append(f"slot {slot}: item {ref[0]} bonus {ref[1]} not cached, baseline uses base stats")
+        exact[slot] = (rec, label)
+    base = {}
+    for w in profiles:
+        p = w["profile"]
+        base[p] = {}
+        for slot in range(1, 18):
+            if slot in exact:
+                rec, label = exact[slot]
+                base[p][slot] = (0.0 if rec == "empty" else score(rec["stats"], w), label)
+            elif p == ZYGOR_PROFILE and slots_map.get(str(slot), {}).get("zygor_holy_score") is not None:
+                base[p][slot] = (float(slots_map[str(slot)]["zygor_holy_score"]), "Zygor slot score")
+            else:
+                base[p][slot] = (None, "unknown")
+    return base, notes
+
+
+def slot_baseline(target, base_p):
+    """(value | None) for one candidate target slot list, following the spec's slot rules."""
+    if target == ["HAND_2"]:
+        a, b = base_p[16][0], base_p[17][0]
+        return None if a is None or b is None else a + b
+    if target == ["HAND_1"]:
+        return base_p[16][0]
+    if len(target) == 2:  # rings: the weaker of 11 and 12
+        a, b = base_p[target[0]][0], base_p[target[1]][0]
+        return None if a is None or b is None else min(a, b)
+    return base_p[target[0]][0]
+
+
+# ---------------------------------------------------------------- formatting
+
+def money(c: int) -> str:
+    g, s = divmod(c, 10000)
+    s, cc = divmod(s, 100)
+    return (f"{g}g " if g else "") + f"{s}s {cc}c"
+
+
+def pt(ts: int) -> str:
+    d = datetime.datetime.fromtimestamp(ts, PT)
+    return d.strftime("%Y-%m-%d ") + d.strftime("%I:%M %p").lstrip("0") + " PT"
+
+
+def link(item_id: int, name: str) -> str:
+    return f"[{name}](https://www.wowhead.com/forever/item={item_id})"
+
+
+def slot_label(target):
+    if target == ["HAND_2"]:
+        return SLOT_LABEL["HAND_2"]
+    return SLOT_LABEL[16 if target == ["HAND_1"] else target[0]]
+
+
+def num(x: float) -> str:
+    return repr(round(x, 3))
+
+
+# ---------------------------------------------------------------- main
+
+def run(a) -> dict:
+    cls = a.cls.upper()
+    if cls not in CLASS_PROFICIENCY:
+        raise UserError(f"class {cls} is not supported; supported: {sorted(CLASS_PROFICIENCY)}")
+    prof = CLASS_PROFICIENCY[cls]
+    weights = read_weights(a.weights)
+    equipped = json.loads(Path(a.equipped).read_text(encoding="utf-8"))
+    cache = ItemCache(Path(a.items_cache))
+    item_csv = read_item_csv(Path(a.item_csv))
+    snapshot, prices, non_plain = read_prices(Path(a.prices), a.realm)
+    now = a.now if a.now is not None else int(time.time())
+    level = a.level if a.level is not None else int(equipped.get("level", 0))
+
+    snap_key = snap_rec = None
+    snap_note = "none given: Zygor slot scores"
+    if a.gearsnap:
+        who = a.character or equipped.get("character")
+        if not who:
+            raise UserError("--character is required when the equipped map names no character")
+        snap_key, snap_rec = pick_gearsnap(Path(a.gearsnap), who)
+        if snap_rec is None:
+            snap_note = f"{a.gearsnap}: no GearSnapDB record for {who!r}: Zygor slot scores"
+        else:
+            if str(snap_rec.get("class", "")).upper() != cls:
+                raise UserError(f"GearSnap record {snap_key!r} is class {snap_rec.get('class')!r}, not {cls}")
+            snap_note = f"GearSnap {snap_key!r} saved {pt(int(snap_rec['time']))}, level {snap_rec.get('level')}"
+            if snap_rec.get("level") != level:
+                snap_note += f" (--level is {level})"
+    base, base_notes = build_baselines(weights, snap_rec, equipped, cache)
+
+    skipped = {"non_plain_item_string": non_plain, "not_in_item_csv": 0, "not_class_gear": 0, "not_gear_slot": 0,
+               "trinket_or_other": 0, "no_price": 0, "no_stats_cached": 0, "level": 0, "class": 0}
+    cands = []
+    for p in prices:
+        meta = item_csv.get(p["item_id"])
+        if meta is None:
+            skipped["not_in_item_csv"] += 1
+            continue
+        c, sub, inv = meta
+        if c not in prof or sub not in prof[c]:
+            skipped["not_class_gear"] += 1
+            continue
+        if inv in INV_NOT_GEAR:
+            skipped["not_gear_slot"] += 1
+            continue
+        if inv not in INV_SLOTS:  # trinkets and anything else Zygor does not score
+            skipped["trinket_or_other"] += 1
+            continue
+        if p["min_buyout_c"] <= 0:
+            skipped["no_price"] += 1
+            continue
+        rec, _ = cache.get(p["item_id"])
+        if rec is None:
+            skipped["no_stats_cached"] += 1
+            continue
+        if rec["required_level"] > level:
+            skipped["level"] += 1
+            continue
+        if rec["classes"] and cls.title() not in rec["classes"]:
+            skipped["class"] += 1
+            continue
+        cands.append((p, rec, INV_SLOTS[inv]))
+
+    ranked = {}
+    unknown_slots = {}
+    for w in weights:
+        name = w["profile"]
+        rows, unknown = [], 0
+        for p, rec, target in cands:
+            b = slot_baseline(target, base[name])
+            if b is None:
+                unknown += 1
+                continue
+            g = score(rec["stats"], w) - b
+            if g <= EPS:
+                continue
+            gpg = g / (p["min_buyout_c"] / 10000)
+            rows.append({
+                "id": p["item_id"], "name": rec["name"], "slot": slot_label(target), "req": rec["required_level"],
+                "price": p["min_buyout_c"], "n": p["num_auctions"], "gain": round(g, 3),
+                "gpg": round(gpg, 3), "suffix_unknown": rec["random_suffix"],
+            })
+        rows.sort(key=lambda r: (-r["gpg"], r["price"], r["id"]))
+        ranked[name] = {"all": rows, "unknown_baseline_items": unknown}
+        shown = [r for r in rows if a.include_unknown_suffix or not r["suffix_unknown"]]
+        for i, r in enumerate(shown, 1):
+            r["rank"] = i
+        ranked[name]["shown"] = shown
+        ranked[name]["known"] = unknown < len(cands) or not cands
+        unknown_slots[name] = sorted(s for s in range(1, 18) if base[name][s][0] is None and s not in (4, 13, 14))
+    return {"weights": weights, "snapshot": snapshot, "now": now, "ranked": ranked, "cands": len(cands),
+            "skipped": skipped, "snap_note": snap_note, "base": base, "base_notes": base_notes,
+            "unknown_slots": unknown_slots, "level": level, "cls": cls, "equipped_source": equipped.get("source", "?")}
+
+
+def header(r, a) -> list:
+    stale = ""
+    if r["now"] - r["snapshot"] > a.max_price_age_hours * 3600:
+        stale = f" STALE (snapshot {pt(r['snapshot'])})"
+    lines = [f"Price snapshot: {pt(r['snapshot'])} (downloadTime {r['snapshot']}){stale}",
+             f"Equipped baseline: {r['snap_note']}; equipped map: {Path(a.equipped).name}",
+             "Profiles: " + ", ".join(f"{w['profile']} ({w['confidence']})" for w in r["weights"]),
+             f"Character: {r['cls']} level {r['level']}; {r['cands']} candidates scored; skipped: "
+             + ", ".join(f"{k} {v}" for k, v in r["skipped"].items() if v)]
+    for w in r["weights"]:
+        res = r["ranked"][w["profile"]]
+        if res["unknown_baseline_items"]:
+            lines.append(f"{w['profile']}: baseline unknown for {res['unknown_baseline_items']} candidates "
+                         f"(slots {r['unknown_slots'][w['profile']]}), no gain printed for them.")
+    lines += [f"Note: {n}" for n in r["base_notes"]]
+    return lines
+
+
+def profile_table(r, w, a) -> list:
+    res = r["ranked"][w["profile"]]
+    out = [f"## {w['profile']} ({w['confidence']})", ""]
+    if not res["known"]:
+        return out + ["baseline unknown: no equipped item or Zygor slot score for any slot. "
+                      "Run GearSnap, or pass an equipped map with items."]
+    out += ["| rank | item | slot | req level | gain | min buyout | gain per gold | listings | suffix status |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    for x in res["shown"][:a.top]:
+        out.append(f"| {x['rank']} | {link(x['id'], x['name'])} | {x['slot']} | {x['req']} | {x['gain']:+.2f} | "
+                   f"{money(x['price'])} | {num(x['gpg'])} | {x['n']} | "
+                   f"{'suffix unknown (base stats)' if x['suffix_unknown'] else 'fixed stats'} |")
+    held = len(res["all"]) - len(res["shown"])
+    out.append(f"\nUpgrades found: {len(res['all'])}" + (
+        f" ({held} with an unknown suffix held out; --include-unknown-suffix ranks them)." if held else "."))
+    return out
+
+
+def side_by_side(r, a) -> list:
+    ws = r["weights"]
+    head = "| # |" + "".join(f" {w['profile']} item | Slot | Price | Gain/gold |" for w in ws)
+    out = [head, "|---|" + "---|---|---|---|" * len(ws)]
+    for i in range(a.top):
+        cells = []
+        for w in ws:
+            res = r["ranked"][w["profile"]]
+            if not res["known"]:
+                cells.append("baseline unknown | - | - | - |" if i == 0 else "- | - | - | - |")
+            elif i < len(res["shown"]):
+                x = res["shown"][i]
+                cells.append(f"{link(x['id'], x['name'])} | {x['slot']} | {money(x['price'])} | {x['gpg']:.1f} |")
+            else:
+                cells.append("- | - | - | - |")
+        out.append(f"| {i + 1} | " + " ".join(cells))
+    return out
+
+
+def overlap_lines(r, a) -> list:
+    out, ws = [], r["weights"]
+    for i in range(len(ws)):
+        for j in range(i + 1, len(ws)):
+            x, y = r["ranked"][ws[i]["profile"]], r["ranked"][ws[j]["profile"]]
+            label = f"Top-{a.top} overlap, {ws[i]['profile']} vs {ws[j]['profile']}"
+            if not (x["known"] and y["known"]):
+                out.append(f"{label}: n/a (baseline unknown for "
+                           f"{', '.join(w['profile'] for w in (ws[i], ws[j]) if not r['ranked'][w['profile']]['known'])})")
+            else:
+                ids = lambda res: {q["id"] for q in res["shown"][:a.top]}  # noqa: E731
+                out.append(f"{label}: {len(ids(x) & ids(y))} of {a.top}")
+    return out
+
+
+def top_union(r, a) -> list:
+    ws = r["weights"]
+    cols = "".join(f" | {w['profile']} rank | {w['profile']} gain | {w['profile']} gain/gold" for w in ws)
+    out = [f"| Item | Slot | Req | Min buyout{cols} |", "|---|---|---|---|" + "---|---|---|" * len(ws)]
+    union, seen = [], set()
+    for w in ws:
+        for x in r["ranked"][w["profile"]]["shown"][:a.top]:
+            if x["id"] not in seen:
+                seen.add(x["id"])
+                union.append(x)
+    rank_of = {w["profile"]: {x["id"]: x for x in r["ranked"][w["profile"]]["shown"]} for w in ws}
+    union.sort(key=lambda x: tuple((rank_of[w["profile"]][x["id"]]["rank"] if x["id"] in rank_of[w["profile"]]
+                                    else 10 ** 9) for w in ws) + (x["id"],))
+    for x in union:
+        cells = []
+        for w in ws:
+            res = r["ranked"][w["profile"]]
+            if not res["known"]:
+                cells.append("baseline unknown | baseline unknown | baseline unknown")
+            elif x["id"] in rank_of[w["profile"]]:
+                y = rank_of[w["profile"]][x["id"]]
+                cells.append(f"{y['rank']} | {y['gain']:+.2f} | {num(y['gpg'])}")
+            else:
+                cells.append("- | - | -")
+        out.append(f"| {link(x['id'], x['name'])} | {x['slot']} | {x['req']} | {money(x['price'])} | "
+                   + " | ".join(cells) + " |")
+    return out
+
+
+def render(r, a) -> dict:
+    files = {}
+    hdr = header(r, a)
+    for w in r["weights"]:
+        files[f"ranked-{w['profile']}.md"] = "\n".join(hdr + [""] + profile_table(r, w, a)) + "\n"
+    if len(r["weights"]) > 1:
+        files["side_by_side.md"] = "\n".join(
+            hdr + [""] + side_by_side(r, a) + [""] + overlap_lines(r, a)) + "\n"
+        files["top10.md"] = "\n".join(
+            hdr + [""] + top_union(r, a) + [""]
+            + ["Upgrades found: " + ", ".join(
+                f"{w['profile']} {len(r['ranked'][w['profile']]['all']) if r['ranked'][w['profile']]['known'] else 'baseline unknown'}"
+                for w in r["weights"]) + "."] + overlap_lines(r, a)) + "\n"
+    return files
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--prices", required=True)
+    ap.add_argument("--realm", default="Normal-Horde", help="TSM AppData realm key")
+    ap.add_argument("--items-cache", required=True)
+    ap.add_argument("--item-csv", required=True)
+    ap.add_argument("--equipped", required=True)
+    ap.add_argument("--gearsnap")
+    ap.add_argument("--character", help="GearSnapDB key 'Name - Realm' or just Name (default: the equipped map's)")
+    ap.add_argument("--weights", action="append", default=[])
+    ap.add_argument("--level", type=int)
+    ap.add_argument("--class", dest="cls", default="PALADIN")
+    ap.add_argument("--max-price-age-hours", type=float, default=24)
+    ap.add_argument("--top", type=int, default=10)
+    ap.add_argument("--include-unknown-suffix", action="store_true")
+    ap.add_argument("--now", type=int, help="unix time used for the staleness check (default: the clock)")
+    ap.add_argument("--out-dir", help="write the tables here (default: print them)")
+    a = ap.parse_args(argv)
+    try:
+        files = render(run(a), a)
+    except (UserError, FileNotFoundError, json.JSONDecodeError) as e:
+        print(f"ah-upgrades: {e}", file=sys.stderr)
+        return 2
+    if a.out_dir:
+        out = Path(a.out_dir)
+        out.mkdir(parents=True, exist_ok=True)
+        for name, text in sorted(files.items()):
+            (out / name).write_text(text, encoding="utf-8")
+            print(f"wrote {out / name} sha256={hashlib.sha256(text.encode()).hexdigest()[:12]}")
+    else:
+        for name, text in sorted(files.items()):
+            print(f"===== {name}\n{text}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
