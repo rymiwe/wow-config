@@ -7,15 +7,24 @@
 -- An empty slot is stored as false so a missing key never means "unknown".
 -- Offline tools (tools/ah-upgrades) read this file from SavedVariables.
 -- luacheck: globals GearSnapDB
--- luacheck: read globals GetInventoryItemLink UnitName UnitClass UnitLevel GetRealmName CreateFrame time
+-- luacheck: read globals GetInventoryItemLink UnitName UnitClass UnitLevel CreateFrame time
+-- luacheck: read globals GetRealmName GetNormalizedRealmName
 
 GearSnapDB = GearSnapDB or {}
 
 local FIRST_SLOT, LAST_SLOT = 1, 19
 
 local function snapshot()
-  local name, realm = UnitName("player"), GetRealmName()
-  if not name or not realm or realm == "" then return end
+  local name = UnitName("player")
+  if not name or name == "" then return end
+  -- On Forever GetRealmName() returns "". Fall back to the normalized name, then a constant.
+  local realm = GetRealmName()
+  if not realm or realm == "" then
+    realm = GetNormalizedRealmName and GetNormalizedRealmName()
+  end
+  if not realm or realm == "" then
+    realm = "Forever"
+  end
   local slots = {}
   for slot = FIRST_SLOT, LAST_SLOT do
     slots[slot] = GetInventoryItemLink("player", slot) or false

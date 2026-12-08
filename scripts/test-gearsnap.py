@@ -122,12 +122,76 @@ def assert_behavior() -> None:
         fail("lua harness output differs:\n" + "\n".join(lines))
 
 
+REALM_HARNESS = r"""
+function CreateFrame()
+  local f = {}
+  function f:RegisterEvent() end
+  function f:SetScript(kind, fn) handler = fn end
+  return f
+end
+function GetInventoryItemLink() return nil end
+function UnitName() return PLAYER_NAME end
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitLevel() return 40 end
+function time() return 1796691897 end
+function GetRealmName() return REALM end
+if NORMALIZED == "__missing__" then
+  GetNormalizedRealmName = nil
+else
+  function GetNormalizedRealmName() return NORMALIZED end
+end
+dofile(LUA_PATH)
+handler(nil, "PLAYER_ENTERING_WORLD")
+local keys = {}
+for k in pairs(GearSnapDB) do keys[#keys + 1] = k end
+table.sort(keys)
+print("keys=[" .. table.concat(keys, ",") .. "]")
+"""
+
+
+def realm_case(lua: str, realm: str, normalized: str, player: str = "Wesso") -> list[str]:
+    def lit(v: str) -> str:
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+    with tempfile.TemporaryDirectory() as td:
+        harness = Path(td) / "realm.lua"
+        harness.write_text(
+            f'LUA_PATH = {lit(LUA.as_posix())}\nREALM = {lit(realm)}\n'
+            f'NORMALIZED = {lit(normalized)}\nPLAYER_NAME = {lit(player)}\n' + REALM_HARNESS,
+            encoding="utf-8")
+        out = subprocess.run([lua, str(harness)], capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        fail(f"realm harness failed:\n{out.stdout}\n{out.stderr}")
+    return out.stdout.splitlines()
+
+
+def assert_realm_fallback() -> None:
+    lua = shutil.which("lua") or shutil.which("lua5.1") or shutil.which("luajit")
+    if not lua:
+        print("test-gearsnap: lua not found, skipping the realm check")
+        return
+    # (GetRealmName, GetNormalizedRealmName, expected keys) ; "__missing__" = the function does not exist
+    cases = [
+        ("Placeholder", "", "keys=[Wesso - Placeholder]"),   # normal realm: unchanged
+        ("", "Back", "keys=[Wesso - Back]"),                  # Forever: GetRealmName() is ""
+        ("", "", "keys=[Wesso - Forever]"),                   # both empty: constant
+        ("", "__missing__", "keys=[Wesso - Forever]"),        # no GetNormalizedRealmName at all
+    ]
+    for realm, normalized, want in cases:
+        got = realm_case(lua, realm, normalized)
+        if got != [want]:
+            fail(f"realm={realm!r} normalized={normalized!r}: got {got}, want {[want]}")
+    got = realm_case(lua, "", "", player="")
+    if got != ["keys=[]"]:
+        fail(f"empty player name must save nothing, got {got}")
+
+
 def main() -> None:
     assert_toc()
     assert_source()
     assert_behavior()
+    assert_realm_fallback()
     print("test-gearsnap: ok")
-
 
 if __name__ == "__main__":
     main()
