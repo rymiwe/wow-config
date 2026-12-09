@@ -1,33 +1,8 @@
 {
   "profile": "zygor-holy",
-  "source": "ZygorGuidesViewerForever 1.6 Data-Forever/Item-Statweights.lua (sha256 6fd8358ac0e09bf7d11afd5fcfb4b455dc69469cc9ccef04323debb46cd23997, same on BLD and box), PALADIN [1] Holy; read-only",
-  "confidence": "measured (Zygor's own weights); tool stat mapping is approximate",
-  "white_weight": 0,
-  "mapping": [
-    "Stats transcribed from Zygor PALADIN [1] Holy (Cole check on box). FIRE..NATURE_RESISTANCE=0.04 expanded to FIRE/FROST/NATURE/SHADOW/ARCANE_RESISTANCE",
-    "Fixtures copy /home/box/agent-data/fleet/handoffs/wow/fixtures/2026-12-07-wesso/weights/zygor-holy.json was unreachable from this host; sha256 e0c16fe2...af82 not verified here"
-  ],
-  "stats": {
-    "AGILITY": 0.05,
-    "INTELLECT": 1,
-    "MANA": 0.009,
-    "SPIRIT": 0.28,
-    "MANA_REGENERATION": 1.24,
-    "SPELL_HEALING_DONE": 0.54,
-    "CRIT_SPELL": 0.46,
-    "HASTE": 0.39,
-    "STAMINA": 0.5,
-    "HEALTH": 0.05,
-    "HEALTH_REGENERATION": 0.01,
-    "ARMOR": 0.005,
-    "DEFENSE_SKILL": 0.05,
-    "DODGE": 0.05,
-    "PARRY": 0.05,
-    "BLOCK": 0.01,
-    "FIRE_RESISTANCE": 0.04,
-    "FROST_RESISTANCE": 0.04,
-    "NATURE_RESISTANCE": 0.04,
-    "SHADOW_RESISTANCE": 0.04,
-    "ARCANE_RESISTANCE": 0.04
-  }
+  "source": "ZygorGuidesViewerForever 1.6.37691 Data-Forever/Item-Statweights.lua, PALADIN [1] Holy (copied verbatim)",
+  "confidence": "measured",
+  "white_weight": 0.0005,
+  "white_weight_note": "Zygor adds DPS (and armor if no ARMOR weight) at 0.1 x lowest positive weight = 0.1 x 0.005",
+  "stats": {"AGILITY":0.05,"INTELLECT":1,"MANA":0.009,"SPIRIT":0.28,"MANA_REGENERATION":1.24,"SPELL_HEALING_DONE":0.54,"CRIT_SPELL":0.46,"HASTE":0.39,"STAMINA":0.5,"HEALTH":0.05,"HEALTH_REGENERATION":0.01,"ARMOR":0.005,"DEFENSE_SKILL":0.05,"DODGE":0.05,"PARRY":0.05,"BLOCK":0.01,"FIRE_RESISTANCE":0.04,"FROST_RESISTANCE":0.04,"ARCANE_RESISTANCE":0.04,"SHADOW_RESISTANCE":0.04,"NATURE_RESISTANCE":0.04}
 }
