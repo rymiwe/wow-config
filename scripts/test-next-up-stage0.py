@@ -204,7 +204,7 @@ def assert_lag_harness() -> None:
     # fake world: a probe SV file whose mtime the test moves; injected clock and sleep
     with tempfile.TemporaryDirectory() as td:
         addon = Path(td) / "Interface" / "AddOns" / "NextUp"
-        sv = Path(td) / "NextUpProbe.lua"
+        sv = Path(td) / "NextUp.lua"
         log = Path(td) / "lag-log.jsonl"
         sv.write_text("NextUpProbeDB = {}\n", encoding="utf-8")
         clock = {"t": 1000.0}
@@ -242,7 +242,7 @@ def assert_lag_harness() -> None:
     # timeout without any save: ends cleanly, logs the end
     with tempfile.TemporaryDirectory() as td:
         addon = Path(td) / "Interface" / "AddOns" / "NextUp"
-        sv = Path(td) / "NextUpProbe.lua"
+        sv = Path(td) / "NextUp.lua"
         sv.write_text("NextUpProbeDB = {}\n", encoding="utf-8")
         clock = {"t": 0.0}
         n = h.run_measure(addon_dir=addon, probe_sv=sv, log_path=Path(td) / "log.jsonl", timeout=3.0, poll=1.0,
@@ -292,7 +292,7 @@ def assert_gitignore() -> None:
             (d / name).write_text("x\n", encoding="utf-8")
         sv = repo / "_forever_" / "WTF" / "Account" / "ACC" / "SavedVariables"
         sv.mkdir(parents=True)
-        (sv / "NextUpProbe.lua").write_text("x\n", encoding="utf-8")
+        (sv / "NextUp.lua").write_text("x\n", encoding="utf-8")
         (sv / "KeyKit.lua").write_text("x\n", encoding="utf-8")
         env = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
         subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, env=env)
@@ -307,7 +307,7 @@ def assert_gitignore() -> None:
         if set(tracked) != want_tracked:
             fail(f"checkpoint-style `git add -A` would track {sorted(tracked)}, want {sorted(want_tracked)}")
         for ignored in ("_forever_/Interface/AddOns/NextUp/NextUpData.lua",
-                        "_forever_/WTF/Account/ACC/SavedVariables/NextUpProbe.lua"):
+                        "_forever_/WTF/Account/ACC/SavedVariables/NextUp.lua"):
             r = subprocess.run(["git", "-C", str(repo), "check-ignore", "-q", ignored], env=env, check=False)
             if r.returncode != 0:
                 fail(f"{ignored} must be git-ignored")

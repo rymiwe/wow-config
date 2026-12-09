@@ -194,7 +194,7 @@ def main(argv=None) -> int:
         p.add_argument("--addon-dir", required=True, help="<...>/Interface/AddOns/NextUp")
     sub.choices["write"].add_argument("--note", default="manual")
     m = sub.choices["measure"]
-    m.add_argument("--probe-sv", required=True, help="WTF/Account/<ACCOUNT>/SavedVariables/NextUpProbe.lua (read only)")
+    m.add_argument("--probe-sv", required=True, help="WTF/Account/<ACCOUNT>/SavedVariables/NextUp.lua (read only)")
     m.add_argument("--log", required=True, help="JSON lines log, outside the repo and outside WTF")
     m.add_argument("--timeout", type=float, default=300.0)
     m.add_argument("--poll", type=float, default=0.25)

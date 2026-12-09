@@ -59,6 +59,11 @@ python3 scripts/test-keykit-mount-slot.py
 echo "==> python3 scripts/test-keykit-druid-optimal-poison.py"
 python3 scripts/test-keykit-druid-optimal-poison.py
 
+for t in test-next-up-deny test-next-up-stage0 test-next-up-parse test-next-up-rank; do
+  echo "==> python3 scripts/$t.py"
+  python3 "scripts/$t.py"
+done
+
 if ! command -v luacheck >/dev/null 2>&1; then
   echo "ERROR: luacheck not found on PATH. Install user-level, e.g.:" >&2
   echo "  luarocks --lua-dir=\$(brew --prefix lua@5.4) --lua-version=5.4 --local install luacheck" >&2

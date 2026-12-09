@@ -34,7 +34,7 @@ the first launch:
 1. `python3 scripts/next-up-handoff.py stub --addon-dir <WoW>/_forever_/Interface/AddOns/NextUp` (creates it once).
 2. Start the game once (a new addon folder needs a full restart). `/reload` should print one `NextUp: data seq=...` line.
 3. `python3 scripts/next-up-handoff.py write --addon-dir <...>` rewrites the file atomically; `/reload` picks it up.
-4. Lag: run `python3 scripts/next-up-handoff.py measure --addon-dir <...> --probe-sv <WTF>/Account/<ACCOUNT>/SavedVariables/NextUpProbe.lua --log <outside the repo>/lag.jsonl`
+4. Lag: run `python3 scripts/next-up-handoff.py measure --addon-dir <...> --probe-sv <WTF>/Account/<ACCOUNT>/SavedVariables/NextUp.lua --log <outside the repo>/lag.jsonl` (the game names that file after the addon folder)
    (foreground, stops after `--timeout` seconds or `--max-writes` saves), `/reload` twice in game, then
    `python3 scripts/next-up-handoff.py analyze --log ... --probe-sv ...` says per reload whether the rewrite landed in
    the same reload or one reload later.
