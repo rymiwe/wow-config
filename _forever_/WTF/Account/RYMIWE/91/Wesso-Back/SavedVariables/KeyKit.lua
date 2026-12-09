@@ -17,7 +17,13 @@ KeyKitCharDB = {
 ["barPet"] = 2,
 ["bar4"] = "8full3",
 },
+["direct"] = {
+["ALT-H"] = true,
+},
 ["zygorPlaced"] = true,
+["pendingSlots"] = {
+},
+["formPagingSaved"] = "",
 ["undo"] = {
 ["profile"] = "Holy Optimal paladin, level 42",
 ["set"] = 2,
@@ -271,11 +277,5 @@ nil,
 },
 },
 ["char"] = "Wesso-",
-},
-["pendingSlots"] = {
-},
-["formPagingSaved"] = "",
-["direct"] = {
-["ALT-H"] = true,
 },
 }
