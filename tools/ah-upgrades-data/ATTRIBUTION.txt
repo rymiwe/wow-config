@@ -1,0 +1,32 @@
+Forever upgrade-source cache for tools/ah-upgrades
+==================================================
+
+Data from ForeverDB.net (https://foreverdb.net)
+
+The JSON files in this directory (dungeons.json, quests.json, items-gear.json,
+meta.json) are derived from ForeverDB.net Companion addon data files
+(Loot.lua, Zones.lua, QuestGuide.lua, QuestForever.lua, QuestQuestie.lua,
+Gear.lua, SearchNames.lua), build 1.60.1.71309.
+
+Those upstream files are licensed under the GNU General Public License v3.0
+with ForeverDB.net's additional attribution term (LICENSE.txt section 7(b)).
+Copies of FOREVERDB-LICENSE.txt, FOREVERDB-NOTICE.txt, and FOREVERDB-COPYING.txt
+ship beside this file. Keep the credit and those notices with any redistribution.
+
+QuestieDB-derived race/class fields (via ForeverDB QuestQuestie.lua) are also
+GPL-3.0; see FOREVERDB-NOTICE.txt section 8.
+
+Item stats in items-gear.json are synthesized from ForeverDB Gear.lua. That is
+the preferred, committed source. Missing ForeverDB stats (for example unconfirmed
+caster spell power on some Forever weapons) are left as data gaps and are not
+invented.
+
+The items/ directory is reserved for an optional, capped Wowhead Forever gap fill
+(levels ~30-50, Horde-reachable dungeon boss loot and quest choice rewards, hard
+cap 300). This cache ships with no Wowhead overlays.
+
+Rebuild (offline, Gear.lua only):
+  python3 scripts/build-ah-upgrades-forever-cache.py --fdb /path/to/foreverdb-extract
+
+Committed cache is scoped for push size and offline use near levels 25-55 (Horde).
+Full ForeverDB rebuild: python3 scripts/build-ah-upgrades-forever-cache.py --fdb DIR

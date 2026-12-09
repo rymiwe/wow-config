@@ -1,0 +1,48 @@
+{
+  "_credit": "Data from ForeverDB.net (https://foreverdb.net)",
+  "_fetch_date": "2026-12-08",
+  "_license": "GPL-3.0 with ForeverDB LICENSE.txt section 7(b) attribution",
+  "_license_files": [
+    "FOREVERDB-LICENSE.txt",
+    "FOREVERDB-NOTICE.txt",
+    "FOREVERDB-COPYING.txt"
+  ],
+  "class_bits": {
+    "DRUID": 1024,
+    "HUNTER": 4,
+    "MAGE": 128,
+    "PALADIN": 2,
+    "PRIEST": 16,
+    "ROGUE": 8,
+    "SHAMAN": 64,
+    "WARLOCK": 256,
+    "WARRIOR": 1
+  },
+  "data_gaps": [
+    "ForeverDB Gear.lua omits unconfirmed caster spell power on some Forever weapons (e.g. item 279886 Sacrificial Sword: +48 spell power on Wowhead Forever, absent in Gear.lua). Scores use Gear.lua only.",
+    "Equipped non-gear or missing-from-Gear rows (e.g. shirt 5107, suffix ring 11973, 280766) have no ForeverDB Gear entry; baselines note cache miss.",
+    "Loot rows with drop_pct 0 are skipped (unknown).",
+    "Quests with no Forever/Questie level are omitted."
+  ],
+  "dungeon_count": 23,
+  "dungeon_scope": "all ForeverDB dungeons; trash omitted (boss loot only used); Horde filter at runtime",
+  "foreverdb_build": "1.60.1.71309",
+  "foreverdb_data_version": "2026-12-09.6452ab12",
+  "item_stats_source": "foreverdb-gear.lua",
+  "items_gear_count": 2603,
+  "needed_loot_reward_gear_ids": 3499,
+  "quest_count": 1028,
+  "race_bits": {
+    "DWARF": 4,
+    "GNOME": 64,
+    "HUMAN": 1,
+    "NIGHTELF": 8,
+    "ORC": 2,
+    "SCOURGE": 16,
+    "TAUREN": 32,
+    "TROLL": 128,
+    "UNDEAD": 16
+  },
+  "scope": "rewards; side!=a; level 25-55 or forever_new or id 96078; rebuild full via scripts/build-ah-upgrades-forever-cache.py",
+  "wowhead_overlay_count": 0
+}
