@@ -497,8 +497,16 @@ def best_item_gain(
     armor_score_multiplier=None,
     unknown_armor=None,
 ):
-    """Best choice among item ids: (gain_by_profile, detail) or None."""
+    """Best choice among item ids.
+
+    Returns ((gain_by_profile, detail) | None, exclude_reason).
+    exclude_reason is "two-hand", "armor type", or None when there is no hit
+    for a reason that belongs under already-have / no gain (or unknown meta).
+    """
     best = None
+    saw_twohand = False
+    saw_armor = False
+    saw_scored = False
     for iid in item_ids:
         meta = store.meta(iid)
         rec, _how = store.get(iid)
@@ -512,6 +520,7 @@ def best_item_gain(
         target = inv_slots[inv]
         # AH parity: skip off-hands/shields when worn main hand is a two-hander.
         if offhand_blocked and target == [17]:
+            saw_twohand = True
             continue
         gains = {}
         detail = None
@@ -533,10 +542,15 @@ def best_item_gain(
             g = score(rec["stats"], w) * mult - b
             gains[w["profile"]] = round(g, 3)
             any_profile = True
-        if not ok or not any_profile:
+        if not ok:
+            continue
+        if not any_profile:
+            if armor_valid_now is not None:
+                saw_armor = True
             continue
         primary = weights[0]["profile"]
         if gains.get(primary, 0) <= EPS and all(v <= EPS for v in gains.values()):
+            saw_scored = True
             continue
         detail = {
             "id": iid,
@@ -549,7 +563,13 @@ def best_item_gain(
         }
         if best is None or gains[primary] > best[0][primary]:
             best = (gains, detail)
-    return best
+    if best is not None:
+        return best, None
+    if saw_twohand and not saw_scored:
+        return None, "two-hand"
+    if saw_armor and not saw_scored:
+        return None, "armor type"
+    return None, None
 
 
 def dungeon_level_window(level: int) -> tuple[int, int]:
@@ -596,7 +616,7 @@ def rank_dungeons(ctx) -> dict:
                 if p <= 0:
                     unknown_drops += 1
                     continue
-                hit = best_item_gain(
+                hit, _excl = best_item_gain(
                     [loot["item_id"]], store, ctx["weights"], ctx["base"], ctx["worn"],
                     ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
                     ctx["slot_baseline"], ctx["replaces_text"], ctx["slot_label"],
@@ -675,6 +695,8 @@ def rank_quests(ctx) -> dict:
     rows = []
     unknown_rows = []
     already_rows = []
+    excluded_twohand_rows = []
+    excluded_armor_rows = []
     prereq_rows = []
     ineligible_faction_rows = []
     gaps = []
@@ -735,7 +757,7 @@ def rank_quests(ctx) -> dict:
         reward_ids = list(q.get("rewards_choice") or []) + list(q.get("rewards_given") or [])
         if not reward_ids:
             continue
-        hit = best_item_gain(
+        hit, exclude_reason = best_item_gain(
             reward_ids, ctx["store"], ctx["weights"], ctx["base"], ctx["worn"],
             ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
             ctx["slot_baseline"], ctx["replaces_text"], ctx["slot_label"],
@@ -799,6 +821,14 @@ def rank_quests(ctx) -> dict:
             already_rows.append(row)
             continue
         if not hit:
+            if exclude_reason == "two-hand":
+                row["status"] = "excluded (two-hand)"
+                excluded_twohand_rows.append(row)
+                continue
+            if exclude_reason == "armor type":
+                row["status"] = "excluded (armor type)"
+                excluded_armor_rows.append(row)
+                continue
             row["already_reason"] = "no gain"
             row["status"] = "no gain"
             already_rows.append(row)
@@ -813,6 +843,8 @@ def rank_quests(ctx) -> dict:
     rows.sort(key=lambda r: (-r["gains"][primary], r["id"]))
     unknown_rows.sort(key=lambda r: (-r["gains"][primary], r["id"]))
     already_rows.sort(key=lambda r: (r.get("already_reason") or "", r["id"]))
+    excluded_twohand_rows.sort(key=lambda r: r["id"])
+    excluded_armor_rows.sort(key=lambda r: r["id"])
     prereq_rows.sort(key=lambda r: (r.get("status") or "", r["id"]))
     ineligible_faction_rows.sort(key=lambda r: (r.get("faction") or "", r["id"]))
     if completion_unknown:
@@ -838,6 +870,16 @@ def rank_quests(ctx) -> dict:
             f"{len(already_rows)} quests listed under already have / completed "
             "(completed, reward already worn, or no scored reward); not ranked"
         )
+    if excluded_twohand_rows:
+        gaps.append(
+            f"{len(excluded_twohand_rows)} quests listed under excluded (two-hand) "
+            "(off-hand/shield rewards only while worn main hand is a two-hander); not ranked"
+        )
+    if excluded_armor_rows:
+        gaps.append(
+            f"{len(excluded_armor_rows)} quests listed under excluded (armor type) "
+            "(Zygor armor rule rejected every reward under this profile); not ranked"
+        )
     if ineligible_faction_rows:
         gaps.append(
             f"{len(ineligible_faction_rows)} quests listed under ineligible (faction) "
@@ -847,6 +889,8 @@ def rank_quests(ctx) -> dict:
         "rows": rows,
         "unknown_rows": unknown_rows,
         "already_rows": already_rows,
+        "excluded_twohand_rows": excluded_twohand_rows,
+        "excluded_armor_rows": excluded_armor_rows,
         "prereq_rows": prereq_rows,
         "ineligible_faction_rows": ineligible_faction_rows,
         "gaps": gaps,
@@ -984,6 +1028,32 @@ def render_quests(ctx, ranked, hdr) -> dict:
         lines = list(hdr) + [""]
         lines += [f"## Quests ({profile}): best choice-reward score gain", ""]
         lines += _quest_table_lines(table_rows[: ctx["top"]], profile)
+        excluded_twohand = sorted(
+            ranked.get("excluded_twohand_rows") or [],
+            key=lambda r: r["id"],
+        )
+        if excluded_twohand:
+            lines += [
+                "",
+                "## excluded (two-hand) (not ranked)",
+                "Choice rewards are only off-hand or shield while the worn main hand is a "
+                "two-hander. Not ranked; not listed under already have / completed.",
+                "",
+            ]
+            lines += _quest_table_lines(excluded_twohand, profile)
+        excluded_armor = sorted(
+            ranked.get("excluded_armor_rows") or [],
+            key=lambda r: r["id"],
+        )
+        if excluded_armor:
+            lines += [
+                "",
+                "## excluded (armor type) (not ranked)",
+                "Every reward failed the Zygor armor rule under this profile "
+                "(Item-ItemScore.lua validity). Not ranked; not listed under already have / completed.",
+                "",
+            ]
+            lines += _quest_table_lines(excluded_armor, profile)
         already = sorted(
             list(ranked.get("already_rows") or []) + profile_no_gain,
             key=lambda r: (r.get("already_reason") or "", r["id"]),

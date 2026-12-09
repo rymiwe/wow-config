@@ -87,6 +87,8 @@ def ranked_quest_block(text: str, profile: str) -> str:
         return ""
     stop = -1
     for marker in (
+        "## excluded (two-hand)",
+        "## excluded (armor type)",
         "## ineligible (faction)",
         "## eligibility unknown",
         "## already have",

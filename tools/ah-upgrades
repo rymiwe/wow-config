@@ -6,7 +6,9 @@ Reads local files only (no network, no model calls):
                   Required for --rank slot|gpg|combined (AH half). Optional for dungeons|quests.
   --items-cache   Wowhead tooltip JSON per item: <id>.json, or <id>_b<bonus>.json for a suffix variant
                   Required for AH ranks; optional for dungeon/quest when --forever-data covers items.
-  --item-csv      Wago Item.csv (ClassID, SubclassID, InventoryType per item id); AH ranks only
+  --item-csv      Wago Item.csv (ClassID, SubclassID, InventoryType per item id);
+                  Required for AH ranks. Optional for dungeon/quest/combined: falls back here when
+                  ForeverDB gear cache misses the worn main-hand InventoryType (two-hand rule).
   --weights       one JSON file per profile (repeatable; a directory takes every *.json in it)
   --equipped      equipped_slot_map.json (Zygor per-slot scores, optionally exact items)
   --gearsnap      GearSnap SavedVariables file (optional; exact equipped links, suffixes included)
@@ -256,6 +258,24 @@ def read_item_csv(path: Path):
         for r in csv.DictReader(fh):
             out[int(r["ID"])] = (int(r["ClassID"]), int(r["SubclassID"]), int(r["InventoryType"]))
     return out
+
+
+def item_meta(item_id, *lookups):
+    """(ClassID, SubclassID, InventoryType) from the first lookup that hits.
+
+    Each lookup is a callable(item_id) -> tuple|None or a mapping. Shared by AH and
+    sources so the worn main-hand two-hand check cannot diverge (ForeverDB first,
+    then --item-csv).
+    """
+    if not item_id:
+        return None
+    for lu in lookups:
+        if lu is None:
+            continue
+        meta = lu(item_id) if callable(lu) else lu.get(item_id)
+        if meta is not None:
+            return meta
+    return None
 
 
 def parse_tooltip(html: str):
@@ -749,7 +769,7 @@ def run(a) -> dict:
 
     # Worn main hand is a two-hander? Then off-hand candidates cannot be worn (pairing is not modeled).
     mh = worn[16]
-    mh_meta = item_csv.get(mh["item_id"]) if mh["item_id"] else None
+    mh_meta = item_meta(mh["item_id"], item_csv)
     mh_twohand = bool(mh_meta and mh_meta[2] == INV_TWO_HAND)
     offhand_blocked = mh_twohand
     twohand_note = None
@@ -1030,10 +1050,15 @@ def run_sources(a) -> dict:
         def get(self, item_id, bonus_ids=()):
             return store.get(item_id, bonus_ids)
 
+    item_csv = read_item_csv(Path(a.item_csv)) if a.item_csv else {}
     unknown_armor = {"unknown_armor_subclass": 0}
+
+    def _meta_lookup(iid):
+        return item_meta(iid, store.meta, item_csv)
+
     base, base_notes, worn = build_baselines(
         weights, snap_rec, equipped, _StoreCache(), playerlevel=level,
-        meta_lookup=store.meta, unknown_armor=unknown_armor,
+        meta_lookup=_meta_lookup, unknown_armor=unknown_armor,
     )
     scored_slots = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17]
     if snap_rec:
@@ -1050,9 +1075,9 @@ def run_sources(a) -> dict:
     for note in warn_notes:
         print(note, file=sys.stderr)
 
-    # Same two-hand / off-hand rule as AH (tools/ah-upgrades ~mh_twohand / offhand_blocked).
+    # Same two-hand / off-hand rule as AH: ForeverDB meta, then --item-csv (shared item_meta).
     mh = worn.get(16) or {}
-    mh_meta = store.meta(mh["item_id"]) if mh.get("item_id") else None
+    mh_meta = item_meta(mh.get("item_id"), store.meta, item_csv)
     mh_twohand = bool(mh_meta and mh_meta[2] == INV_TWO_HAND)
     offhand_blocked = mh_twohand
     if mh_twohand:
@@ -1155,7 +1180,10 @@ def main(argv=None) -> int:
     ap.add_argument("--prices", help="TSM AppData.lua (required for slot/gpg/combined AH)")
     ap.add_argument("--realm", default="Normal-Horde", help="TSM AppData realm key")
     ap.add_argument("--items-cache", help="tooltip JSON directory (AH; optional for dungeon/quest)")
-    ap.add_argument("--item-csv", help="Wago Item.csv (AH ranks)")
+    ap.add_argument(
+        "--item-csv",
+        help="Wago Item.csv (required for AH; optional dungeon/quest fallback for worn MH InventoryType)",
+    )
     ap.add_argument("--equipped", help="equipped_slot_map.json; optional when --gearsnap covers every scored slot")
     ap.add_argument("--max-price", help="budget cap for the per-slot / combined AH view, e.g. 1g, 50s")
     ap.add_argument("--rank", choices=["slot", "gpg", "dungeons", "quests", "combined"], default="slot",

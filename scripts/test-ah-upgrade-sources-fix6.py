@@ -622,9 +622,17 @@ def test_twohand_item_csv_fallback_all_views() -> None:
                     fail(f"plate quest 98001 must stay ranked:\n{ranked}")
             if rank == "combined":
                 combined = section_after(blob, "## Combined top 5")
-                assert_no_shields(combined, "combined top 5")
+                # Combined file is followed by dungeon/quest dumps under =====; only the
+                # combined table must be shield-free (excluded quest titles may name shields).
+                stop = combined.find("=====")
+                combined_only = combined if stop < 0 else combined[:stop]
+                assert_no_shields(combined_only, "combined top 5")
             if rank == "slot":
-                assert_no_shields(blob, "AH slot view")
+                # AH budget table only (header notes are fine).
+                ah_table = section_after(blob, "## zygor-ret")
+                stop = ah_table.find("=====")
+                ah_only = ah_table if stop < 0 else ah_table[:stop]
+                assert_no_shields(ah_only, "AH slot view")
                 if "offhand_with_twohand_baseline" not in blob:
                     fail("AH view must count offhand_with_twohand_baseline skips")
 
