@@ -468,9 +468,13 @@ def test_twohand_excludes_offhands_in_sources() -> None:
                     fail(f"plate quest 98001 must stay ranked:\n{ranked}")
             if rank == "combined":
                 combined = section_after(blob, "## Combined top 5")
+                # Combined dump appends dungeon/quest sections under =====; excluded
+                # quest rows may name shields. Only the combined table must be clear.
+                stop = combined.find("=====")
+                combined_only = combined if stop < 0 else combined[:stop]
                 for bad in ("Savage Boars Guard", "Aegis of the Scarlet Commander", "Thornwoven Shield"):
-                    if bad in combined:
-                        fail(f"combined top 5 must exclude {bad}:\n{combined}")
+                    if bad in combined_only:
+                        fail(f"combined top 5 must exclude {bad}:\n{combined_only}")
 
         # One-hand worn: shields may rank again.
         forever2, weights2 = make_world(td / "oh", worn_mh=950017)
