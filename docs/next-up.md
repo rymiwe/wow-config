@@ -21,6 +21,15 @@ shop, P4 dungeon), then what it left out and what it did not evaluate. Every con
 weights, row caps, the solo set, the budget reserve) is in `tools/next-up-data/constants.json`; they are guesses
 until the output has been compared with what you actually do.
 
+Gear baseline (fix 1, 2026-12-09): gear gains (auction picks, dungeon and quest gains) are scored against the best
+item the target spec (`solo_set`, Retribution) can use in that slot, taken from the worn items, the bags and that
+spec's saved equipment set (`tools/next_up_baseline.py`). GearSnap stores saved sets as plain item ids, so a
+random-suffix item loses its suffix there; the AI Quest Helper bag list keeps the full name, and when that name
+equals the tooltip title of a cached suffix variant (`<id>_b<bonus>.json`) the variant is used. If the saved set's
+item for a slot has no stats in the caches, that slot is left as saved and a note says so. The two-hand rule is
+kept: a two-hander never gets an off-hand added to its baseline. The P0 "equip your set" row still compares what is
+worn with the saved sets.
+
 The guide addon's guide text is read from the installed addon at run time, in memory only. It is never copied,
 saved, committed or shipped, and the test fixtures under `scripts/fixtures/next-up/` are invented guides.
 

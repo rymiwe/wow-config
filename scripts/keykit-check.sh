@@ -59,7 +59,7 @@ python3 scripts/test-keykit-mount-slot.py
 echo "==> python3 scripts/test-keykit-druid-optimal-poison.py"
 python3 scripts/test-keykit-druid-optimal-poison.py
 
-for t in test-next-up-deny test-next-up-stage0 test-next-up-parse test-next-up-rank; do
+for t in test-next-up-deny test-next-up-stage0 test-next-up-parse test-next-up-rank test-next-up-baseline; do
   echo "==> python3 scripts/$t.py"
   python3 "scripts/$t.py"
 done
