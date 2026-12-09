@@ -168,6 +168,26 @@ def test_degraded(rank, parse, c) -> None:
     eq(res2["empty_message"], "Nothing urgent. Keep following Zygor.", "empty message")
 
 
+def test_budget_and_stretch(rank, parse, c) -> None:
+    b = bundle(parse)
+    b["gear"]["ah"] = [
+        {"name": "Big Helm", "slot": "Head", "gain": 5.0, "price_c": 60000, "gpg": 9.0, "replaces": "Old Hat"},
+        {"name": "Big Boots", "slot": "Feet", "gain": 4.0, "price_c": 50000, "gpg": 8.0, "replaces": "Old Boots"},
+        {"name": "Small Ring", "slot": "Finger", "gain": 1.0, "price_c": 10000, "gpg": 1.0, "replaces": "Old Ring"},
+    ]
+    b["gear"]["dungeons"].append({"name": "Far Keep", "level_min": 44, "level_max": 54, "expected": {"p": 40.0}, "items": []})
+    res = rank.rank_actions(b, c, NOW, top=8)
+    shop = next(r for r in res["rows"] if r["kind"] == "shop")
+    eq([p["name"] for p in shop["detail"]["picks"]], ["Big Helm", "Small Ring"], "picks must fit the budget together")
+    eq(shop["detail"]["total_c"], 70000, "total spend")
+    if "about 7g" not in shop["title"]:
+        fail(f"title must name the total, not the per-item cap: {shop['title']}")
+    if any(r["kind"] == "dungeon" and "Far Keep" in r["title"] for r in res["rows"] + res["hidden"]):
+        fail("a dungeon whose minimum level is above yours is not a next action")
+    if "dungeon Far Keep: stretch (min level 44, you are 42)" not in res["suppressed"]:
+        fail(f"stretch dungeon must be listed as left out: {res['suppressed']}")
+
+
 def test_cli() -> None:
     cli = TOOLS / "next-up"
     if not cli.exists():
@@ -208,6 +228,7 @@ def main() -> None:
     test_travel(rank, c)
     test_rank(rank, parse, c)
     test_degraded(rank, parse, c)
+    test_budget_and_stretch(rank, parse, c)
     test_cli()
     print("test-next-up-rank: ok")
 
