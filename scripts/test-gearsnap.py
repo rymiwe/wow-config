@@ -37,16 +37,25 @@ local worn = { [1] = "|cff1eff00|Hitem:100:::::::::::::|h[Placeholder Helm]|h|r"
 function GetInventoryItemLink(unit, slot) assert(unit == "player"); return worn[slot] end
 function UnitName() return "Tester" end
 function UnitClass() return "Paladin", "PALADIN" end
+function UnitRace() return "Undead", "Scourge" end
+function UnitFactionGroup() return "Horde" end
 function UnitLevel() return 40 end
 function GetRealmName() return "Placeholder" end
 function time() return now end
+C_QuestLog = {
+  GetAllCompletedQuestIDs = function() return { 96078, 100, 96078, 50 } end,
+}
 dofile(LUA_PATH)
 table.sort(events)
 print("events=" .. table.concat(events, ","))
 handler(nil, "PLAYER_ENTERING_WORLD")
 local rec = GearSnapDB["Tester - Placeholder"]
 assert(rec, "record missing")
-print(string.format("level=%s class=%s time=%s", rec.level, rec.class, rec.time))
+print(string.format("level=%s class=%s race=%s faction=%s time=%s",
+  rec.level, rec.class, tostring(rec.race), tostring(rec.faction), rec.time))
+local cq = {}
+for i, id in ipairs(rec.completedQuests) do cq[i] = tostring(id) end
+print("completedQuests=" .. table.concat(cq, ","))
 for slot = 1, 19 do
   assert(rec.slots[slot] ~= nil, "slot " .. slot .. " is nil, must be a link or false")
 end
@@ -111,7 +120,8 @@ def assert_behavior() -> None:
     lines = out.stdout.splitlines()
     want = [
         "events=PLAYER_ENTERING_WORLD,PLAYER_EQUIPMENT_CHANGED,PLAYER_LOGOUT",
-        "level=40 class=PALADIN time=1796691897",
+        "level=40 class=PALADIN race=Scourge faction=Horde time=1796691897",
+        "completedQuests=50,100,96078",
         "slot1=|cff1eff00|Hitem:100:::::::::::::|h[Placeholder Helm]|h|r",
         "slot2=false",
         "slot16=|cff1eff00|Hitem:200:::::::::40:1486:::1:9999|h[Placeholder Blade]|h|r",
@@ -132,6 +142,8 @@ end
 function GetInventoryItemLink() return nil end
 function UnitName() return PLAYER_NAME end
 function UnitClass() return "Paladin", "PALADIN" end
+function UnitRace() return "Undead", "Scourge" end
+function UnitFactionGroup() return "Horde" end
 function UnitLevel() return 40 end
 function time() return 1796691897 end
 function GetRealmName() return REALM end
@@ -186,12 +198,62 @@ def assert_realm_fallback() -> None:
         fail(f"empty player name must save nothing, got {got}")
 
 
+FALLBACK_QUEST_HARNESS = r"""
+function CreateFrame()
+  local f = {}
+  function f:RegisterEvent() end
+  function f:SetScript(kind, fn) handler = fn end
+  return f
+end
+function GetInventoryItemLink() return nil end
+function UnitName() return "Tester" end
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitRace() return "Undead", "Scourge" end
+function UnitFactionGroup() return "Horde" end
+function UnitLevel() return 40 end
+function time() return 1796691897 end
+function GetRealmName() return "Placeholder" end
+C_QuestLog = nil
+function GetQuestsCompleted() return { [96078] = true, [12] = true, [12] = true } end
+dofile(LUA_PATH)
+handler(nil, "PLAYER_ENTERING_WORLD")
+local rec = GearSnapDB["Tester - Placeholder"]
+local cq = {}
+for i, id in ipairs(rec.completedQuests) do cq[i] = tostring(id) end
+print("fallback_completedQuests=" .. table.concat(cq, ","))
+"""
+
+
+def assert_quest_fallback() -> None:
+    lua = shutil.which("lua") or shutil.which("lua5.1") or shutil.which("luajit")
+    if not lua:
+        print("test-gearsnap: lua not found, skipping the quest fallback check")
+        return
+    with tempfile.TemporaryDirectory() as td:
+        harness = Path(td) / "quests.lua"
+        harness.write_text(f'LUA_PATH = "{LUA.as_posix()}"\n' + FALLBACK_QUEST_HARNESS, encoding="utf-8")
+        out = subprocess.run([lua, str(harness)], capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        fail(f"quest fallback harness failed:\n{out.stdout}\n{out.stderr}")
+    if out.stdout.splitlines() != ["fallback_completedQuests=12,96078"]:
+        fail(f"quest fallback output differs:\n{out.stdout}")
+
+
+def assert_toc_version() -> None:
+    toc = TOC.read_text(encoding="utf-8")
+    if not re.search(r"^## Version: 1\.2\s*$", toc, re.M):
+        fail("GearSnap.toc Version must be 1.2 after the completed-quest fields")
+
+
 def main() -> None:
     assert_toc()
+    assert_toc_version()
     assert_source()
     assert_behavior()
     assert_realm_fallback()
+    assert_quest_fallback()
     print("test-gearsnap: ok")
 
 if __name__ == "__main__":
     main()
+
