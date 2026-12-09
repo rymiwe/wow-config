@@ -937,6 +937,10 @@ def run_sources(a) -> dict:
         "top": a.top,
         "include_unknown_eligibility": bool(getattr(a, "include_unknown_eligibility", False)),
     }
+    if completed is not None:
+        qdoc = sources.load_json(forever_dir / "quests.json")
+        qids = {int(q["id"]) for q in qdoc.get("quests") or []}
+        ctx["completed_coverage"] = (sum(1 for i in completed if i in qids), len(completed))
     hdr = sources.sources_header(ctx)
     files = {}
     if a.rank in ("dungeons", "combined"):

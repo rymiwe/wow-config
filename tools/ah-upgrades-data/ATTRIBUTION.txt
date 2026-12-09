@@ -13,6 +13,12 @@ from Atlas.lua zones[]; sides match Zones.lua field 2
 (https://foreverdb.net/downloads/addon-data/Zones.lua). Contested (C) and
 both/neutral (B) zones do not resolve quest faction.
 
+quests.json may include prereq_stub rows: ForeverDB QuestForever.lua nodes added
+so reward quests can walk immediate missing prereq links. Stubs have no rewards
+and are not ranked. Source:
+https://foreverdb.net/downloads/addon-data/QuestForever.lua
+
+
 Those upstream files are licensed under the GNU General Public License v3.0
 with ForeverDB.net's additional attribution term (LICENSE.txt section 7(b)).
 Copies of FOREVERDB-LICENSE.txt, FOREVERDB-NOTICE.txt, and FOREVERDB-COPYING.txt

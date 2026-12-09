@@ -340,9 +340,10 @@ def build_quests(fdb: Path) -> dict:
         zone = zone_name(gparts[0]) if gparts else ""
 
         prev = []
-        if fparts and len(fparts) > 13 and fparts[13]:
-            for tok in re.split(r"[, ]+", fparts[13]):
-                if tok.isdigit():
+        # Forever qfQuests: prereq id(s) at field 8; 0 means none.
+        if fparts and len(fparts) > 8 and fparts[8] and fparts[8] != "0":
+            for tok in re.split(r"[, ]+", fparts[8]):
+                if tok.isdigit() and int(tok) > 0:
                     prev.append(int(tok))
         if gparts and len(gparts) > 11 and gparts[11]:
             for tok in re.split(r"[, ]+", gparts[11].replace("f", "")):

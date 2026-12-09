@@ -341,12 +341,12 @@ def make_fix1_world(td: Path):
                         "zone": "Stranglethorn Vale",
                         "group_size": None,
                         "elite_or_group": False,
-                        "prereqs": [95775],
+                        "prereqs": [],
                         "rewards_given": [],
                         "rewards_choice": [920023],
                         "reward_source": "f",
                         "forever_new": True,
-                        "chain_length": 5,
+                        "chain_length": 1,
                     },
                     {
                         "id": 5001,
@@ -494,14 +494,21 @@ def section_after(text: str, heading: str) -> str:
 
 
 def ranked_quest_block(text: str, profile: str) -> str:
-    """Quest table for one profile, stopping before eligibility-unknown section."""
+    """Quest table for one profile, stopping before held-out sections."""
     hdr = f"## Quests ({profile}):"
     chunk = section_after(text, hdr)
     if not chunk:
         return ""
-    stop = chunk.find("## eligibility unknown")
-    if stop < 0:
-        stop = chunk.find("===== ")
+    stop = -1
+    for marker in (
+        "## eligibility unknown",
+        "## already have",
+        "## prereqs incomplete",
+        "===== ",
+    ):
+        i = chunk.find(marker)
+        if i >= 0 and (stop < 0 or i < stop):
+            stop = i
     return chunk if stop < 0 else chunk[:stop]
 
 
@@ -527,7 +534,9 @@ def test_quest_eligibility_unknown_and_warlock_zone() -> None:
         if "faction unknown" not in out.stdout and "eligibility unknown" not in out.stdout.lower():
             fail("unknown-eligibility section/markers missing from quests output")
         if "2341" not in out.stdout or "2361" not in out.stdout:
-            fail("2341/2361 must still appear in eligibility-unknown listing")
+            fail("2341/2361 must still appear outside the ranked list")
+        if "prereqs unknown" not in out.stdout.lower():
+            fail("2341/2361 with missing prereq links must be marked prereqs unknown")
         if "4786" in ranked_quest_block(out.stdout, "zygor-holy"):
             fail("4786 Warlock-zone quest must not be ranked for a Paladin")
 
@@ -536,9 +545,9 @@ def test_quest_eligibility_unknown_and_warlock_zone() -> None:
         )
         if out_inc.returncode != 0:
             fail(out_inc.stderr)
-        # Flag appends unknowns after known-eligible rows in the ranked table body.
+        # Flag appends eligibility-unknowns; prereq-blocked rows stay in their section.
         if "2341" not in out_inc.stdout:
-            fail("--include-unknown-eligibility must surface 2341")
+            fail("2341 must remain visible under prereqs incomplete")
 
         out_c = run_tool(td, forever, weights, "combined")
         if out_c.returncode != 0:

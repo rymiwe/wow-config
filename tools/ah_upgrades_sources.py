@@ -197,6 +197,34 @@ def side_from_zone(zone: str, zone_sides: dict[str, str]) -> str:
     return ""
 
 
+def prereq_chain_status(quest: dict, by_id: dict, completed: set[int], seen=None):
+    """Walk the full prereq chain against completedQuests.
+
+    Returns:
+      ('ok', None) when every cached ancestor is completed (or there are no prereqs),
+      ('needs', id) when a cached ancestor is incomplete (prefers a direct parent),
+      ('unknown', None) when any link is missing from the cache.
+    Missing links are never treated as satisfied.
+    """
+    if seen is None:
+        seen = set()
+    qid = int(quest["id"])
+    if qid in seen:
+        return "ok", None
+    seen.add(qid)
+    for pid in quest.get("prereqs") or []:
+        pid = int(pid)
+        prev = by_id.get(pid)
+        if prev is None:
+            return "unknown", None
+        if pid not in completed:
+            return "needs", pid
+        st, need = prereq_chain_status(prev, by_id, completed, seen)
+        if st != "ok":
+            return st, need
+    return "ok", None
+
+
 def side_from_races_mask(mask) -> str:
     """Infer Forever side token from a race mask, or '' when mixed/unknown."""
     if mask is None or mask == 0:
@@ -527,6 +555,7 @@ def rank_quests(ctx) -> dict:
     rows = []
     unknown_rows = []
     already_rows = []
+    prereq_rows = []
     gaps = []
     completion_unknown = ctx["completed"] is None
     skipped_unknown_level = 0
@@ -612,6 +641,16 @@ def rank_quests(ctx) -> dict:
             row["status"] = "completed"
             already_rows.append(row)
             continue
+        if ctx["completed"] is not None:
+            pst, need = prereq_chain_status(q, by_id, ctx["completed"])
+            if pst == "unknown":
+                row["status"] = "prereqs unknown"
+                prereq_rows.append(row)
+                continue
+            if pst == "needs":
+                row["status"] = f"needs {need} first"
+                prereq_rows.append(row)
+                continue
         if not hit or gains.get(primary, 0) <= EPS:
             worn_ids = {
                 w.get("item_id")
@@ -633,6 +672,7 @@ def rank_quests(ctx) -> dict:
     rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
     unknown_rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
     already_rows.sort(key=lambda r: (r.get("already_reason") or "", r["id"]))
+    prereq_rows.sort(key=lambda r: (r.get("status") or "", r["id"]))
     if completion_unknown:
         gaps.append("all quests flagged completion unknown (no completedQuests in snapshot)")
     if skipped_unknown_level:
@@ -645,6 +685,11 @@ def rank_quests(ctx) -> dict:
             "(empty side/masks after deriving zone-class, zone-faction, and cached prereqs); "
             "pass --include-unknown-eligibility to append them after known-eligible rows"
         )
+    if prereq_rows:
+        gaps.append(
+            f"{len(prereq_rows)} quests held out: incomplete or unknown prereq chains "
+            "(needs <id> first / prereqs unknown)"
+        )
     if already_rows:
         gaps.append(
             f"{len(already_rows)} quests listed under already have / completed "
@@ -654,6 +699,7 @@ def rank_quests(ctx) -> dict:
         "rows": rows,
         "unknown_rows": unknown_rows,
         "already_rows": already_rows,
+        "prereq_rows": prereq_rows,
         "gaps": gaps,
         "completion_unknown": completion_unknown,
         "source": "tools/ah-upgrades-data/quests.json",
@@ -779,6 +825,20 @@ def render_quests(ctx, ranked, hdr) -> dict:
                 "",
             ]
             lines += _quest_table_lines(already, profile)
+        prereq_blocked = sorted(
+            ranked.get("prereq_rows") or [],
+            key=lambda r: (r.get("status") or "", r["id"]),
+        )
+        if prereq_blocked:
+            lines += [
+                "",
+                "## prereqs incomplete (not ranked)",
+                "Available only when every earlier quest in the ForeverDB prereq chain is in "
+                "completedQuests. Status is 'needs <id> first' for an incomplete cached link, "
+                "or 'prereqs unknown' when a link is missing from the cache (never treated as done).",
+                "",
+            ]
+            lines += _quest_table_lines(prereq_blocked, profile)
         if unknown:
             lines += [
                 "",
@@ -875,6 +935,10 @@ def sources_header(ctx) -> list:
         f"Equipped baseline: {ctx['snap_note']}",
         "Profiles: " + ", ".join(f"{w['profile']} ({w['confidence']})" for w in ctx["weights"]),
     ]
+    cov = ctx.get("completed_coverage")
+    if cov is not None:
+        have, total = cov
+        lines.append(f"completed ids in cache: {have} of {total}")
     for n in ctx["identity_notes"]:
         lines.append(f"Note: {n}")
     for n in ctx.get("base_notes") or []:
