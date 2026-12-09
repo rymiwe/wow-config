@@ -1,6 +1,18 @@
 """Dungeon / quest / combined upgrade-source rankings for tools/ah-upgrades.
 
 Reads committed Forever caches under --forever-data (offline). Does not touch the network.
+
+Quest eligibility (fix round 1):
+  Empty Forever/Questie side is not "available to all". Derive faction and class from
+  cached fields only: side, races_mask, classes_mask, QuestGuide zone when it is a class
+  name (Warlock, Warrior, ...; professions like Blacksmithing are not class locks), and
+  the same fields on prerequisite quests present in the cache. Contested zone names do
+  not resolve faction. When faction is still unknown after derivation, keep the quest,
+  mark it, exclude it from the default ranked list and combined top 5, and list it under
+  "eligibility unknown (not ranked)". Pass --include-unknown-eligibility to append those
+  rows after every known-eligible quest. A filled side with a null classes_mask (and no
+  class-zone / chain class) means unrestricted class, so side=h quests like 96078 stay
+  ranked. A derived class that excludes the player drops the quest entirely.
 """
 from __future__ import annotations
 
@@ -9,6 +21,39 @@ import re
 from pathlib import Path
 
 EPS = 1e-9
+
+# QuestGuide "zone" strings that are class locks (not world zones, not professions).
+CLASS_ZONE_NAMES = {
+    "WARRIOR": "WARRIOR",
+    "PALADIN": "PALADIN",
+    "HUNTER": "HUNTER",
+    "ROGUE": "ROGUE",
+    "PRIEST": "PRIEST",
+    "SHAMAN": "SHAMAN",
+    "MAGE": "MAGE",
+    "WARLOCK": "WARLOCK",
+    "DRUID": "DRUID",
+}
+# Explicit non-class QuestGuide zones so profession rows stay faction/class-unknown when
+# side/masks are empty (Blacksmithing is not a class restriction).
+PROFESSION_ZONE_NAMES = {
+    "BLACKSMITHING",
+    "COOKING",
+    "ENGINEERING",
+    "FISHING",
+    "LEATHERWORKING",
+    "TAILORING",
+    "HERBALISM",
+    "MINING",
+    "SKINNING",
+    "ALCHEMY",
+    "ENCHANTING",
+    "FIRST AID",
+}
+
+# Classic race bit unions for inferring faction from races_mask when side is empty.
+ALLY_RACE_BITS = 1 | 4 | 8 | 64  # Human, Dwarf, Night Elf, Gnome
+HORDE_RACE_BITS = 2 | 16 | 32 | 128  # Orc, Undead/Scourge, Tauren, Troll
 
 # Imported-compatible pieces are passed in from ah-upgrades to avoid circular imports.
 
@@ -113,22 +158,169 @@ def resolve_identity(snap_rec, args):
     return int(level), cls, race, faction, completed, notes
 
 
+def side_from_races_mask(mask) -> str:
+    """Infer Forever side token from a race mask, or '' when mixed/unknown."""
+    if mask is None or mask == 0:
+        return ""
+    ally = bool(mask & ALLY_RACE_BITS)
+    horde = bool(mask & HORDE_RACE_BITS)
+    if horde and not ally:
+        return "h"
+    if ally and not horde:
+        return "a"
+    return ""
+
+
+def class_from_zone(zone: str, class_bits: dict) -> int | None:
+    """QuestGuide zone class name -> classes_mask bit, else None. Professions are ignored."""
+    if not zone:
+        return None
+    key = zone.strip().upper()
+    if key in PROFESSION_ZONE_NAMES:
+        return None
+    cls = CLASS_ZONE_NAMES.get(key)
+    if not cls:
+        return None
+    bit = class_bits.get(cls)
+    return int(bit) if bit is not None else None
+
+
 def side_ok(quest_side: str, faction: str) -> bool:
+    """Known side must match. Empty side is not OK; callers treat it as faction-unknown."""
     if not quest_side:
-        return True
+        return False
     if faction.lower().startswith("h"):
         return quest_side == "h"
     if faction.lower().startswith("a"):
         return quest_side == "a"
-    return True
+    return False
 
 
 def mask_ok(mask, bit: int | None) -> bool:
+    """Known non-zero mask must include bit. None/0 means unrestricted only when eligibility is known."""
     if mask is None or mask == 0:
-        return True  # unknown / unrestricted
-    if bit is None:
         return True
+    if bit is None:
+        return False
     return bool(mask & bit)
+
+
+def resolve_quest_eligibility(quest: dict, by_id: dict, class_bits: dict, seen=None) -> dict:
+    """Derive side / classes_mask from the quest and cached prereqs. No outside lore.
+
+    Returns keys:
+      side, classes_mask, races_mask,
+      faction_known, class_known,
+      faction_label ('h'/'a'/'unknown'), class_label ('unrestricted'|'unknown'|class name),
+      sources (short tags for gaps/docs).
+    """
+    if seen is None:
+        seen = set()
+    qid = int(quest["id"])
+    if qid in seen:
+        return {
+            "side": "",
+            "classes_mask": None,
+            "races_mask": None,
+            "faction_known": False,
+            "class_known": False,
+            "faction_label": "unknown",
+            "class_label": "unknown",
+            "sources": [],
+        }
+    seen.add(qid)
+
+    side = (quest.get("side") or "").strip().lower()
+    races_mask = quest.get("races_mask")
+    classes_mask = quest.get("classes_mask")
+    sources = []
+    if side in ("a", "h"):
+        sources.append("side")
+    else:
+        side = ""
+    if races_mask is not None:
+        sources.append("races_mask")
+        inferred = side_from_races_mask(races_mask)
+        if not side and inferred:
+            side = inferred
+            sources.append("races_mask->side")
+    if classes_mask is not None and classes_mask != 0:
+        sources.append("classes_mask")
+    zone_bit = class_from_zone(quest.get("zone") or "", class_bits)
+    if zone_bit is not None:
+        sources.append("zone-class")
+        classes_mask = zone_bit if classes_mask in (None, 0) else (classes_mask | zone_bit)
+
+    for pid in quest.get("prereqs") or []:
+        prev = by_id.get(int(pid))
+        if not prev:
+            continue
+        pe = resolve_quest_eligibility(prev, by_id, class_bits, seen)
+        if not side and pe["side"]:
+            side = pe["side"]
+            sources.append(f"prereq:{pid}:side")
+        if classes_mask in (None, 0) and pe["classes_mask"] not in (None, 0):
+            classes_mask = pe["classes_mask"]
+            sources.append(f"prereq:{pid}:class")
+        if races_mask is None and pe["races_mask"] is not None:
+            races_mask = pe["races_mask"]
+            sources.append(f"prereq:{pid}:race")
+            if not side:
+                inferred = side_from_races_mask(races_mask)
+                if inferred:
+                    side = inferred
+
+    # Filled Forever/Questie side means the row is complete enough that a null class mask
+    # is unrestricted. Empty side means incomplete eligibility data unless class was derived.
+    faction_known = side in ("a", "h")
+    class_known = classes_mask not in (None, 0) or faction_known
+    if classes_mask not in (None, 0):
+        class_label = "mask"
+        for name, bit in class_bits.items():
+            if classes_mask == bit:
+                class_label = name.title()
+                break
+    elif faction_known:
+        class_label = "unrestricted"
+    else:
+        class_label = "unknown"
+    return {
+        "side": side,
+        "classes_mask": classes_mask if classes_mask not in (None, 0) else None,
+        "races_mask": races_mask,
+        "faction_known": faction_known,
+        "class_known": class_known,
+        "faction_label": side if faction_known else "unknown",
+        "class_label": class_label,
+        "sources": sources,
+    }
+
+
+def worn_baseline_inflation_notes(worn, store, items_cache_present: bool, scored_slots) -> list[str]:
+    """When --items-cache is missing, warn for worn items ForeverDB cannot fully score."""
+    if items_cache_present:
+        return []
+    notes = []
+    for slot in scored_slots:
+        w = worn.get(slot) or {}
+        iid = w.get("item_id")
+        if not iid:
+            continue
+        rec, how = store.get(int(iid))
+        name = (rec or {}).get("name") if rec else w.get("name")
+        label = f"{iid}" + (f" {name}" if name else "")
+        if rec is None or how is None:
+            notes.append(
+                f"WARNING: worn item {label} has no stats in the ForeverDB gear cache; "
+                "gains against it are overstated"
+            )
+        elif how == "foreverdb-gear":
+            # ForeverDB Gear.lua often omits unconfirmed spell effects (e.g. 279886 +48 SP).
+            notes.append(
+                f"WARNING: worn item {label} uses ForeverDB gear stats that may omit "
+                "unconfirmed effects; gains against it are overstated"
+            )
+    return notes
 
 
 def best_item_gain(item_ids, store, weights, base, worn, prof, inv_slots, inv_not, score, slot_baseline, replaces_text, slot_label):
@@ -174,16 +366,27 @@ def best_item_gain(item_ids, store, weights, base, worn, prof, inv_slots, inv_no
     return best
 
 
+def dungeon_level_window(level: int) -> tuple[int, int]:
+    """Player level window for instance overlap: [level-5, level+5]."""
+    return level - 5, level + 5
+
+
+def dungeon_in_window(dungeon: dict, level: int) -> bool:
+    lo, hi = dungeon_level_window(level)
+    return dungeon["level_min"] <= hi and dungeon["level_max"] >= lo
+
+
 def rank_dungeons(ctx) -> dict:
     dungeons = load_json(ctx["forever_dir"] / "dungeons.json")["dungeons"]
     level = ctx["level"]
+    window_lo, window_hi = dungeon_level_window(level)
     store = ctx["store"]
     rows = []
     gaps = []
     for d in dungeons:
         if not d.get("horde_reachable"):
             continue
-        if level < d["level_min"] or level > d["level_max"]:
+        if not dungeon_in_window(d, level):
             continue
         expected = {w["profile"]: 0.0 for w in ctx["weights"]}
         top_items = []
@@ -242,7 +445,13 @@ def rank_dungeons(ctx) -> dict:
         if unknown_drops:
             gaps.append(f"{d['name']}: {unknown_drops} loot rows with unknown drop % (pct 0) skipped")
     rows.sort(key=lambda r: (-r["expected"][ctx["weights"][0]["profile"]], r["id"]))
-    return {"rows": rows, "gaps": gaps, "source": "tools/ah-upgrades-data/dungeons.json"}
+    return {
+        "rows": rows,
+        "gaps": gaps,
+        "window_lo": window_lo,
+        "window_hi": window_hi,
+        "source": "tools/ah-upgrades-data/dungeons.json",
+    }
 
 
 def rank_quests(ctx) -> dict:
@@ -253,7 +462,9 @@ def rank_quests(ctx) -> dict:
     race_bit = race_bits.get(ctx["race"])
     if race_bit is None and ctx["race"] in ("UNDEAD", "SCOURGE"):
         race_bit = race_bits.get("UNDEAD") or race_bits.get("SCOURGE") or 16
+    by_id = {int(q["id"]): q for q in doc["quests"]}
     rows = []
+    unknown_rows = []
     gaps = []
     completion_unknown = ctx["completed"] is None
     skipped_unknown_level = 0
@@ -269,18 +480,33 @@ def rank_quests(ctx) -> dict:
         # Soft level band: skip quests far above the character (more than 5 levels).
         if q_level and q_level > ctx["level"] + 5:
             continue
-        if not side_ok(q.get("side") or "", ctx["faction"]):
+        elig = resolve_quest_eligibility(q, by_id, class_bits)
+        races_mask = elig["races_mask"]
+        classes_mask = elig["classes_mask"]
+        if elig["faction_known"] and not side_ok(elig["side"], ctx["faction"]):
             continue
-        if q.get("races_mask") is not None and not mask_ok(q["races_mask"], race_bit):
+        if races_mask is not None and not mask_ok(races_mask, race_bit):
             continue
-        if q.get("classes_mask") is not None and not mask_ok(q["classes_mask"], cls_bit):
+        if classes_mask is not None and not mask_ok(classes_mask, cls_bit):
             continue
+        eligibility_unknown = not elig["faction_known"] or not elig["class_known"]
         status = "available"
+        if eligibility_unknown:
+            bits = []
+            if not elig["faction_known"]:
+                bits.append("faction unknown")
+            if not elig["class_known"]:
+                bits.append("class unknown")
+            status = ", ".join(bits)
         if ctx["completed"] is not None:
             if q["id"] in ctx["completed"]:
                 continue
         else:
-            status = "completion unknown"
+            status = (
+                "completion unknown"
+                if not eligibility_unknown
+                else f"{status}; completion unknown"
+            )
         reward_ids = list(q.get("rewards_choice") or []) + list(q.get("rewards_given") or [])
         if not reward_ids:
             continue
@@ -295,7 +521,7 @@ def rank_quests(ctx) -> dict:
         primary = ctx["weights"][0]["profile"]
         if gains.get(primary, 0) <= EPS:
             continue
-        rows.append({
+        row = {
             "id": q["id"],
             "title": q.get("title") or f"quest {q['id']}",
             "level": q.get("level"),
@@ -304,31 +530,75 @@ def rank_quests(ctx) -> dict:
             "chain_length": q.get("chain_length") or 1,
             "elite_or_group": bool(q.get("elite_or_group")),
             "group_size": q.get("group_size"),
-            "side": q.get("side") or "",
+            "side": elig["side"] or (q.get("side") or ""),
             "reward_source": q.get("reward_source") or "",
             "forever_new": bool(q.get("forever_new")),
             "status": status,
             "best_reward": detail,
             "gains": gains,
-            "race_filter": "mask" if q.get("races_mask") is not None else "side-only",
-            "class_filter": "mask" if q.get("classes_mask") is not None else "unrestricted",
-        })
+            "race_filter": "mask" if races_mask is not None else "side-only",
+            "class_filter": elig["class_label"],
+            "eligibility_unknown": eligibility_unknown,
+            "eligibility_sources": elig["sources"],
+        }
+        if eligibility_unknown:
+            unknown_rows.append(row)
+        else:
+            rows.append(row)
     rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
+    unknown_rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
     if completion_unknown:
         gaps.append("all quests flagged completion unknown (no completedQuests in snapshot)")
     if skipped_unknown_level:
         gaps.append(
             f"{skipped_unknown_level} quests omitted: no Forever/Questie level (availability unknown)"
         )
-    return {"rows": rows, "gaps": gaps, "completion_unknown": completion_unknown,
-            "source": "tools/ah-upgrades-data/quests.json"}
+    if unknown_rows:
+        gaps.append(
+            f"{len(unknown_rows)} quests held out of default ranking: eligibility unknown "
+            "(empty side/masks after deriving zone-class and cached prereqs); "
+            "pass --include-unknown-eligibility to append them after known-eligible rows"
+        )
+    return {
+        "rows": rows,
+        "unknown_rows": unknown_rows,
+        "gaps": gaps,
+        "completion_unknown": completion_unknown,
+        "source": "tools/ah-upgrades-data/quests.json",
+    }
+
+
+def _quest_table_lines(rows, profile: str) -> list[str]:
+    lines = [
+        "| rank | quest | zone | level | chain | effort | reward | replaces | gain | status |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for i, r in enumerate(rows, 1):
+        br = r["best_reward"]
+        effort = []
+        if r["elite_or_group"]:
+            effort.append(f"group {r['group_size'] or '?'}")
+        effort.append(f"chain {r['chain_length']}")
+        lines.append(
+            f"| {i} | {r['id']} {r['title']} | {r['zone']} | {r['level']} | "
+            f"{r['chain_length']} | {', '.join(effort)} | "
+            f"{br['name']} ({br['slot']}) | {br['replaces']} | "
+            f"{r['gains'].get(profile, 0):+.2f} | {r['status']} |"
+        )
+    return lines
 
 
 def render_dungeons(ctx, ranked, hdr) -> dict:
     files = {}
+    window_lo = ranked.get("window_lo", ctx["level"] - 5)
+    window_hi = ranked.get("window_hi", ctx["level"] + 5)
     for w in ctx["weights"]:
         lines = list(hdr) + [""]
-        lines += [f"## Dungeons ({w['profile']}): expected score gain per run", ""]
+        lines += [
+            f"## Dungeons ({w['profile']}): expected score gain per run",
+            f"Level window: {window_lo}-{window_hi} (instance range overlaps player level ±5)",
+            "",
+        ]
         lines += [
             "| rank | dungeon | levels | expected gain | top items (slot / gain / drop %) | notes |",
             "|---|---|---|---|---|---|",
@@ -360,28 +630,36 @@ def render_dungeons(ctx, ranked, hdr) -> dict:
 
 def render_quests(ctx, ranked, hdr) -> dict:
     files = {}
+    include_unknown = bool(ctx.get("include_unknown_eligibility"))
     for w in ctx["weights"]:
+        profile = w["profile"]
+        known = sorted(
+            ranked["rows"],
+            key=lambda r: (-r["gains"].get(profile, 0), r["id"]),
+        )
+        unknown = sorted(
+            ranked.get("unknown_rows") or [],
+            key=lambda r: (-r["gains"].get(profile, 0), r["id"]),
+        )
+        table_rows = list(known)
+        if include_unknown:
+            table_rows.extend(unknown)
         lines = list(hdr) + [""]
-        lines += [f"## Quests ({w['profile']}): best choice-reward score gain", ""]
-        lines += [
-            "| rank | quest | zone | level | chain | effort | reward | replaces | gain | status |",
-            "|---|---|---|---|---|---|---|---|---|---|",
-        ]
-        for i, r in enumerate(ranked["rows"][: ctx["top"]], 1):
-            br = r["best_reward"]
-            effort = []
-            if r["elite_or_group"]:
-                effort.append(f"group {r['group_size'] or '?'}")
-            effort.append(f"chain {r['chain_length']}")
-            lines.append(
-                f"| {i} | {r['id']} {r['title']} | {r['zone']} | {r['level']} | "
-                f"{r['chain_length']} | {', '.join(effort)} | "
-                f"{br['name']} ({br['slot']}) | {br['replaces']} | "
-                f"{r['gains'].get(w['profile'], 0):+.2f} | {r['status']} |"
-            )
+        lines += [f"## Quests ({profile}): best choice-reward score gain", ""]
+        lines += _quest_table_lines(table_rows[: ctx["top"]], profile)
+        if unknown:
+            lines += [
+                "",
+                "## eligibility unknown (not ranked)",
+                "Faction/class could not be derived from Forever side, races/classes masks, "
+                "QuestGuide class-zone names, or cached prereqs. Excluded from default ranking "
+                "and combined top 5. Pass --include-unknown-eligibility to append after known rows.",
+                "",
+            ]
+            lines += _quest_table_lines(unknown, profile)
         if ranked["gaps"]:
             lines += ["", "Gaps:"] + [f"- {g}" for g in ranked["gaps"]]
-        files[f"quests-{w['profile']}.md"] = "\n".join(lines) + "\n"
+        files[f"quests-{profile}.md"] = "\n".join(lines) + "\n"
     return files
 
 
@@ -405,6 +683,7 @@ def render_combined(ctx, dungeon_ranked, quest_ranked, ah_budget_rows, hdr) -> d
             "detail": f"levels {r['level_min']}-{r['level_max']}; expected gain/run",
             "gains": r["expected"],
         })
+    # Default combined list uses only known-eligible quests.
     for r in quest_ranked["rows"]:
         candidates.append({
             "kind": "quest",

@@ -29,6 +29,12 @@ Output views (--rank):
   quests          available quests by level/faction/race/class; best choice reward gain; effort flags
   combined        top 5 across AH (<=1g unless --max-price), dungeons, and quests
 
+Dungeon level filter: Horde-reachable instances whose level range overlaps [player-5, player+5].
+Quest eligibility: empty Forever side is not "open to all". Derive faction/class from side,
+races/classes masks, QuestGuide class-zone names, and cached prereqs. Still-unknown quests are
+listed under "eligibility unknown (not ranked)" and omitted from the default ranked table and
+combined top 5; --include-unknown-eligibility appends them after known-eligible rows.
+
 Dungeon/quest CLI example:
   tools/ah-upgrades --rank dungeons --gearsnap GearSnap.lua --weights w1.json --weights w2.json \\
     --forever-data tools/ah-upgrades-data --race Scourge --faction Horde --class PALADIN
@@ -832,6 +838,9 @@ def run_sources(a) -> dict:
                 f"GearSnap record {snap_key!r} has no entry for slot(s) {missing}; "
                 "pass --equipped or a complete snapshot"
             )
+    base_notes = list(base_notes) + sources.worn_baseline_inflation_notes(
+        worn, store, bool(a.items_cache), scored_slots
+    )
 
     ctx = {
         "forever_dir": forever_dir,
@@ -855,6 +864,7 @@ def run_sources(a) -> dict:
         "replaces_text": replaces_text,
         "slot_label": slot_label,
         "top": a.top,
+        "include_unknown_eligibility": bool(getattr(a, "include_unknown_eligibility", False)),
     }
     hdr = sources.sources_header(ctx)
     files = {}
@@ -911,6 +921,11 @@ def main(argv=None) -> int:
     ap.add_argument("--max-price-age-hours", type=float, default=24)
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--include-unknown-suffix", action="store_true")
+    ap.add_argument(
+        "--include-unknown-eligibility",
+        action="store_true",
+        help="quests: append eligibility-unknown rows after every known-eligible quest",
+    )
     ap.add_argument("--now", type=int, help="unix time used for the staleness check (default: the clock)")
     ap.add_argument("--out-dir", help="write the tables here (default: print them)")
     a = ap.parse_args(argv)
