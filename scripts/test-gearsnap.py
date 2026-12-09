@@ -101,7 +101,12 @@ def assert_source() -> None:
         if token in src:
             fail(f"GearSnap.lua must not use {token}")
     events = sorted(re.findall(r'RegisterEvent\("([A-Z_]+)"\)', src))
-    want = ["PLAYER_ENTERING_WORLD", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_LOGOUT"]
+    want = [
+        "EQUIPMENT_SETS_CHANGED",
+        "PLAYER_ENTERING_WORLD",
+        "PLAYER_EQUIPMENT_CHANGED",
+        "PLAYER_LOGOUT",
+    ]
     if events != want:
         fail(f"GearSnap must register exactly {want}, got {events}")
 
@@ -119,7 +124,7 @@ def assert_behavior() -> None:
         fail(f"lua harness failed:\n{out.stdout}\n{out.stderr}")
     lines = out.stdout.splitlines()
     want = [
-        "events=PLAYER_ENTERING_WORLD,PLAYER_EQUIPMENT_CHANGED,PLAYER_LOGOUT",
+        "events=EQUIPMENT_SETS_CHANGED,PLAYER_ENTERING_WORLD,PLAYER_EQUIPMENT_CHANGED,PLAYER_LOGOUT",
         "level=40 class=PALADIN race=Scourge faction=Horde time=1796691897",
         "completedQuests=50,100,96078",
         "slot1=|cff1eff00|Hitem:100:::::::::::::|h[Placeholder Helm]|h|r",
@@ -241,8 +246,128 @@ def assert_quest_fallback() -> None:
 
 def assert_toc_version() -> None:
     toc = TOC.read_text(encoding="utf-8")
-    if not re.search(r"^## Version: 1\.2\s*$", toc, re.M):
-        fail("GearSnap.toc Version must be 1.2 after the completed-quest fields")
+    if not re.search(r"^## Version: 1\.3\s*$", toc, re.M):
+        fail("GearSnap.toc Version must be 1.3 after equipment-set snapshots")
+
+
+SETS_HARNESS = r"""
+local events = {}
+local handler
+function CreateFrame()
+  local f = {}
+  function f:RegisterEvent(e) events[#events + 1] = e end
+  function f:SetScript(kind, fn) assert(kind == "OnEvent"); handler = fn end
+  return f
+end
+function GetInventoryItemLink() return nil end
+function UnitName() return "Tester" end
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitRace() return "Undead", "Scourge" end
+function UnitFactionGroup() return "Horde" end
+function UnitLevel() return 40 end
+function GetRealmName() return "Placeholder" end
+function time() return 1796691897 end
+C_QuestLog = { GetAllCompletedQuestIDs = function() return {} end }
+C_EquipmentSet = {
+  GetEquipmentSetIDs = function() return { 7, 9 } end,
+  GetEquipmentSetInfo = function(id)
+    if id == 7 then return "Holy", 0, 7, true, 1, 1, 0, 0, 0 end
+    if id == 9 then return "Tank", 0, 9, false, 1, 0, 1, 0, 0 end
+  end,
+  GetItemIDs = function(id)
+    if id == 7 then
+      return { [1] = 111, [2] = 0, [3] = 1, [16] = 222 }
+    end
+    if id == 9 then
+      return { [1] = 333, [16] = 0 }
+    end
+  end,
+}
+dofile(LUA_PATH)
+table.sort(events)
+print("events=" .. table.concat(events, ","))
+handler(nil, "PLAYER_ENTERING_WORLD")
+local rec = GearSnapDB["Tester - Placeholder"]
+assert(rec.sets, "sets missing")
+local holy = rec.sets["Holy"]
+assert(holy, "Holy set missing")
+print("holy1=" .. tostring(holy[1]))
+print("holy2=" .. tostring(holy[2]))
+print("holy3=" .. tostring(holy[3]))
+print("holy16=" .. tostring(holy[16]))
+print("tank1=" .. tostring(rec.sets["Tank"][1]))
+print("tank16=" .. tostring(rec.sets["Tank"][16]))
+handler(nil, "EQUIPMENT_SETS_CHANGED")
+print("sets_ok=1")
+"""
+
+
+NO_SETS_API_HARNESS = r"""
+local handler
+function CreateFrame()
+  local f = {}
+  function f:RegisterEvent() end
+  function f:SetScript(kind, fn) handler = fn end
+  return f
+end
+function GetInventoryItemLink() return "|cff1eff00|Hitem:100:::::::::::::|h[Helm]|h|r" end
+function UnitName() return "Tester" end
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitRace() return "Undead", "Scourge" end
+function UnitFactionGroup() return "Horde" end
+function UnitLevel() return 40 end
+function GetRealmName() return "Placeholder" end
+function time() return 1796691897 end
+C_QuestLog = { GetAllCompletedQuestIDs = function() return {} end }
+C_EquipmentSet = nil
+dofile(LUA_PATH)
+handler(nil, "PLAYER_ENTERING_WORLD")
+local rec = GearSnapDB["Tester - Placeholder"]
+assert(rec.slots[1], "equipped slots still saved")
+print("no_api_sets=" .. tostring(rec.sets == nil or next(rec.sets) == nil))
+print("no_api_ok=1")
+"""
+
+
+def assert_equipment_sets() -> None:
+    lua = shutil.which("lua") or shutil.which("lua5.1") or shutil.which("luajit")
+    if not lua:
+        print("test-gearsnap: lua not found, skipping the equipment-set check")
+        return
+    with tempfile.TemporaryDirectory() as td:
+        harness = Path(td) / "sets.lua"
+        harness.write_text(f'LUA_PATH = "{LUA.as_posix()}"\n' + SETS_HARNESS, encoding="utf-8")
+        out = subprocess.run([lua, str(harness)], capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        fail(f"equipment-set harness failed:\n{out.stdout}\n{out.stderr}")
+    lines = out.stdout.splitlines()
+    want = [
+        "events=EQUIPMENT_SETS_CHANGED,PLAYER_ENTERING_WORLD,PLAYER_EQUIPMENT_CHANGED,PLAYER_LOGOUT",
+        "holy1=111",
+        "holy2=false",
+        "holy3=false",
+        "holy16=222",
+        "tank1=333",
+        "tank16=false",
+        "sets_ok=1",
+    ]
+    if lines != want:
+        fail("equipment-set harness output differs:\n" + "\n".join(lines))
+
+
+def assert_missing_equipment_set_api() -> None:
+    lua = shutil.which("lua") or shutil.which("lua5.1") or shutil.which("luajit")
+    if not lua:
+        print("test-gearsnap: lua not found, skipping the missing C_EquipmentSet check")
+        return
+    with tempfile.TemporaryDirectory() as td:
+        harness = Path(td) / "nosets.lua"
+        harness.write_text(f'LUA_PATH = "{LUA.as_posix()}"\n' + NO_SETS_API_HARNESS, encoding="utf-8")
+        out = subprocess.run([lua, str(harness)], capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        fail(f"missing C_EquipmentSet harness failed:\n{out.stdout}\n{out.stderr}")
+    if out.stdout.splitlines() != ["no_api_sets=true", "no_api_ok=1"]:
+        fail(f"missing C_EquipmentSet output differs:\n{out.stdout}")
 
 
 def main() -> None:
@@ -252,6 +377,8 @@ def main() -> None:
     assert_behavior()
     assert_realm_fallback()
     assert_quest_fallback()
+    assert_equipment_sets()
+    assert_missing_equipment_set_api()
     print("test-gearsnap: ok")
 
 if __name__ == "__main__":
