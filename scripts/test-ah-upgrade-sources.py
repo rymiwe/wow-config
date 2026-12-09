@@ -232,8 +232,16 @@ def test_quest_filters() -> None:
             fail("good quest missing")
         if "completion unknown" not in text:
             fail("old snapshot must flag completion unknown")
-        if "Alliance Quest" in text:
-            fail("alliance quest must be filtered by faction")
+        if "Alliance Quest" not in text or "ineligible (faction)" not in text:
+            fail("alliance quest must appear under ineligible (faction)")
+        ranked_only = text
+        stop = ranked_only.find("## ineligible (faction)")
+        if stop < 0:
+            stop = ranked_only.find("## already have")
+        if stop >= 0:
+            ranked_only = ranked_only[:stop]
+        if re.search(r"\|\s*\d+\s*\|\s*1002\s+", ranked_only):
+            fail("alliance quest 1002 must not be ranked")
         if "High Level Quest" in text:
             fail("high level quest must be filtered")
         if "Mage Quest" in text:

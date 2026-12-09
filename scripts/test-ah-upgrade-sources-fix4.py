@@ -379,18 +379,18 @@ def test_wrong_faction_lists_ineligible_with_source() -> None:
                 qid,
                 title,
                 "Alliance",
-                "explicit",
+                "explicit (quest-explicit-factions.json / ForeverDB page)",
             )
 
         # Addon side / races_mask / zone derivation each cite their source.
         assert_ineligible_row(
-            inelig, 88010, "Addon Side Alliance", "Alliance", "side"
+            inelig, 88010, "Addon Side Alliance", "Alliance", "side (addon)"
         )
         assert_ineligible_row(
-            inelig, 88011, "Races Mask Alliance", "Alliance", "races"
+            inelig, 88011, "Races Mask Alliance", "Alliance", "races_mask (addon)"
         )
         assert_ineligible_row(
-            inelig, 88012, "Zone Alliance Only", "Alliance", "zone"
+            inelig, 88012, "Zone Alliance Only", "Alliance", "zone (zones.json)"
         )
 
         # Level window still runs before faction listing: far-above quest stays out.

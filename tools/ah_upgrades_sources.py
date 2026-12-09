@@ -14,6 +14,12 @@ Quest eligibility (fix rounds 1-2):
   it, exclude it from the default ranked list and combined top 5, and list it under
   "eligibility unknown (not ranked)". Pass --include-unknown-eligibility to append
   those rows after every known-eligible quest.
+  Fix round 4: a known faction that does not match the character is listed under
+  "ineligible (faction) (not ranked)" with the faction and its source (explicit
+  ForeverDB page, zones.json, or addon side/races_mask). It is not ranked and stays
+  out of combined top 5. Level-window filters still run first, so a wrong-faction
+  quest outside the window is omitted entirely. Race-mask and class-mask mismatches
+  still drop silently.
   A filled side with a null classes_mask (and no class-zone / chain class) means
   unrestricted class, so side=h quests like 96078 stay ranked. A derived class that
   excludes the player drops the quest entirely.
@@ -294,6 +300,30 @@ def side_ok(quest_side: str, faction: str) -> bool:
     if faction.lower().startswith("a"):
         return quest_side == "a"
     return False
+
+
+def faction_display(side: str) -> str:
+    if side == "a":
+        return "Alliance"
+    if side == "h":
+        return "Horde"
+    return side or "?"
+
+
+def faction_source_label(sources: list[str]) -> str:
+    """Human label for how resolve_quest_eligibility learned the side."""
+    if "explicit-foreverdb-page" in sources:
+        return "explicit (quest-explicit-factions.json / ForeverDB page)"
+    if "zone->side" in sources:
+        return "zone (zones.json)"
+    if "races_mask->side" in sources:
+        return "races_mask (addon)"
+    if "side" in sources:
+        return "side (addon)"
+    for tag in sources:
+        if tag.startswith("prereq:") and tag.endswith(":side"):
+            return f"prereq ({tag})"
+    return "unknown"
 
 
 def mask_ok(mask, bit: int | None) -> bool:
@@ -609,6 +639,7 @@ def rank_quests(ctx) -> dict:
     unknown_rows = []
     already_rows = []
     prereq_rows = []
+    ineligible_faction_rows = []
     gaps = []
     completion_unknown = ctx["completed"] is None
     skipped_unknown_level = 0
@@ -635,6 +666,15 @@ def rank_quests(ctx) -> dict:
         races_mask = elig["races_mask"]
         classes_mask = elig["classes_mask"]
         if elig["faction_known"] and not side_ok(elig["side"], ctx["faction"]):
+            ineligible_faction_rows.append(
+                {
+                    "id": q["id"],
+                    "title": q.get("title") or f"quest {q['id']}",
+                    "side": elig["side"],
+                    "faction": faction_display(elig["side"]),
+                    "faction_source": faction_source_label(elig["sources"]),
+                }
+            )
             continue
         if races_mask is not None and not mask_ok(races_mask, race_bit):
             continue
@@ -732,6 +772,7 @@ def rank_quests(ctx) -> dict:
     unknown_rows.sort(key=lambda r: (-r["gains"][primary], r["id"]))
     already_rows.sort(key=lambda r: (r.get("already_reason") or "", r["id"]))
     prereq_rows.sort(key=lambda r: (r.get("status") or "", r["id"]))
+    ineligible_faction_rows.sort(key=lambda r: (r.get("faction") or "", r["id"]))
     if completion_unknown:
         gaps.append("all quests flagged completion unknown (no completedQuests in snapshot)")
     if skipped_unknown_level:
@@ -755,11 +796,17 @@ def rank_quests(ctx) -> dict:
             f"{len(already_rows)} quests listed under already have / completed "
             "(completed, reward already worn, or no scored reward); not ranked"
         )
+    if ineligible_faction_rows:
+        gaps.append(
+            f"{len(ineligible_faction_rows)} quests listed under ineligible (faction) "
+            "(known faction does not match character); not ranked"
+        )
     return {
         "rows": rows,
         "unknown_rows": unknown_rows,
         "already_rows": already_rows,
         "prereq_rows": prereq_rows,
+        "ineligible_faction_rows": ineligible_faction_rows,
         "gaps": gaps,
         "completion_unknown": completion_unknown,
         "source": "tools/ah-upgrades-data/quests.json",
@@ -934,6 +981,24 @@ def render_quests(ctx, ranked, hdr) -> dict:
                 "",
             ]
             lines += _quest_table_lines(unknown, profile)
+        ineligible = sorted(
+            ranked.get("ineligible_faction_rows") or [],
+            key=lambda r: (r.get("faction") or "", r["id"]),
+        )
+        if ineligible:
+            lines += [
+                "",
+                "## ineligible (faction) (not ranked)",
+                "Known quest faction does not match this character. Listed with the faction "
+                "and where it came from. Not ranked; excluded from combined top 5.",
+                "",
+                "| quest | faction | faction source |",
+                "|---|---|---|",
+            ]
+            for r in ineligible:
+                lines.append(
+                    f"| {r['id']} {r['title']} | {r['faction']} | {r['faction_source']} |"
+                )
         if ranked["gaps"]:
             lines += ["", "Gaps:"] + [f"- {g}" for g in ranked["gaps"]]
         files[f"quests-{profile}.md"] = "\n".join(lines) + "\n"
