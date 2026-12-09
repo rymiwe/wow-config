@@ -571,6 +571,15 @@ def best_item_gain(
         if gains.get(primary, 0) <= EPS and all(v <= EPS for v in gains.values()):
             saw_scored = True
             continue
+        worn_proc = False
+        if target == ["HAND_2"] or target == ["HAND_1"]:
+            worn_proc = bool(worn.get(16, {}).get("chance_on_hit"))
+        elif isinstance(target, list):
+            worn_proc = any(
+                bool(worn.get(s, {}).get("chance_on_hit"))
+                for s in target
+                if isinstance(s, int)
+            )
         detail = {
             "id": iid,
             "name": rec["name"],
@@ -579,6 +588,7 @@ def best_item_gain(
             "replaces": replaces_text(target, base[primary], worn),
             "gains": gains,
             "req": rec.get("required_level", 0),
+            "proc_not_scored": bool(rec.get("chance_on_hit") or worn_proc),
         }
         if best is None or gains[primary] > best[0][primary]:
             best = (gains, detail)
@@ -950,8 +960,13 @@ def _reward_cell(br: dict) -> str:
     slot = br.get("slot") if br else None
     if not name or name == "-":
         return "- (-)"
+    proc = "proc not scored" if br.get("proc_not_scored") else None
     if slot and slot != "-":
+        if proc:
+            return f"{name} ({slot}; {proc})"
         return f"{name} ({slot})"
+    if proc:
+        return f"{name} ({proc})"
     return str(name)
 
 
@@ -988,8 +1003,9 @@ def _dungeon_table_lines(rows, profile: str, player_level: int) -> list[str]:
         tops = []
         for t in items:
             g = t["gains"].get(profile, 0)
+            proc = "; proc not scored" if t.get("proc_not_scored") else ""
             tops.append(
-                f"{t['name']} ({t['slot']}, {g:+.2f}, {t.get('drop_pct', '?')}%"
+                f"{t['name']} ({t['slot']}{proc}, {g:+.2f}, {t.get('drop_pct', '?')}%"
                 f"{'' if t.get('drop_source') == 'f' else ', src=' + str(t.get('drop_source'))})"
             )
         note = []

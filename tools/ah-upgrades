@@ -381,8 +381,14 @@ def parse_tooltip(html: str):
         st["CRIT_SPELL"] = float(m.group(1))
     m = re.search(r"Requires Level <!--rlvl-->(\d+)", html)
     classes = re.search(r"Classes: ([^<]+)", txt)
-    return {"stats": st, "required_level": int(m.group(1)) if m else 0,
-            "random_suffix": "Random enchantment" in html, "classes": classes.group(1) if classes else None}
+    return {
+        "stats": st,
+        "required_level": int(m.group(1)) if m else 0,
+        "random_suffix": "Random enchantment" in html,
+        "classes": classes.group(1) if classes else None,
+        # Chance-on-hit procs are not scored; callers may print a note.
+        "chance_on_hit": bool(re.search(r"Chance on hit:", txt, re.I)),
+    }
 
 
 class ItemCache:
@@ -569,7 +575,12 @@ def gearsnap_slot_ref(value, source_label="GearSnap"):
 
 
 def apply_gearsnap_set(snap_rec, set_name: str):
-    """Return a shallow copy of snap_rec whose slots come from snap_rec['sets'][set_name]."""
+    """Return a shallow copy of snap_rec whose slots come from snap_rec['sets'][set_name].
+
+    GearSnap 1.3 stores plain item ids in sets (C_EquipmentSet.GetItemIDs). When a set
+    id matches the equipped link's item id in the same snapshot slot, keep that link
+    so random-suffix bonus ids stay on the baseline. Different items keep the set value.
+    """
     sets = snap_rec.get("sets") if isinstance(snap_rec, dict) else None
     if not isinstance(sets, dict) or not sets:
         raise UserError(
@@ -583,13 +594,27 @@ def apply_gearsnap_set(snap_rec, set_name: str):
     set_slots = sets[set_name]
     if not isinstance(set_slots, dict):
         raise UserError(f"--set {set_name!r}: set payload is not a slot table")
+    worn_slots = snap_rec.get("slots") if isinstance(snap_rec.get("slots"), dict) else {}
     out = dict(snap_rec)
     slots = {}
     for slot in range(1, 20):
-        if slot in set_slots:
-            slots[slot] = set_slots[slot]
-        else:
+        if slot not in set_slots:
             slots[slot] = False
+            continue
+        set_val = set_slots[slot]
+        worn_val = worn_slots.get(slot)
+        set_ref = gearsnap_slot_ref(set_val)
+        worn_ref = gearsnap_slot_ref(worn_val) if worn_val not in (False, None) else None
+        if (
+            set_ref
+            and worn_ref
+            and set_ref[0] == worn_ref[0]
+            and isinstance(worn_val, str)
+            and not worn_val.isdigit()
+        ):
+            slots[slot] = worn_val
+        else:
+            slots[slot] = set_val
     out["slots"] = slots
     out["_baseline_set"] = set_name
     return out
@@ -626,38 +651,84 @@ def build_baselines(profiles, gearsnap_rec, equipped_map, cache, playerlevel=0, 
             label += " (suffix variant not cached: base stats)"
             notes.append(f"slot {slot}: item {ref[0]} bonus {ref[1]} not cached, baseline uses base stats")
         exact[slot] = (rec, label, ref[0])
-    worn = {}  # slot -> {"name": str, "item_id": int|None, "covered": bool}
+    def resolve_item_name(iid, bonus_ids=(), link_name=None):
+        """Prefer link text, then items-cache / Forever tooltip name, else 'item <id>'."""
+        if link_name:
+            return link_name
+        if not iid or iid <= 0:
+            return None
+        rec, _how = cache.get(int(iid), bonus_ids)
+        if rec and rec.get("name"):
+            return rec["name"]
+        return f"item {int(iid)}"
+
+    def resolve_chance_on_hit(iid, bonus_ids=()):
+        if not iid or iid <= 0:
+            return False
+        rec, _how = cache.get(int(iid), bonus_ids)
+        return bool(rec and rec.get("chance_on_hit"))
+
+    worn = {}  # slot -> {"name", "item_id", "covered", "chance_on_hit"}
     gsl = (gearsnap_rec.get("slots") or {}) if gearsnap_rec else {}
     for slot in range(1, 18):
         if slot in gsl:
             v = gsl[slot]
             if v is False or v is None:
-                worn[slot] = {"name": "empty", "item_id": None, "covered": v is False}
+                worn[slot] = {
+                    "name": "empty", "item_id": None, "covered": v is False,
+                    "chance_on_hit": False,
+                }
             elif isinstance(v, (int, float)) and not isinstance(v, bool):
                 iid = int(v)
                 worn[slot] = {
-                    "name": f"item {iid}",
+                    "name": resolve_item_name(iid) if iid > 0 else None,
                     "item_id": iid if iid > 0 else None,
                     "covered": iid > 0,
+                    "chance_on_hit": resolve_chance_on_hit(iid) if iid > 0 else False,
                 }
             elif isinstance(v, str) and v.isdigit():
                 iid = int(v)
-                worn[slot] = {"name": f"item {iid}", "item_id": iid, "covered": True}
+                worn[slot] = {
+                    "name": resolve_item_name(iid),
+                    "item_id": iid,
+                    "covered": True,
+                    "chance_on_hit": resolve_chance_on_hit(iid),
+                }
             else:
                 m = re.search(r"\|h\[([^\]]*)\]\|h", v) if isinstance(v, str) else None
                 parsed = parse_link(v) if isinstance(v, str) else None
-                worn[slot] = {"name": m.group(1) if m else f"item {parsed[0] if parsed else '?'}",
-                              "item_id": parsed[0] if parsed else None, "covered": parsed is not None}
+                iid = parsed[0] if parsed else None
+                bonuses = parsed[1] if parsed else ()
+                link_name = m.group(1) if m else None
+                worn[slot] = {
+                    "name": resolve_item_name(iid, bonuses, link_name)
+                    if iid else (link_name or "item ?"),
+                    "item_id": iid,
+                    "covered": parsed is not None,
+                    "chance_on_hit": resolve_chance_on_hit(iid, bonuses) if iid else False,
+                }
         else:
             spec = slots_map.get(str(slot), {})
             it = spec.get("item")
             if it and it.get("item_id"):
-                worn[slot] = {"name": it.get("name") or f"item {it['item_id']}", "item_id": int(it["item_id"]),
-                              "covered": True}
+                iid = int(it["item_id"])
+                bonuses = [it["bonus_id"]] if it.get("bonus_id") else []
+                worn[slot] = {
+                    "name": it.get("name") or resolve_item_name(iid, bonuses),
+                    "item_id": iid,
+                    "covered": True,
+                    "chance_on_hit": resolve_chance_on_hit(iid, bonuses),
+                }
             elif "item" in spec and spec["item"] is None and spec.get("empty") is True:
-                worn[slot] = {"name": "empty", "item_id": None, "covered": True}
+                worn[slot] = {
+                    "name": "empty", "item_id": None, "covered": True,
+                    "chance_on_hit": False,
+                }
             else:
-                worn[slot] = {"name": None, "item_id": None, "covered": False}
+                worn[slot] = {
+                    "name": None, "item_id": None, "covered": False,
+                    "chance_on_hit": False,
+                }
     base = {}
     for w in profiles:
         p = w["profile"]
@@ -882,11 +953,21 @@ def run(a) -> dict:
             if g <= EPS:
                 continue
             gpg = g / (p["min_buyout_c"] / 10000)
+            worn_proc = any(
+                bool(worn.get(s, {}).get("chance_on_hit"))
+                for s in (target if isinstance(target, list) else [target])
+                if isinstance(s, int)
+            )
+            if target == ["HAND_2"]:
+                worn_proc = bool(worn.get(16, {}).get("chance_on_hit"))
+            elif target == ["HAND_1"]:
+                worn_proc = bool(worn.get(16, {}).get("chance_on_hit"))
             rows.append({
                 "id": p["item_id"], "name": rec["name"], "slot": slot_label(target), "req": rec["required_level"],
                 "target": target, "replaces": replaces_text(target, base[name], worn),
                 "price": p["min_buyout_c"], "n": p["num_auctions"], "gain": round(g, 3),
                 "gpg": round(gpg, 3), "suffix_unknown": rec["random_suffix"],
+                "proc_not_scored": bool(rec.get("chance_on_hit") or worn_proc),
             })
         rows.sort(key=lambda r: (-r["gpg"], r["price"], r["id"]))
         ranked[name] = {"all": rows, "unknown_baseline_items": unknown}
@@ -937,9 +1018,12 @@ def profile_table(r, w, a) -> list:
     out += ["| rank | item | slot | replaces | req level | gain | min buyout | gain per gold | listings | suffix status |",
             "|---|---|---|---|---|---|---|---|---|---|"]
     for x in res["shown"][:a.top]:
+        suffix = "suffix unknown (base stats)" if x["suffix_unknown"] else "fixed stats"
+        if x.get("proc_not_scored"):
+            suffix += "; proc not scored"
         out.append(f"| {x['rank']} | {link(x['id'], x['name'])} | {x['slot']} | {x['replaces']} | {x['req']} | "
                    f"{x['gain']:+.2f} | {money(x['price'])} | {num(x['gpg'])} | {x['n']} | "
-                   f"{'suffix unknown (base stats)' if x['suffix_unknown'] else 'fixed stats'} |")
+                   f"{suffix} |")
     held = len(res["all"]) - len(res["shown"])
     out.append(f"\nUpgrades found: {len(res['all'])}" + (
         f" ({held} with an unknown suffix held out; --include-unknown-suffix ranks them)." if held else "."))
