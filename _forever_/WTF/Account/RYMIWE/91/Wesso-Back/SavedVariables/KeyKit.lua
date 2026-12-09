@@ -1,8 +1,5 @@
 
 KeyKitCharDB = {
-["pendingBinds"] = {
-},
-["appliedProfileId"] = "forever-paladin-holy-optimal-42",
 ["barsPlaced"] = {
 ["bar3"] = "8full3",
 ["bar6"] = "8full",
@@ -18,11 +15,13 @@ KeyKitCharDB = {
 ["bar4"] = "8full3",
 },
 ["zygorPlaced"] = true,
+["pendingSlots"] = {
+},
+["appliedProfileId"] = "forever-paladin-retribution-optimal-42",
 ["undo"] = {
-["profile"] = "Holy Optimal paladin, level 42",
+["profile"] = "Retribution Optimal paladin, level 42-43",
 ["set"] = 2,
 ["keys"] = {
-["SHIFT-R"] = "ELVUIBAR2BUTTON11",
 ["`"] = "ACTIONBUTTON1",
 ["C"] = "MULTIACTIONBAR3BUTTON10",
 ["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
@@ -32,16 +31,16 @@ KeyKitCharDB = {
 ["ALT-T"] = "MULTIACTIONBAR4BUTTON12",
 ["ALT-R"] = "MULTIACTIONBAR4BUTTON11",
 ["BUTTON5"] = "MACRO KK_M5Purify",
-["1"] = "ACTIONBUTTON2",
+["SHIFT-`"] = "ELVUIBAR2BUTTON1",
+["Q"] = "ACTIONBUTTON8",
 ["R"] = "ACTIONBUTTON11",
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
-["E"] = "ACTIONBUTTON10",
-["Q"] = "ACTIONBUTTON8",
 ["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["E"] = "ACTIONBUTTON10",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
 ["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 },
@@ -54,23 +53,23 @@ KeyKitCharDB = {
 ["kind"] = "spell",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 nil,
@@ -92,37 +91,37 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 nil,
 {
-["id"] = 3,
+["id"] = 4,
+["kind"] = "macro",
+},
+nil,
+{
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
@@ -142,44 +141,44 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 nil,
 {
-["id"] = 3,
+["id"] = 2923,
+["kind"] = "summonmount",
+},
+{
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 1152,
-["kind"] = "spell",
-},
-{
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
@@ -192,12 +191,12 @@ nil,
 },
 nil,
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 nil,
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
@@ -217,7 +216,7 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 nil,
@@ -230,11 +229,11 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 {
@@ -242,23 +241,23 @@ nil,
 ["kind"] = "spell",
 },
 [92] = {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 [94] = {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 [96] = {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 [93] = {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 [95] = {
-["id"] = 3,
+["id"] = 4,
 ["kind"] = "macro",
 },
 [90] = {
@@ -272,10 +271,11 @@ nil,
 },
 ["char"] = "Wesso-",
 },
-["pendingSlots"] = {
-},
-["formPagingSaved"] = "",
 ["direct"] = {
 ["ALT-H"] = true,
 },
+["pendingBinds"] = {
+},
+["formPagingSaved"] = "",
+["formsActive"] = false,
 }
