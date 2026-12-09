@@ -409,9 +409,11 @@ def ranked_quest_block(text: str, profile: str) -> str:
     chunk = section_after(text, hdr)
     if not chunk:
         return ""
-    stop = chunk.find("## eligibility unknown")
-    if stop < 0:
-        stop = chunk.find("===== ")
+    stop = -1
+    for marker in ("## eligibility unknown", "## already have", "===== "):
+        i = chunk.find(marker)
+        if i >= 0 and (stop < 0 or i < stop):
+            stop = i
     return chunk if stop < 0 else chunk[:stop]
 
 

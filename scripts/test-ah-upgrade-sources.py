@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -248,8 +249,14 @@ def test_quest_filters() -> None:
         out = run_tool(td, forever, weights, "quests")
         if out.returncode != 0:
             fail(out.stderr)
-        if "96078" in out.stdout:
-            fail("completed quest 96078 must be omitted once completedQuests is present")
+        ranked = out.stdout
+        stop = ranked.find("## already have")
+        if stop >= 0:
+            ranked = ranked[:stop]
+        if re.search(r"\|\s*\d+\s*\|\s*96078\s+", ranked):
+            fail("completed quest 96078 must not appear in the ranked quest table")
+        if "96078" not in out.stdout or "already have" not in out.stdout.lower():
+            fail("completed quest 96078 must appear under already have / completed")
         if "Good Quest" not in out.stdout:
             fail("other quests should remain")
 

@@ -474,6 +474,14 @@ def rank_dungeons(ctx) -> dict:
                 primary = ctx["weights"][0]["profile"]
                 if cur is None or detail["gains"][primary] > cur["gains"][primary]:
                     seen_best[detail["id"]] = detail
+        items = list(seen_best.values())
+        best_single = {}
+        for w in ctx["weights"]:
+            profile = w["profile"]
+            best_single[profile] = round(
+                max((it["gains"].get(profile, 0.0) for it in items), default=0.0),
+                3,
+            )
         row = {
             "id": d["id"],
             "name": d["name"],
@@ -481,7 +489,8 @@ def rank_dungeons(ctx) -> dict:
             "level_max": d["level_max"],
             "zone_side": d.get("zone_side"),
             "expected": {k: round(v, 3) for k, v in expected.items()},
-            "items": list(seen_best.values()),
+            "best_single": best_single,
+            "items": items,
             "unknown_drop_rows": unknown_drops,
             "classic_labeled_rows": classic_only,
             "scored_loot_rows": scored_rows,
@@ -517,6 +526,7 @@ def rank_quests(ctx) -> dict:
     by_id = {int(q["id"]): q for q in doc["quests"]}
     rows = []
     unknown_rows = []
+    already_rows = []
     gaps = []
     completion_unknown = ctx["completed"] is None
     skipped_unknown_level = 0
@@ -550,10 +560,7 @@ def rank_quests(ctx) -> dict:
             if not elig["class_known"]:
                 bits.append("class unknown")
             status = ", ".join(bits)
-        if ctx["completed"] is not None:
-            if q["id"] in ctx["completed"]:
-                continue
-        else:
+        if ctx["completed"] is None:
             status = (
                 "completion unknown"
                 if not eligibility_unknown
@@ -562,17 +569,24 @@ def rank_quests(ctx) -> dict:
         reward_ids = list(q.get("rewards_choice") or []) + list(q.get("rewards_given") or [])
         if not reward_ids:
             continue
+        primary = ctx["weights"][0]["profile"]
         hit = best_item_gain(
             reward_ids, ctx["store"], ctx["weights"], ctx["base"], ctx["worn"],
             ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
             ctx["slot_baseline"], ctx["replaces_text"], ctx["slot_label"],
         )
-        if not hit:
-            continue
-        gains, detail = hit
-        primary = ctx["weights"][0]["profile"]
-        if gains.get(primary, 0) <= EPS:
-            continue
+        gains = {w["profile"]: 0.0 for w in ctx["weights"]}
+        detail = {
+            "id": None,
+            "name": "-",
+            "slot": "-",
+            "target": None,
+            "replaces": "-",
+            "gains": gains,
+            "req": 0,
+        }
+        if hit:
+            gains, detail = hit
         row = {
             "id": q["id"],
             "title": q.get("title") or f"quest {q['id']}",
@@ -593,12 +607,32 @@ def rank_quests(ctx) -> dict:
             "eligibility_unknown": eligibility_unknown,
             "eligibility_sources": elig["sources"],
         }
+        if ctx["completed"] is not None and q["id"] in ctx["completed"]:
+            row["already_reason"] = "completed"
+            row["status"] = "completed"
+            already_rows.append(row)
+            continue
+        if not hit or gains.get(primary, 0) <= EPS:
+            worn_ids = {
+                w.get("item_id")
+                for w in (ctx.get("worn") or {}).values()
+                if isinstance(w, dict) and w.get("item_id")
+            }
+            reward_id = detail.get("id")
+            if reward_id and reward_id in worn_ids:
+                row["already_reason"] = "reward already worn"
+            else:
+                row["already_reason"] = "no gain"
+            row["status"] = row["already_reason"]
+            already_rows.append(row)
+            continue
         if eligibility_unknown:
             unknown_rows.append(row)
         else:
             rows.append(row)
     rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
     unknown_rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
+    already_rows.sort(key=lambda r: (r.get("already_reason") or "", r["id"]))
     if completion_unknown:
         gaps.append("all quests flagged completion unknown (no completedQuests in snapshot)")
     if skipped_unknown_level:
@@ -611,9 +645,15 @@ def rank_quests(ctx) -> dict:
             "(empty side/masks after deriving zone-class, zone-faction, and cached prereqs); "
             "pass --include-unknown-eligibility to append them after known-eligible rows"
         )
+    if already_rows:
+        gaps.append(
+            f"{len(already_rows)} quests listed under already have / completed "
+            "(completed, reward already worn, or no gain); not ranked"
+        )
     return {
         "rows": rows,
         "unknown_rows": unknown_rows,
+        "already_rows": already_rows,
         "gaps": gaps,
         "completion_unknown": completion_unknown,
         "source": "tools/ah-upgrades-data/quests.json",
@@ -726,6 +766,19 @@ def render_quests(ctx, ranked, hdr) -> dict:
         lines = list(hdr) + [""]
         lines += [f"## Quests ({profile}): best choice-reward score gain", ""]
         lines += _quest_table_lines(table_rows[: ctx["top"]], profile)
+        already = sorted(
+            ranked.get("already_rows") or [],
+            key=lambda r: (r.get("already_reason") or "", r["id"]),
+        )
+        if already:
+            lines += [
+                "",
+                "## already have / completed (not ranked)",
+                "Completed quests, rewards already worn, or choice rewards with no positive "
+                "gain under this profile. Listed so they are not mistaken for missing data.",
+                "",
+            ]
+            lines += _quest_table_lines(already, profile)
         if unknown:
             lines += [
                 "",
@@ -744,7 +797,11 @@ def render_quests(ctx, ranked, hdr) -> dict:
 
 
 def render_combined(ctx, dungeon_ranked, quest_ranked, ah_budget_rows, hdr) -> dict:
-    """Top 5 next actions across AH (<=1g), dungeons, quests. Ranked by primary profile gain."""
+    """Top 5 next actions across AH, dungeons, quests.
+
+    Ranked by each source's best single-item upgrade (dungeons use best loot gain, not
+    sum of P(drop)×gain). Expected gain per run is shown in its own column for dungeons.
+    """
     primary = ctx["weights"][0]["profile"]
     candidates = []
     for r in ah_budget_rows:
@@ -752,16 +809,22 @@ def render_combined(ctx, dungeon_ranked, quest_ranked, ah_budget_rows, hdr) -> d
             "kind": "ah",
             "label": f"AH buy {r['name']}",
             "gain": r["gain"],
+            "expected": None,
             "detail": f"{r['slot']} replaces {r['replaces']} for {r.get('price_txt', r.get('price'))}",
             "gains": {primary: r["gain"]},
         })
     for r in dungeon_ranked["rows"]:
+        best = (r.get("best_single") or {}).get(primary)
+        if best is None:
+            items = r.get("items") or r.get("top_items") or []
+            best = max((it["gains"].get(primary, 0.0) for it in items), default=0.0)
         candidates.append({
             "kind": "dungeon",
             "label": f"Run {r['name']}",
-            "gain": r["expected"].get(primary, 0),
-            "detail": f"levels {r['level_min']}-{r['level_max']}; expected gain/run",
-            "gains": r["expected"],
+            "gain": best,
+            "expected": r["expected"].get(primary, 0),
+            "detail": f"levels {r['level_min']}-{r['level_max']}",
+            "gains": r.get("best_single") or {primary: best},
         })
     # Default combined list uses only known-eligible quests.
     for r in quest_ranked["rows"]:
@@ -769,25 +832,39 @@ def render_combined(ctx, dungeon_ranked, quest_ranked, ah_budget_rows, hdr) -> d
             "kind": "quest",
             "label": f"Quest {r['id']} {r['title']}",
             "gain": r["gains"].get(primary, 0),
+            "expected": None,
             "detail": f"{r['zone']}; chain {r['chain_length']}; {r['status']}",
             "gains": r["gains"],
         })
     candidates = [c for c in candidates if c["gain"] > EPS]
     candidates.sort(key=lambda c: (-c["gain"], c["kind"], c["label"]))
     top = candidates[:5]
-    lines = list(hdr) + ["", "## Combined top 5 next best things to do", ""]
-    lines += ["| rank | kind | action | primary gain | other profiles | detail |",
-              "|---|---|---|---|---|---|"]
+    lines = list(hdr) + [
+        "",
+        "## Combined top 5 next best things to do",
+        "Ranked by each source's best single-item upgrade. For dungeons that is the best "
+        "loot piece's gain, not the sum of P(drop)×gain. Expected gain per run is a separate "
+        "column (dungeons only).",
+        "",
+    ]
+    lines += [
+        "| rank | kind | action | best single | expected / run | other profiles | detail |",
+        "|---|---|---|---|---|---|---|",
+    ]
     for i, c in enumerate(top, 1):
         others = ", ".join(
             f"{p} {c['gains'].get(p, 0):+.3f}"
             for p in [w["profile"] for w in ctx["weights"][1:]]
         ) or "-"
+        expected = "-" if c.get("expected") is None else f"{c['expected']:+.3f}"
         lines.append(
-            f"| {i} | {c['kind']} | {c['label']} | {c['gain']:+.3f} | {others} | {c['detail']} |"
+            f"| {i} | {c['kind']} | {c['label']} | {c['gain']:+.3f} | {expected} | "
+            f"{others} | {c['detail']} |"
         )
     if not top:
-        lines.append("| - | - | none | - | - | no positive-gain actions in AH/dungeons/quests |")
+        lines.append(
+            "| - | - | none | - | - | - | no positive-gain actions in AH/dungeons/quests |"
+        )
     return {"combined-top5.md": "\n".join(lines) + "\n"}
 
 
