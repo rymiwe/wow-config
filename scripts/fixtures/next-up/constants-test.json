@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "_note": "Test constants for synthetic fixtures. The shipped constants are tools/next-up-data/constants.json.",
+  "solo_set": "Retribution",
+  "durability_repair_below_pct": 25,
+  "p0_set_swap_min_worn_fraction": 0.8,
+  "p0_set_swap_min_in_bags": 2,
+  "gold_reserve_c": 20000,
+  "ah_top_picks": 3,
+  "travel_minutes": {"same_zone": 2, "same_continent": 8, "other_continent": 15, "unknown_zone": 15, "flight_point_bonus": 4, "floor": 1},
+  "minutes_per_quest_step": 1.5,
+  "dungeon_run_minutes": 45,
+  "value": {"quest_cleared": 1.0, "quest_open": 0.4, "gear_gain_divisor": 5, "dungeon_quest_in_log": 1.5},
+  "p1_max_travel_minutes": 8,
+  "stale_amber_minutes": 30,
+  "stale_red_hours": 24,
+  "rows_per_class": {"P1": 2, "P2": 1, "P3": 1, "P4": 2},
+  "p4_hide_if_run_within_hours": 24,
+  "guide_max_progress": 0.75,
+  "guide_recommend_count": 2,
+  "zone_continent": {
+    "The Fenlands": "Alpha", "Greenvale": "Alpha", "Stonemarch": "Alpha", "Hollow Keep": "Alpha",
+    "Frostreach": "Beta", "Mirefen": "Beta"
+  },
+  "dungeons": {
+    "Hollow Keep": {"zone": "Greenvale"},
+    "Old Crypt": {"zone": "Stonemarch"},
+    "Quiet Mine": {"zone": "Stonemarch"}
+  }
+}
