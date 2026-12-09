@@ -18,6 +18,7 @@
   "minutes_per_quest_step": 1.5,
   "dungeon_run_minutes": 45,
   "dungeon_quest_min_level_gap": 5,
+  "dungeon_max_levels_above": 0,
   "value": {
     "quest_cleared": 1.0,
     "quest_open": 0.4,

@@ -311,14 +311,15 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
     # ---- P3: auction upgrades
     if gear and gear.get("ah") is not None and pl.get("money") is not None:
         budget = pl["money"] - c["gold_reserve_c"]
-        picks = []
+        picks, spent = [], 0
         if budget > 0:
             seen_slots = set()
-            for p in sorted((p for p in gear["ah"] if p["price_c"] <= budget), key=lambda p: (-p["gpg"], p["price_c"], p["name"])):
-                if p["slot"] in seen_slots:
+            for p in sorted(gear["ah"], key=lambda p: (-p["gpg"], p["price_c"], p["name"])):
+                if p["slot"] in seen_slots or spent + p["price_c"] > budget:
                     continue
                 seen_slots.add(p["slot"])
                 picks.append(p)
+                spent += p["price_c"]
                 if len(picks) >= c["ah_top_picks"]:
                     break
         if picks:
@@ -330,8 +331,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             why = "; ".join(f"{p['name']} {money(p['price_c'])} (+{p['gain']:.2f} over {p['replaces']})" for p in picks)
             if cav:
                 why += ". Caveat: " + ", ".join(cav)
-            rows.append(_row("P3", "shop", f"Buy {plural(len(picks), 'auction upgrade')} within {money(budget)}",
-                             "auction house", why, picks[0]["gpg"], {"picks": picks, "budget_c": budget}))
+            rows.append(_row("P3", "shop", f"Buy {plural(len(picks), 'auction upgrade')}, about {money(spent)}",
+                             "auction house", why, picks[0]["gpg"], {"picks": picks, "budget_c": budget, "total_c": spent}))
     elif gear and gear.get("ah") is not None:
         notes.append("AH picks skipped: the snapshot has no gold amount")
 
@@ -362,6 +363,10 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
         last = runs.get(key)
         if not pq:
             if gear is None:
+                continue
+            lmin = row.get("level_min") if row else None
+            if lmin is not None and lmin > level + c.get("dungeon_max_levels_above", 0):
+                suppressed.append(f"dungeon {name}: stretch (min level {lmin}, you are {level})")
                 continue
             if last and now - last < c["p4_hide_if_run_within_hours"] * 3600:
                 suppressed.append(f"dungeon {name}: ran within the last {c['p4_hide_if_run_within_hours']} h and no pending quest")
