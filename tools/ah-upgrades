@@ -1,26 +1,38 @@
 #!/usr/bin/env python3
-"""ah-upgrades: rank cheap auction-house upgrades by gain per gold. Offline and deterministic.
+"""ah-upgrades: rank AH / dungeon / quest upgrades. Offline and deterministic.
 
 Reads local files only (no network, no model calls):
   --prices        TSM AppHelper AppData.lua (AUCTIONDB_NON_COMMODITY_DATA, values base 32)
+                  Required for --rank slot|gpg|combined (AH half). Optional for dungeons|quests.
   --items-cache   Wowhead tooltip JSON per item: <id>.json, or <id>_b<bonus>.json for a suffix variant
-  --item-csv      Wago Item.csv (ClassID, SubclassID, InventoryType per item id)
+                  Required for AH ranks; optional for dungeon/quest when --forever-data covers items.
+  --item-csv      Wago Item.csv (ClassID, SubclassID, InventoryType per item id); AH ranks only
   --weights       one JSON file per profile (repeatable; a directory takes every *.json in it)
   --equipped      equipped_slot_map.json (Zygor per-slot scores, optionally exact items)
   --gearsnap      GearSnap SavedVariables file (optional; exact equipped links, suffixes included)
+  --forever-data  committed Forever caches (dungeons.json, quests.json, items-gear.json, items/)
+                  Default: <repo>/tools/ah-upgrades-data
+  --race/--faction  used when GearSnap lacks race/faction (old snapshots). Defaults: Scourge/Horde
+                    with an explicit note in the output.
 
 Baseline per slot and profile:
   1. the GearSnap link for that slot, scored under the profile (needs the item in the stats cache);
   2. an item named in the equipped map, scored the same way;
   3. profile "zygor-holy" only: the slot's Zygor score from the equipped map;
   4. otherwise "baseline unknown": no gain is printed for that slot under that profile.
-Sort: gain per gold (3 decimals) desc, then price asc, then item id asc.
+Sort (AH gpg): gain per gold (3 decimals) desc, then price asc, then item id asc.
 
-Output views:
-  default (--rank slot)  one row per slot: the biggest score gain among upgrades priced <= --max-price
-                         (no cap when --max-price is missing). Rows sorted by score gain desc, then
-                         price asc, then item id. Ties within a slot: price asc, then item id.
-  --rank gpg             the old gain-per-gold ranking (ranked-<profile>.md, side_by_side.md, top10.md).
+Output views (--rank):
+  slot (default)  biggest score gain per slot among upgrades priced <= --max-price
+  gpg             gain-per-gold ranking (ranked-<profile>.md, side_by_side.md, top10.md)
+  dungeons        Horde-reachable instances in level range; expected gain/run = sum P(drop)*best-slot gain
+  quests          available quests by level/faction/race/class; best choice reward gain; effort flags
+  combined        top 5 across AH (<=1g unless --max-price), dungeons, and quests
+
+Dungeon/quest CLI example:
+  tools/ah-upgrades --rank dungeons --gearsnap GearSnap.lua --weights w1.json --weights w2.json \\
+    --forever-data tools/ah-upgrades-data --race Scourge --faction Horde --class PALADIN
+
 --equipped is optional when --gearsnap covers every scored slot (an empty slot stored as false counts).
 Off-hand candidates are left out when the worn main hand is a two-hander (pairing is not modeled).
 """
@@ -30,12 +42,19 @@ import argparse
 import csv
 import datetime
 import hashlib
+import importlib.util
 import json
 import re
 import sys
 import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+_SOURCES_PATH = Path(__file__).resolve().parent / "ah_upgrades_sources.py"
+_spec = importlib.util.spec_from_file_location("ah_upgrades_sources", _SOURCES_PATH)
+sources = importlib.util.module_from_spec(_spec)
+assert _spec.loader is not None
+_spec.loader.exec_module(sources)
 
 PT = ZoneInfo("America/Los_Angeles")
 ZYGOR_PROFILE = "zygor-holy"
@@ -768,21 +787,127 @@ def render(r, a) -> dict:
     return files
 
 
+def run_sources(a) -> dict:
+    """Dungeon / quest / combined views over committed Forever caches."""
+    cls = a.cls.upper()
+    if cls not in CLASS_PROFICIENCY:
+        raise UserError(f"class {cls} is not supported; supported: {sorted(CLASS_PROFICIENCY)}")
+    forever_dir = Path(a.forever_data) if a.forever_data else sources.default_forever_data()
+    if not forever_dir.is_dir():
+        raise UserError(f"--forever-data {forever_dir} is missing")
+    weights = read_weights(a.weights)
+    equipped = json.loads(Path(a.equipped).read_text(encoding="utf-8")) if a.equipped else {}
+    external_cache = ItemCache(Path(a.items_cache)) if a.items_cache else None
+    store = sources.ForeverItemStore(forever_dir, external_cache, parse_tooltip)
+
+    snap_key = snap_rec = None
+    snap_note = "none given"
+    if a.gearsnap:
+        who = a.character or equipped.get("character")
+        if who:
+            snap_key, snap_rec = pick_gearsnap(Path(a.gearsnap), who)
+        else:
+            snap_key, snap_rec = only_gearsnap_record(Path(a.gearsnap))
+        if snap_rec is None:
+            snap_note = f"{a.gearsnap}: no GearSnapDB record for {who!r}"
+        else:
+            snap_note = f"GearSnap {snap_key!r} saved {pt(int(snap_rec['time']))}, level {snap_rec.get('level')}"
+
+    try:
+        level, cls, race, faction, completed, identity_notes = sources.resolve_identity(snap_rec, a)
+    except ValueError as e:
+        raise UserError(str(e)) from e
+
+    # Baselines need stats for worn gear: merge forever store into a tiny cache adapter.
+    class _StoreCache:
+        def get(self, item_id, bonus_ids=()):
+            return store.get(item_id, bonus_ids)
+
+    base, base_notes, worn = build_baselines(weights, snap_rec, equipped, _StoreCache())
+    scored_slots = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17]
+    if snap_rec:
+        missing = [s_ for s_ in scored_slots if not worn[s_]["covered"]]
+        if missing and not a.equipped:
+            raise UserError(
+                f"GearSnap record {snap_key!r} has no entry for slot(s) {missing}; "
+                "pass --equipped or a complete snapshot"
+            )
+
+    ctx = {
+        "forever_dir": forever_dir,
+        "weights": weights,
+        "base": base,
+        "base_notes": base_notes,
+        "worn": worn,
+        "level": level,
+        "cls": cls,
+        "race": race,
+        "faction": faction,
+        "completed": completed,
+        "identity_notes": identity_notes,
+        "snap_note": snap_note,
+        "store": store,
+        "prof": CLASS_PROFICIENCY[cls],
+        "inv_slots": INV_SLOTS,
+        "inv_not": INV_NOT_GEAR,
+        "score": score,
+        "slot_baseline": slot_baseline,
+        "replaces_text": replaces_text,
+        "slot_label": slot_label,
+        "top": a.top,
+    }
+    hdr = sources.sources_header(ctx)
+    files = {}
+    if a.rank in ("dungeons", "combined"):
+        d_ranked = sources.rank_dungeons(ctx)
+        files.update(sources.render_dungeons(ctx, d_ranked, hdr))
+    else:
+        d_ranked = None
+    if a.rank in ("quests", "combined"):
+        q_ranked = sources.rank_quests(ctx)
+        files.update(sources.render_quests(ctx, q_ranked, hdr))
+    else:
+        q_ranked = None
+    if a.rank == "combined":
+        ah_rows = []
+        if a.prices and a.items_cache and a.item_csv:
+            # Reuse AH pipeline with a 1g default cap when --max-price omitted.
+            if a.max_price_c is None:
+                a.max_price_c = parse_money("1g")
+            a.rank = "slot"
+            ah = run(a)
+            a.rank = "combined"
+            for w in weights:
+                for x in budget_picks(ah["ranked"][w["profile"]], a.max_price_c):
+                    if w["profile"] == weights[0]["profile"]:
+                        ah_rows.append({
+                            "name": x["name"], "gain": x["gain"], "slot": x["slot"],
+                            "replaces": x["replaces"], "price_txt": money(x["price"]),
+                        })
+        else:
+            hdr = hdr + ["Note: AH half of combined skipped (need --prices, --items-cache, --item-csv)"]
+        files.update(sources.render_combined(ctx, d_ranked, q_ranked, ah_rows, hdr))
+    return files
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--prices", required=True)
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--prices", help="TSM AppData.lua (required for slot/gpg/combined AH)")
     ap.add_argument("--realm", default="Normal-Horde", help="TSM AppData realm key")
-    ap.add_argument("--items-cache", required=True)
-    ap.add_argument("--item-csv", required=True)
+    ap.add_argument("--items-cache", help="tooltip JSON directory (AH; optional for dungeon/quest)")
+    ap.add_argument("--item-csv", help="Wago Item.csv (AH ranks)")
     ap.add_argument("--equipped", help="equipped_slot_map.json; optional when --gearsnap covers every scored slot")
-    ap.add_argument("--max-price", help="budget cap for the per-slot view, e.g. 1g, 50s, 2s48c, 1g20s")
-    ap.add_argument("--rank", choices=["slot", "gpg"], default="slot",
-                    help="slot (default): biggest score gain per slot; gpg: the old gain-per-gold ranking")
+    ap.add_argument("--max-price", help="budget cap for the per-slot / combined AH view, e.g. 1g, 50s")
+    ap.add_argument("--rank", choices=["slot", "gpg", "dungeons", "quests", "combined"], default="slot",
+                    help="slot (default) | gpg | dungeons | quests | combined")
     ap.add_argument("--gearsnap")
     ap.add_argument("--character", help="GearSnapDB key 'Name - Realm' or just Name (default: the equipped map's)")
     ap.add_argument("--weights", action="append", default=[])
     ap.add_argument("--level", type=int)
     ap.add_argument("--class", dest="cls", default="PALADIN")
+    ap.add_argument("--race", help="race token when GearSnap lacks race (e.g. Scourge, Troll)")
+    ap.add_argument("--faction", help="Horde or Alliance when GearSnap lacks faction")
+    ap.add_argument("--forever-data", help="directory with dungeons.json / quests.json / items (default: tools/ah-upgrades-data)")
     ap.add_argument("--max-price-age-hours", type=float, default=24)
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--include-unknown-suffix", action="store_true")
@@ -795,8 +920,13 @@ def main(argv=None) -> int:
         print(f"ah-upgrades: {e}", file=sys.stderr)
         return 2
     try:
-        files = render(run(a), a)
-    except (UserError, FileNotFoundError, json.JSONDecodeError) as e:
+        if a.rank in ("dungeons", "quests", "combined"):
+            files = run_sources(a)
+        else:
+            if not a.prices or not a.items_cache or not a.item_csv:
+                raise UserError("--prices, --items-cache, and --item-csv are required for --rank slot|gpg")
+            files = render(run(a), a)
+    except (UserError, FileNotFoundError, json.JSONDecodeError, ValueError) as e:
         print(f"ah-upgrades: {e}", file=sys.stderr)
         return 2
     if a.out_dir:
@@ -809,6 +939,7 @@ def main(argv=None) -> int:
         for name, text in sorted(files.items()):
             print(f"===== {name}\n{text}")
     return 0
+
 
 
 if __name__ == "__main__":
