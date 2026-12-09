@@ -16,6 +16,7 @@
     e  a rebase is already in progress -> log and exit, touch nothing
     f  -NoPush still commits locally and never pushes
     g  log rotation keeps the log bounded
+  h  an earlier rejected checkpoint gets pushed on a later no-change run
 
   Exit code: 0 all passed, 1 otherwise.
 #>
@@ -263,6 +264,35 @@ Assert ($sz -lt 262144) "current log under 256 KiB"
 Assert ($rotSz -eq 300000) "previous log rotated to .1"
 Assert ((Get-Log $f) -match 'push=ok') "new log has the run"
 End-Case "g"
+
+# ---------------------------------------------------------------- h
+Start-Case "h: earlier rejected/unpushed checkpoint is pushed on a later no-change run"
+$f = New-Fixture "h"
+# Run 1 on bld: WTF changed, committed locally with -NoPush (stands in for an earlier failed push).
+Write-RepoFile $f.Bld $WtfA "ElvUI = {`n  bld earlier checkpoint`n}`n"
+$r1 = Invoke-Checkpoint $f @("-NoPush")
+$earlier = Sha $f.Bld
+# Meanwhile origin moves (box pushes a code change that does not touch WTF).
+Write-RepoFile $f.Box "tools/code.txt" "code from box`n"
+Invoke-GitRepo $f.Box commit -qam "box: code change" | Out-Null
+Invoke-GitRepo $f.Box push -q origin main | Out-Null
+$originBefore = Sha $f.Origin main
+Write-Host "  run 1 (-NoPush) exit=$($r1.ExitCode); bld HEAD=$earlier; origin main=$originBefore"
+# Run 2 on bld: nothing new to commit.
+$r2 = Invoke-Checkpoint $f
+Write-Host "  run 2 (no changes) exit=$($r2.ExitCode)"; $r2.Output -split "`n" | ForEach-Object { Write-Host "    > $_" }
+Show-State $f "after run 2"; Show-Log $f
+Assert ($r2.ExitCode -eq 0) "run 2 exit 0"
+Assert ((Invoke-GitRepo $f.Origin log --format=%s main) -match 'Auto-checkpoint \d{4}-\d{2}-\d{2} \d{2}:\d{2}') "origin main contains the earlier auto-checkpoint"
+Assert ((Sha $f.Origin main) -eq (Sha $f.Bld)) "origin main == bld HEAD"
+Assert ((Invoke-GitRepo $f.Origin rev-parse --short 'main~1') -eq $originBefore) "checkpoint rebased on top of the box commit"
+Assert ($r2.Output -match 'No changes to commit') "run 2 made no new commit"
+$log = Get-Log $f
+Assert ($log -match 'no-new-commit') "log records the no-new-commit retry"
+Assert ($log -match 'rebase=ok') "log records rebase=ok"
+Assert ($log -match 'push(-after-rebase)?=ok') "log records a successful push"
+Assert (-not (Test-InProgress $f)) "no rebase left in progress"
+End-Case "h"
 
 Write-Host "`n=== summary ==="
 foreach ($x in $script:Results) { Write-Host ("  {0}  {1}" -f ($(if ($x.Passed) { "PASS" } else { "FAIL" })), $x.Case) }
