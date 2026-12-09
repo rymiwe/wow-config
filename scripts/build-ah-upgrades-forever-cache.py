@@ -78,6 +78,40 @@ def load_zones(path: Path) -> dict[int, dict]:
     return out
 
 
+def build_named_zones(fdb: Path, zones_by_uimap: dict[int, dict]) -> dict:
+    """Zone display name -> side from Atlas.lua zones[], cross-checked with Zones.lua."""
+    atlas = fdb / "zip" / "ForeverDB" / "Data" / "Atlas.lua"
+    if not atlas.exists():
+        atlas = fdb / "Atlas.lua"
+    text = atlas.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"zones=\{\{(.*?)\}\}", text, re.S)
+    if not m:
+        raise SystemExit(f"missing Atlas.lua zones[] in {atlas}")
+    blob = "{" + m.group(1) + "}"
+    named = {}
+    for mm in re.finditer(
+        r'\{(\d+),"([^"]+)",[^,]*,[^,]*,[^,]*,[^,]*,"([A-Z])"',
+        blob,
+    ):
+        uid, name, side = int(mm.group(1)), mm.group(2), mm.group(3)
+        zs = (zones_by_uimap.get(uid) or {}).get("side") or ""
+        if zs and zs != side:
+            raise SystemExit(f"Atlas/Zones side mismatch uiMap={uid} {name}: {side} vs {zs}")
+        named[name] = side
+    return {
+        **CREDIT,
+        "_fetch_date": FETCH_DATE,
+        "_source_atlas": str(atlas),
+        "_source_zones_url": "https://foreverdb.net/downloads/addon-data/Zones.lua",
+        "_source_note": (
+            "Zones.lua maps uiMap->side (field 2) with no names. Names come from "
+            "Atlas.lua zones[]. Contested (C) and both/neutral (B) do not resolve quest faction."
+        ),
+        "_row_count": len(named),
+        "zones": dict(sorted(named.items())),
+    }
+
+
 def load_search_names(path: Path) -> dict[int, str]:
     text = path.read_text(encoding="utf-8", errors="replace")
     return parse_lua_string_table(text, "ns.searchItemNames")
@@ -465,6 +499,7 @@ def main() -> int:
 
     dungeons = build_dungeons(fdb, zones)
     quests = build_quests(fdb)
+    named_zones = build_named_zones(fdb, zones)
     needed = collect_needed_ids(dungeons, quests, gear, set(args.extra_item))
     needed |= {i for i in args.extra_item if i in gear}
     # Only loot/reward (plus --extra-item) gear rows: keeps the committed cache small.
@@ -472,6 +507,7 @@ def main() -> int:
 
     (out / "dungeons.json").write_text(json.dumps(dungeons, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (out / "quests.json").write_text(json.dumps(quests, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    (out / "zones.json").write_text(json.dumps(named_zones, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (out / "items-gear.json").write_text(json.dumps(items_doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     meta = {
@@ -481,6 +517,7 @@ def main() -> int:
         "foreverdb_data_version": json.loads((fdb / "manifest.json").read_text()).get("data", {}).get("version"),
         "dungeon_count": dungeons["_row_count"],
         "quest_count": quests["_row_count"],
+        "zone_count": named_zones["_row_count"],
         "items_gear_count": items_doc["_row_count"],
         "needed_loot_reward_gear_ids": len(needed),
         "class_bits": CLASS_BITS,
@@ -488,7 +525,7 @@ def main() -> int:
     }
     (out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(f"wrote dungeons={dungeons['_row_count']} quests={quests['_row_count']} "
-          f"items-gear={items_doc['_row_count']} needed={len(needed)}")
+          f"zones={named_zones['_row_count']} items-gear={items_doc['_row_count']} needed={len(needed)}")
 
     if not args.fetch_wowhead:
         print("skipping Wowhead (Gear.lua is the item-stat source); pass --fetch-wowhead only for a capped gap fill")

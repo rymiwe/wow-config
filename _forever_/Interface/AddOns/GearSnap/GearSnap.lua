@@ -5,13 +5,16 @@
 --   time = 1796691897,
 --   completedQuests = { 96078, ... },  -- sorted unique quest ids; omitted on older snapshots
 --   slots = { [1] = "|cff...|Hitem:...|h[Name]|h|r", [2] = false, ... [19] = ... },
+--   sets = {  -- 1.3+; omitted when C_EquipmentSet is missing or on older snapshots
+--     ["Holy"] = { [1] = 12345, [2] = false, ... },  -- item id, item link, or false
+--   },
 -- }
 -- An empty slot is stored as false so a missing key never means "unknown".
 -- Offline tools (tools/ah-upgrades) read this file from SavedVariables.
 -- luacheck: globals GearSnapDB
 -- luacheck: read globals GetInventoryItemLink UnitName UnitClass UnitLevel UnitRace UnitFactionGroup
 -- luacheck: read globals CreateFrame time GetRealmName GetNormalizedRealmName
--- luacheck: read globals C_QuestLog GetQuestsCompleted
+-- luacheck: read globals C_QuestLog GetQuestsCompleted C_EquipmentSet
 
 GearSnapDB = GearSnapDB or {}
 
@@ -55,6 +58,75 @@ local function completed_quest_ids()
   return ids
 end
 
+local function equipment_set_slots(setID)
+  local slots = {}
+  for slot = FIRST_SLOT, LAST_SLOT do
+    slots[slot] = false
+  end
+  local ok, ids = pcall(function()
+    if C_EquipmentSet and C_EquipmentSet.GetItemIDs then
+      return C_EquipmentSet.GetItemIDs(setID)
+    end
+  end)
+  if ok and type(ids) == "table" then
+    for slot = FIRST_SLOT, LAST_SLOT do
+      local v = ids[slot]
+      if type(v) == "number" and v > 1 then
+        slots[slot] = v
+      else
+        slots[slot] = false
+      end
+    end
+    return slots
+  end
+  ok, ids = pcall(function()
+    if C_EquipmentSet and C_EquipmentSet.GetItemLocations then
+      return C_EquipmentSet.GetItemLocations(setID)
+    end
+  end)
+  if not (ok and type(ids) == "table") then
+    return slots
+  end
+  for slot = FIRST_SLOT, LAST_SLOT do
+    local loc = ids[slot]
+    if type(loc) == "number" and loc > 1 then
+      -- Prefer a live inventory link when the location is the paperdoll slot itself.
+      local link_ok, link = pcall(GetInventoryItemLink, "player", slot)
+      if link_ok and type(link) == "string" and link ~= "" then
+        slots[slot] = link
+      else
+        slots[slot] = false
+      end
+    else
+      slots[slot] = false
+    end
+  end
+  return slots
+end
+
+local function equipment_sets()
+  local out = {}
+  local ok, setIDs = pcall(function()
+    if C_EquipmentSet and C_EquipmentSet.GetEquipmentSetIDs then
+      return C_EquipmentSet.GetEquipmentSetIDs()
+    end
+  end)
+  if not (ok and type(setIDs) == "table") then
+    return nil
+  end
+  for _, setID in pairs(setIDs) do
+    local info_ok, name = pcall(function()
+      if C_EquipmentSet and C_EquipmentSet.GetEquipmentSetInfo then
+        return C_EquipmentSet.GetEquipmentSetInfo(setID)
+      end
+    end)
+    if info_ok and type(name) == "string" and name ~= "" then
+      out[name] = equipment_set_slots(setID)
+    end
+  end
+  return out
+end
+
 local function snapshot()
   local name = UnitName("player")
   if not name or name == "" then return end
@@ -73,7 +145,7 @@ local function snapshot()
   local _, classToken = UnitClass("player")
   local _, raceToken = UnitRace("player")
   local faction = UnitFactionGroup("player")
-  GearSnapDB[name .. " - " .. realm] = {
+  local rec = {
     level = UnitLevel("player"),
     class = classToken,
     race = raceToken,
@@ -82,10 +154,16 @@ local function snapshot()
     time = time(),
     slots = slots,
   }
+  local sets = equipment_sets()
+  if sets ~= nil then
+    rec.sets = sets
+  end
+  GearSnapDB[name .. " - " .. realm] = rec
 end
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_ENTERING_WORLD")
 frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+frame:RegisterEvent("EQUIPMENT_SETS_CHANGED")
 frame:RegisterEvent("PLAYER_LOGOUT")
 frame:SetScript("OnEvent", snapshot)

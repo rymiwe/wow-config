@@ -376,22 +376,70 @@ def score(stats: dict, w: dict) -> float:
     return s
 
 
+def gearsnap_slot_ref(value, source_label="GearSnap"):
+    """Parse a GearSnap slot value (link, item id, or empty) into (item_id, bonus_ids, label) or None."""
+    if value is False or value is None:
+        return None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        iid = int(value)
+        if iid <= 0:
+            return None
+        return iid, [], source_label
+    if isinstance(value, str):
+        if value.isdigit():
+            return int(value), [], source_label
+        parsed = parse_link(value)
+        if parsed:
+            return parsed[0], parsed[1], source_label
+    return None
+
+
+def apply_gearsnap_set(snap_rec, set_name: str):
+    """Return a shallow copy of snap_rec whose slots come from snap_rec['sets'][set_name]."""
+    sets = snap_rec.get("sets") if isinstance(snap_rec, dict) else None
+    if not isinstance(sets, dict) or not sets:
+        raise UserError(
+            f"--set {set_name!r}: GearSnap record has no saved equipment sets"
+        )
+    if set_name not in sets:
+        available = ", ".join(sorted(map(str, sets))) or "(none)"
+        raise UserError(
+            f"--set {set_name!r}: unknown equipment set. Available: {available}"
+        )
+    set_slots = sets[set_name]
+    if not isinstance(set_slots, dict):
+        raise UserError(f"--set {set_name!r}: set payload is not a slot table")
+    out = dict(snap_rec)
+    slots = {}
+    for slot in range(1, 20):
+        if slot in set_slots:
+            slots[slot] = set_slots[slot]
+        else:
+            slots[slot] = False
+    out["slots"] = slots
+    out["_baseline_set"] = set_name
+    return out
+
+
 def build_baselines(profiles, gearsnap_rec, equipped_map, cache):
     """base[profile][slot] = (score | None, source text)."""
     slots_map = equipped_map.get("slots", {})
     exact = {}  # slot -> ('empty'|stats record|None, note)
     notes = []
+    set_label = None
+    if gearsnap_rec and gearsnap_rec.get("_baseline_set"):
+        set_label = f"GearSnap set {gearsnap_rec['_baseline_set']}"
     for slot in range(1, 18):
         link = gearsnap_rec["slots"].get(slot) if gearsnap_rec else None
         spec = slots_map.get(str(slot), {}).get("item")
         if gearsnap_rec and gearsnap_rec["slots"].get(slot) is False:
-            exact[slot] = ("empty", "GearSnap: empty")
+            exact[slot] = ("empty", f"{set_label or 'GearSnap'}: empty")
             continue
         ref = None
-        if link:
-            parsed = parse_link(link)
-            if parsed:
-                ref = (parsed[0], parsed[1], "GearSnap")
+        if gearsnap_rec and slot in gearsnap_rec.get("slots", {}):
+            ref = gearsnap_slot_ref(link, set_label or "GearSnap")
         elif spec and spec.get("item_id"):
             ref = (int(spec["item_id"]), [spec["bonus_id"]] if spec.get("bonus_id") else [], "equipped map")
         if not ref:
@@ -412,9 +460,19 @@ def build_baselines(profiles, gearsnap_rec, equipped_map, cache):
             v = gsl[slot]
             if v is False or v is None:
                 worn[slot] = {"name": "empty", "item_id": None, "covered": v is False}
+            elif isinstance(v, (int, float)) and not isinstance(v, bool):
+                iid = int(v)
+                worn[slot] = {
+                    "name": f"item {iid}",
+                    "item_id": iid if iid > 0 else None,
+                    "covered": iid > 0,
+                }
+            elif isinstance(v, str) and v.isdigit():
+                iid = int(v)
+                worn[slot] = {"name": f"item {iid}", "item_id": iid, "covered": True}
             else:
-                m = re.search(r"\|h\[([^\]]*)\]\|h", v)
-                parsed = parse_link(v)
+                m = re.search(r"\|h\[([^\]]*)\]\|h", v) if isinstance(v, str) else None
+                parsed = parse_link(v) if isinstance(v, str) else None
                 worn[slot] = {"name": m.group(1) if m else f"item {parsed[0] if parsed else '?'}",
                               "item_id": parsed[0] if parsed else None, "covered": parsed is not None}
         else:
@@ -550,6 +608,11 @@ def run(a) -> dict:
             snap_note = f"GearSnap {snap_key!r} saved {pt(int(snap_rec['time']))}, level {snap_rec.get('level')}"
             if snap_rec.get("level") != level:
                 snap_note += f" (--level is {level})"
+            if getattr(a, "set_name", None):
+                snap_rec = apply_gearsnap_set(snap_rec, a.set_name)
+                snap_note += f"; baseline set {a.set_name!r}"
+    elif getattr(a, "set_name", None):
+        raise UserError("--set requires --gearsnap")
     base, base_notes, worn = build_baselines(weights, snap_rec, equipped, cache)
 
     # Slots that matter for scoring. Shirt (4) and trinkets (13, 14) are never scored.
@@ -818,6 +881,11 @@ def run_sources(a) -> dict:
             snap_note = f"{a.gearsnap}: no GearSnapDB record for {who!r}"
         else:
             snap_note = f"GearSnap {snap_key!r} saved {pt(int(snap_rec['time']))}, level {snap_rec.get('level')}"
+            if getattr(a, "set_name", None):
+                snap_rec = apply_gearsnap_set(snap_rec, a.set_name)
+                snap_note += f"; baseline set {a.set_name!r}"
+    elif getattr(a, "set_name", None):
+        raise UserError("--set requires --gearsnap")
 
     try:
         level, cls, race, faction, completed, identity_notes = sources.resolve_identity(snap_rec, a)
@@ -838,9 +906,12 @@ def run_sources(a) -> dict:
                 f"GearSnap record {snap_key!r} has no entry for slot(s) {missing}; "
                 "pass --equipped or a complete snapshot"
             )
-    base_notes = list(base_notes) + sources.worn_baseline_inflation_notes(
+    base_notes = list(base_notes)
+    warn_notes = sources.worn_baseline_inflation_notes(
         worn, store, bool(a.items_cache), scored_slots
     )
+    for note in warn_notes:
+        print(note, file=sys.stderr)
 
     ctx = {
         "forever_dir": forever_dir,
@@ -911,6 +982,11 @@ def main(argv=None) -> int:
     ap.add_argument("--rank", choices=["slot", "gpg", "dungeons", "quests", "combined"], default="slot",
                     help="slot (default) | gpg | dungeons | quests | combined")
     ap.add_argument("--gearsnap")
+    ap.add_argument(
+        "--set",
+        dest="set_name",
+        help="use GearSnapDB[character].sets[name] as the equipped baseline instead of slots",
+    )
     ap.add_argument("--character", help="GearSnapDB key 'Name - Realm' or just Name (default: the equipped map's)")
     ap.add_argument("--weights", action="append", default=[])
     ap.add_argument("--level", type=int)

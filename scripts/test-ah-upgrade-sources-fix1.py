@@ -454,7 +454,7 @@ def make_fix1_world(td: Path):
         "completedQuests": [],
     }
     (td / "GearSnap.lua").write_text(
-        "GearSnapDB = " + lua_value({"Wesso - Forever": rec}) + "\n",
+        "GearSnapDB = " + lua_value({"Testchar - Testrealm": rec}) + "\n",
         encoding="utf-8",
     )
     return forever, weights
@@ -469,7 +469,7 @@ def run_tool(td: Path, forever: Path, weights: Path, rank: str, *extra) -> subpr
         "--gearsnap",
         str(td / "GearSnap.lua"),
         "--character",
-        "Wesso",
+        "Testchar",
         "--forever-data",
         str(forever),
         "--weights",
@@ -595,22 +595,26 @@ def test_quest_tables_sorted_per_profile() -> None:
 
 
 def test_mainhand_inflation_warning_without_items_cache() -> None:
+    """Fix1 kept a MH warning; fix2 only warns for worn items with no ForeverDB stats at all.
+
+    279886 has spirit/sta in the gear cache, so it must not warn. An empty-stats worn
+    item would warn once on stderr (covered in fix2).
+    """
     with tempfile.TemporaryDirectory() as tmp:
         td = Path(tmp)
         forever, weights = make_fix1_world(td)
-        # Drop overlay JSON so Forever gear is the only source (no --items-cache).
         for p in (forever / "items").glob("*.json"):
             p.unlink()
         out = run_tool(td, forever, weights, "dungeons")
         if out.returncode != 0:
             fail(out.stderr)
-        text = out.stdout
-        if "279886" not in text:
-            fail("warning must name Sacrificial Sword id 279886")
-        if "Sacrificial Sword" not in text:
-            fail("warning must name Sacrificial Sword")
-        if "overstated" not in text.lower():
-            fail("warning must say gains are overstated")
+        blob = out.stdout + "\n" + out.stderr
+        if "may omit" in blob.lower() or "unconfirmed effects" in blob.lower():
+            fail("fix2 dropped the 'may omit unconfirmed effects' warning")
+        # 279886 has ForeverDB primary stats; no no-stats warning for it.
+        for line in blob.splitlines():
+            if "279886" in line and "WARNING:" in line and "no stats" in line.lower():
+                fail(f"279886 has gear stats and must not get a no-stats warning: {line}")
 
 
 def main() -> None:

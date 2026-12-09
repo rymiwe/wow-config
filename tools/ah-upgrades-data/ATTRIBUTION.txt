@@ -3,10 +3,15 @@ Forever upgrade-source cache for tools/ah-upgrades
 
 Data from ForeverDB.net (https://foreverdb.net)
 
-The JSON files in this directory (dungeons.json, quests.json, items-gear.json,
-meta.json) are derived from ForeverDB.net Companion addon data files
-(Loot.lua, Zones.lua, QuestGuide.lua, QuestForever.lua, QuestQuestie.lua,
-Gear.lua, SearchNames.lua), build 1.60.1.71309.
+The JSON files in this directory (dungeons.json, quests.json, zones.json,
+items-gear.json, meta.json) are derived from ForeverDB.net Companion addon data
+files (Loot.lua, Zones.lua, Atlas.lua, QuestGuide.lua, QuestForever.lua,
+QuestQuestie.lua, Gear.lua, SearchNames.lua), build 1.60.1.71309.
+
+zones.json maps zone display names to Forever side letters (A/H/C/B). Names come
+from Atlas.lua zones[]; sides match Zones.lua field 2
+(https://foreverdb.net/downloads/addon-data/Zones.lua). Contested (C) and
+both/neutral (B) zones do not resolve quest faction.
 
 Those upstream files are licensed under the GNU General Public License v3.0
 with ForeverDB.net's additional attribution term (LICENSE.txt section 7(b)).
