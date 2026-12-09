@@ -7,11 +7,13 @@ Quest eligibility (fix rounds 1-2):
   cached fields only: side, races_mask, classes_mask, QuestGuide zone when it is a class
   name (Warlock, Warrior, ...; professions like Blacksmithing are not class locks),
   the quest's world-zone name via tools/ah-upgrades-data/zones.json (Forever Atlas.lua
-  names cross-checked with Zones.lua sides; A/H only; contested and B stay unknown), and
-  the same fields on prerequisite quests present in the cache. When faction is still
-  unknown after derivation, keep the quest, mark it, exclude it from the default ranked
-  list and combined top 5, and list it under "eligibility unknown (not ranked)". Pass
-  --include-unknown-eligibility to append those rows after every known-eligible quest.
+  names cross-checked with Zones.lua sides; A/H only; contested and B stay unknown),
+  quest-explicit-factions.json when a ForeverDB HTML page names Alliance/Horde (beats
+  zone derivation; never guessed), and the same fields on prerequisite quests present
+  in the cache. When faction is still unknown after derivation, keep the quest, mark
+  it, exclude it from the default ranked list and combined top 5, and list it under
+  "eligibility unknown (not ranked)". Pass --include-unknown-eligibility to append
+  those rows after every known-eligible quest.
   A filled side with a null classes_mask (and no class-zone / chain class) means
   unrestricted class, so side=h quests like 96078 stay ranked. A derived class that
   excludes the player drops the quest entirely.
@@ -20,6 +22,9 @@ Dungeon ranking (fix round 2):
   Candidates still need instance range overlap with player level ±5. A candidate is
   ranked only when level_min <= player+3 (and level_max >= player-5). Other window
   candidates go under "Soon (not ranked)" and stay out of combined top 5.
+  Fix round 3: every listed dungeon with level_min > player level is marked
+  "stretch (min N)" in profile tables, Soon, and combined top 5. Ranking membership
+  is unchanged.
 """
 from __future__ import annotations
 
@@ -182,6 +187,34 @@ def load_zone_sides(forever_dir: Path) -> dict[str, str]:
     return out
 
 
+def load_explicit_quest_factions(forever_dir: Path) -> dict[int, dict]:
+    """Quest id -> {side, source_url, evidence} from quest-explicit-factions.json.
+
+    Only factions a ForeverDB HTML page states explicitly. Missing file means none.
+    """
+    path = forever_dir / "quest-explicit-factions.json"
+    if not path.exists():
+        return {}
+    doc = load_json(path)
+    out = {}
+    for key, rec in (doc.get("quests") or {}).items():
+        try:
+            qid = int(key)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(rec, dict):
+            continue
+        side = str(rec.get("side") or "").strip().lower()
+        if side not in ("a", "h"):
+            continue
+        out[qid] = {
+            "side": side,
+            "source_url": str(rec.get("source_url") or ""),
+            "evidence": str(rec.get("evidence") or ""),
+        }
+    return out
+
+
 def side_from_zone(zone: str, zone_sides: dict[str, str]) -> str:
     """Map a QuestGuide world-zone name to Forever side 'a'/'h', or '' if unknown/contested."""
     if not zone or not zone_sides:
@@ -273,7 +306,12 @@ def mask_ok(mask, bit: int | None) -> bool:
 
 
 def resolve_quest_eligibility(
-    quest: dict, by_id: dict, class_bits: dict, zone_sides: dict[str, str] | None = None, seen=None
+    quest: dict,
+    by_id: dict,
+    class_bits: dict,
+    zone_sides: dict[str, str] | None = None,
+    seen=None,
+    explicit_factions: dict[int, dict] | None = None,
 ) -> dict:
     """Derive side / classes_mask from the quest and cached prereqs. No outside lore.
 
@@ -287,6 +325,8 @@ def resolve_quest_eligibility(
         seen = set()
     if zone_sides is None:
         zone_sides = {}
+    if explicit_factions is None:
+        explicit_factions = {}
     qid = int(quest["id"])
     if qid in seen:
         return {
@@ -309,6 +349,16 @@ def resolve_quest_eligibility(
         sources.append("side")
     else:
         side = ""
+    # ForeverDB HTML page faction beats zone/races inference when addon side is empty.
+    exp = explicit_factions.get(qid)
+    if exp and exp.get("side") in ("a", "h"):
+        if not side:
+            side = exp["side"]
+            sources.append("explicit-foreverdb-page")
+        elif side != exp["side"]:
+            sources.append(
+                f"explicit-conflict:addon={side}:page={exp['side']}:{exp.get('source_url') or ''}"
+            )
     if races_mask is not None:
         sources.append("races_mask")
         inferred = side_from_races_mask(races_mask)
@@ -332,7 +382,9 @@ def resolve_quest_eligibility(
         prev = by_id.get(int(pid))
         if not prev:
             continue
-        pe = resolve_quest_eligibility(prev, by_id, class_bits, zone_sides, seen)
+        pe = resolve_quest_eligibility(
+            prev, by_id, class_bits, zone_sides, seen, explicit_factions
+        )
         if not side and pe["side"]:
             side = pe["side"]
             sources.append(f"prereq:{pid}:side")
@@ -547,6 +599,7 @@ def rank_quests(ctx) -> dict:
     class_bits = doc.get("class_bits", {})
     race_bits = doc.get("race_bits", {})
     zone_sides = load_zone_sides(ctx["forever_dir"])
+    explicit_factions = load_explicit_quest_factions(ctx["forever_dir"])
     cls_bit = class_bits.get(ctx["cls"])
     race_bit = race_bits.get(ctx["race"])
     if race_bit is None and ctx["race"] in ("UNDEAD", "SCOURGE"):
@@ -559,6 +612,11 @@ def rank_quests(ctx) -> dict:
     gaps = []
     completion_unknown = ctx["completed"] is None
     skipped_unknown_level = 0
+    worn_ids = {
+        w.get("item_id")
+        for w in (ctx.get("worn") or {}).values()
+        if isinstance(w, dict) and w.get("item_id")
+    }
     for q in doc["quests"]:
         q_level = int(q.get("level") or 0)
         q_min = int(q.get("min_level") or 0)
@@ -571,7 +629,9 @@ def rank_quests(ctx) -> dict:
         # Soft level band: skip quests far above the character (more than 5 levels).
         if q_level and q_level > ctx["level"] + 5:
             continue
-        elig = resolve_quest_eligibility(q, by_id, class_bits, zone_sides)
+        elig = resolve_quest_eligibility(
+            q, by_id, class_bits, zone_sides, explicit_factions=explicit_factions
+        )
         races_mask = elig["races_mask"]
         classes_mask = elig["classes_mask"]
         if elig["faction_known"] and not side_ok(elig["side"], ctx["faction"]):
@@ -598,7 +658,6 @@ def rank_quests(ctx) -> dict:
         reward_ids = list(q.get("rewards_choice") or []) + list(q.get("rewards_given") or [])
         if not reward_ids:
             continue
-        primary = ctx["weights"][0]["profile"]
         hit = best_item_gain(
             reward_ids, ctx["store"], ctx["weights"], ctx["base"], ctx["worn"],
             ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
@@ -651,26 +710,26 @@ def rank_quests(ctx) -> dict:
                 row["status"] = f"needs {need} first"
                 prereq_rows.append(row)
                 continue
-        if not hit or gains.get(primary, 0) <= EPS:
-            worn_ids = {
-                w.get("item_id")
-                for w in (ctx.get("worn") or {}).values()
-                if isinstance(w, dict) and w.get("item_id")
-            }
-            reward_id = detail.get("id")
-            if reward_id and reward_id in worn_ids:
-                row["already_reason"] = "reward already worn"
-            else:
-                row["already_reason"] = "no gain"
+        reward_id = detail.get("id")
+        if reward_id and reward_id in worn_ids:
+            row["already_reason"] = "reward already worn"
             row["status"] = row["already_reason"]
             already_rows.append(row)
             continue
+        if not hit:
+            row["already_reason"] = "no gain"
+            row["status"] = "no gain"
+            already_rows.append(row)
+            continue
+        # Keep rows with any profile gain path; per-profile render moves zero-gain
+        # profiles into that profile's already-have section.
         if eligibility_unknown:
             unknown_rows.append(row)
         else:
             rows.append(row)
-    rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
-    unknown_rows.sort(key=lambda r: (-r["gains"][ctx["weights"][0]["profile"]], r["id"]))
+    primary = ctx["weights"][0]["profile"]
+    rows.sort(key=lambda r: (-r["gains"][primary], r["id"]))
+    unknown_rows.sort(key=lambda r: (-r["gains"][primary], r["id"]))
     already_rows.sort(key=lambda r: (r.get("already_reason") or "", r["id"]))
     prereq_rows.sort(key=lambda r: (r.get("status") or "", r["id"]))
     if completion_unknown:
@@ -682,7 +741,8 @@ def rank_quests(ctx) -> dict:
     if unknown_rows:
         gaps.append(
             f"{len(unknown_rows)} quests held out of default ranking: eligibility unknown "
-            "(empty side/masks after deriving zone-class, zone-faction, and cached prereqs); "
+            "(empty side/masks after deriving zone-class, zone-faction, explicit ForeverDB "
+            "page faction, and cached prereqs); "
             "pass --include-unknown-eligibility to append them after known-eligible rows"
         )
     if prereq_rows:
@@ -693,7 +753,7 @@ def rank_quests(ctx) -> dict:
     if already_rows:
         gaps.append(
             f"{len(already_rows)} quests listed under already have / completed "
-            "(completed, reward already worn, or no gain); not ranked"
+            "(completed, reward already worn, or no scored reward); not ranked"
         )
     return {
         "rows": rows,
@@ -726,7 +786,7 @@ def _quest_table_lines(rows, profile: str) -> list[str]:
     return lines
 
 
-def _dungeon_table_lines(rows, profile: str) -> list[str]:
+def _dungeon_table_lines(rows, profile: str, player_level: int) -> list[str]:
     lines = [
         "| rank | dungeon | levels | expected gain | top items (slot / gain / drop %) | notes |",
         "|---|---|---|---|---|---|",
@@ -744,6 +804,8 @@ def _dungeon_table_lines(rows, profile: str) -> list[str]:
                 f"{'' if t.get('drop_source') == 'f' else ', src=' + str(t.get('drop_source'))})"
             )
         note = []
+        if int(r["level_min"]) > int(player_level):
+            note.append(f"stretch (min {r['level_min']})")
         if r["unknown_drop_rows"]:
             note.append(f"{r['unknown_drop_rows']} unknown drop%")
         if r["classic_labeled_rows"]:
@@ -778,7 +840,7 @@ def render_dungeons(ctx, ranked, hdr) -> dict:
             f"ranked when level_min <= player+3 and level_max >= player-5",
             "",
         ]
-        lines += _dungeon_table_lines(rows, profile)
+        lines += _dungeon_table_lines(rows, profile, ctx["level"])
         if soon:
             lines += [
                 "",
@@ -786,7 +848,7 @@ def render_dungeons(ctx, ranked, hdr) -> dict:
                 "In the level window, but level_min > player+3. Excluded from ranking and combined top 5.",
                 "",
             ]
-            lines += _dungeon_table_lines(soon, profile)
+            lines += _dungeon_table_lines(soon, profile, ctx["level"])
         if ranked["gaps"]:
             lines += ["", "Gaps:"] + [f"- {g}" for g in ranked["gaps"][:20]]
         files[f"dungeons-{profile}.md"] = "\n".join(lines) + "\n"
@@ -798,14 +860,35 @@ def render_quests(ctx, ranked, hdr) -> dict:
     include_unknown = bool(ctx.get("include_unknown_eligibility"))
     for w in ctx["weights"]:
         profile = w["profile"]
-        known = sorted(
+        known_all = sorted(
             ranked["rows"],
             key=lambda r: (-r["gains"].get(profile, 0), r["id"]),
         )
-        unknown = sorted(
+        known = [r for r in known_all if r["gains"].get(profile, 0) > EPS]
+        profile_no_gain = []
+        for r in known_all:
+            if r["gains"].get(profile, 0) <= EPS:
+                profile_no_gain.append(
+                    {
+                        **r,
+                        "already_reason": "no gain",
+                        "status": "no gain",
+                    }
+                )
+        unknown_all = sorted(
             ranked.get("unknown_rows") or [],
             key=lambda r: (-r["gains"].get(profile, 0), r["id"]),
         )
+        unknown = [r for r in unknown_all if r["gains"].get(profile, 0) > EPS]
+        for r in unknown_all:
+            if r["gains"].get(profile, 0) <= EPS:
+                profile_no_gain.append(
+                    {
+                        **r,
+                        "already_reason": "no gain",
+                        "status": "no gain",
+                    }
+                )
         table_rows = list(known)
         if include_unknown:
             table_rows.extend(unknown)
@@ -813,7 +896,7 @@ def render_quests(ctx, ranked, hdr) -> dict:
         lines += [f"## Quests ({profile}): best choice-reward score gain", ""]
         lines += _quest_table_lines(table_rows[: ctx["top"]], profile)
         already = sorted(
-            ranked.get("already_rows") or [],
+            list(ranked.get("already_rows") or []) + profile_no_gain,
             key=lambda r: (r.get("already_reason") or "", r["id"]),
         )
         if already:
@@ -844,7 +927,8 @@ def render_quests(ctx, ranked, hdr) -> dict:
                 "",
                 "## eligibility unknown (not ranked)",
                 "Faction/class could not be derived from Forever side, races/classes masks, "
-                "QuestGuide class-zone names, zones.json world-zone faction, or cached prereqs. "
+                "QuestGuide class-zone names, zones.json world-zone faction, "
+                "quest-explicit-factions.json, or cached prereqs. "
                 "Excluded from default ranking and combined top 5. Pass "
                 "--include-unknown-eligibility to append after known rows.",
                 "",
@@ -861,6 +945,7 @@ def render_combined(ctx, dungeon_ranked, quest_ranked, ah_budget_rows, hdr) -> d
 
     Ranked by each source's best single-item upgrade (dungeons use best loot gain, not
     sum of P(drop)×gain). Expected gain per run is shown in its own column for dungeons.
+    Uses the first --weights profile for ranking and the best-single column.
     """
     primary = ctx["weights"][0]["profile"]
     candidates = []
@@ -878,20 +963,26 @@ def render_combined(ctx, dungeon_ranked, quest_ranked, ah_budget_rows, hdr) -> d
         if best is None:
             items = r.get("items") or r.get("top_items") or []
             best = max((it["gains"].get(primary, 0.0) for it in items), default=0.0)
+        detail = f"levels {r['level_min']}-{r['level_max']}"
+        if int(r["level_min"]) > int(ctx["level"]):
+            detail += f"; stretch (min {r['level_min']})"
         candidates.append({
             "kind": "dungeon",
             "label": f"Run {r['name']}",
             "gain": best,
             "expected": r["expected"].get(primary, 0),
-            "detail": f"levels {r['level_min']}-{r['level_max']}",
+            "detail": detail,
             "gains": r.get("best_single") or {primary: best},
         })
-    # Default combined list uses only known-eligible quests.
+    # Default combined list uses only known-eligible quests with gain under primary.
     for r in quest_ranked["rows"]:
+        gain = r["gains"].get(primary, 0)
+        if gain <= EPS:
+            continue
         candidates.append({
             "kind": "quest",
             "label": f"Quest {r['id']} {r['title']}",
-            "gain": r["gains"].get(primary, 0),
+            "gain": gain,
             "expected": None,
             "detail": f"{r['zone']}; chain {r['chain_length']}; {r['status']}",
             "gains": r["gains"],
@@ -902,6 +993,7 @@ def render_combined(ctx, dungeon_ranked, quest_ranked, ah_budget_rows, hdr) -> d
     lines = list(hdr) + [
         "",
         "## Combined top 5 next best things to do",
+        f"Ranking uses profile {primary} (first --weights file).",
         "Ranked by each source's best single-item upgrade. For dungeons that is the best "
         "loot piece's gain, not the sum of P(drop)×gain. Expected gain per run is a separate "
         "column (dungeons only).",
@@ -937,8 +1029,11 @@ def sources_header(ctx) -> list:
     ]
     cov = ctx.get("completed_coverage")
     if cov is not None:
-        have, total = cov
-        lines.append(f"completed ids in cache: {have} of {total}")
+        lines.append(
+            "completed ids in cache: "
+            f"{cov['reward']} reward quests + {cov['stub']} prereq-only stubs "
+            f"of {cov['total']} completed"
+        )
     for n in ctx["identity_notes"]:
         lines.append(f"Note: {n}")
     for n in ctx.get("base_notes") or []:

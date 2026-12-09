@@ -1,0 +1,43 @@
+{
+  "_credit": "Data from ForeverDB.net (https://foreverdb.net)",
+  "_license": "GPL-3.0 with ForeverDB LICENSE.txt section 7(b) attribution",
+  "_note": "Hand-curated explicit quest factions from ForeverDB HTML quest pages. The ForeverDB addon Lua export (QuestForever/QuestGuide) has empty side for these ids. Do not bulk-scrape; add a row only when a ForeverDB page states Alliance or Horde in the lead sentence.",
+  "_fetch_date": "2026-12-08",
+  "quests": {
+    "1048": {
+      "side": "h",
+      "source_url": "https://foreverdb.net/quest/1048",
+      "evidence": "Into The Scarlet Monastery is a level 42 WoW Forever Horde quest in Tirisfal Glades."
+    },
+    "1053": {
+      "side": "a",
+      "source_url": "https://foreverdb.net/quest/1053",
+      "evidence": "In the Name of the Light is a level 40 WoW Forever Alliance quest in Tirisfal Glades."
+    },
+    "2341": {
+      "side": "h",
+      "source_url": "https://foreverdb.net/quest/2341",
+      "evidence": "Necklace Recovery, Take 3 is a level 44 WoW Forever Horde quest."
+    },
+    "2361": {
+      "side": "a",
+      "source_url": "https://foreverdb.net/quest/2361",
+      "evidence": "Restoring the Necklace is a level 44 WoW Forever Alliance quest."
+    },
+    "2929": {
+      "side": "a",
+      "source_url": "https://foreverdb.net/quest/2929",
+      "evidence": "The Grand Betrayal is a level 35 WoW Forever Alliance quest in Dun Morogh."
+    },
+    "3341": {
+      "side": "h",
+      "source_url": "https://foreverdb.net/quest/3341",
+      "evidence": "Bring the End is a level 42 WoW Forever Horde quest."
+    },
+    "3636": {
+      "side": "a",
+      "source_url": "https://foreverdb.net/quest/3636",
+      "evidence": "Bring the Light is a level 42 WoW Forever Alliance quest in The Barrens."
+    }
+  }
+}

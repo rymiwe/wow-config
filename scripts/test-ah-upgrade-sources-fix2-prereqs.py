@@ -273,10 +273,13 @@ def test_completed_coverage_header() -> None:
         out = run_tool(td, forever, weights, "quests")
         if out.returncode != 0:
             fail(out.stderr)
-        if "completed ids in cache: 2 of 4" not in out.stdout:
+        want = (
+            "completed ids in cache: 2 reward quests + 0 prereq-only stubs of 4 completed"
+        )
+        if want not in out.stdout:
             fail(
-                "header must show completed ids in cache: 2 of 4 when snapshot has "
-                f"completedQuests; got:\n{out.stdout[:800]}"
+                f"header must show {want!r} when snapshot has completedQuests; "
+                f"got:\n{out.stdout[:800]}"
             )
 
     with tempfile.TemporaryDirectory() as tmp:

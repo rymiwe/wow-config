@@ -9,6 +9,13 @@ choice rewards for character levels ~30-50, hard-capped (default 300), rate-limi
 use it; missing ForeverDB stats (e.g. unconfirmed caster spell power) are reported as data gaps.
 
 Derived data is GPL-3.0 with ForeverDB.net's LICENSE.txt section 7(b) attribution.
+
+Explicit quest factions that the addon Lua leaves empty (side='') live in
+tools/ah-upgrades-data/quest-explicit-factions.json. Each row cites a ForeverDB
+HTML quest page URL and the lead sentence that names Alliance or Horde. The
+addon export never carries those page-only sides; do not bulk-scrape pages into
+this file. Add a handful of rows only when a ForeverDB page states the faction
+explicitly. ah-upgrades prefers that file over zones.json zone derivation.
 """
 from __future__ import annotations
 
@@ -511,6 +518,21 @@ def main() -> int:
     (out / "zones.json").write_text(json.dumps(named_zones, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     (out / "items-gear.json").write_text(json.dumps(items_doc, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
+    explicit_path = out / "quest-explicit-factions.json"
+    explicit_count = 0
+    if explicit_path.exists():
+        explicit_doc = json.loads(explicit_path.read_text(encoding="utf-8"))
+        explicit_count = len(explicit_doc.get("quests") or {})
+        print(
+            f"kept {explicit_path.name} ({explicit_count} hand-curated ForeverDB page "
+            "factions; not rebuilt from addon Lua)"
+        )
+    else:
+        print(
+            f"note: {explicit_path.name} missing; addon side fields alone drive faction "
+            "(zone derivation still applies at runtime)"
+        )
+
     meta = {
         **CREDIT,
         "_fetch_date": FETCH_DATE,
@@ -521,6 +543,8 @@ def main() -> int:
         "zone_count": named_zones["_row_count"],
         "items_gear_count": items_doc["_row_count"],
         "needed_loot_reward_gear_ids": len(needed),
+        "explicit_quest_faction_count": explicit_count,
+        "explicit_quest_factions_file": "quest-explicit-factions.json",
         "class_bits": CLASS_BITS,
         "race_bits": RACE_BITS,
     }

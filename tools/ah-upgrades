@@ -939,8 +939,22 @@ def run_sources(a) -> dict:
     }
     if completed is not None:
         qdoc = sources.load_json(forever_dir / "quests.json")
-        qids = {int(q["id"]) for q in qdoc.get("quests") or []}
-        ctx["completed_coverage"] = (sum(1 for i in completed if i in qids), len(completed))
+        by_id = {int(q["id"]): q for q in qdoc.get("quests") or []}
+        reward_hits = 0
+        stub_hits = 0
+        for qid in completed:
+            q = by_id.get(int(qid))
+            if q is None:
+                continue
+            if q.get("prereq_stub"):
+                stub_hits += 1
+            else:
+                reward_hits += 1
+        ctx["completed_coverage"] = {
+            "reward": reward_hits,
+            "stub": stub_hits,
+            "total": len(completed),
+        }
     hdr = sources.sources_header(ctx)
     files = {}
     if a.rank in ("dungeons", "combined"):
