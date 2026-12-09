@@ -7,8 +7,8 @@ Reads local files only (no network, no model calls):
   --items-cache   Wowhead tooltip JSON per item: <id>.json, or <id>_b<bonus>.json for a suffix variant
                   Required for AH ranks; optional for dungeon/quest when --forever-data covers items.
   --item-csv      Wago Item.csv (ClassID, SubclassID, InventoryType per item id);
-                  Required for AH ranks. Optional for dungeon/quest/combined: falls back here when
-                  ForeverDB gear cache misses the worn main-hand InventoryType (two-hand rule).
+                  Required for AH ranks. Optional for dungeon/quest/combined: ForeverDB meta, then
+                  this CSV, then Two-Hand text in --items-cache / Forever tooltips (two-hand rule).
   --weights       one JSON file per profile (repeatable; a directory takes every *.json in it)
   --equipped      equipped_slot_map.json (Zygor per-slot scores, optionally exact items)
   --gearsnap      GearSnap SavedVariables file (optional; exact equipped links, suffixes included)
@@ -264,8 +264,8 @@ def item_meta(item_id, *lookups):
     """(ClassID, SubclassID, InventoryType) from the first lookup that hits.
 
     Each lookup is a callable(item_id) -> tuple|None or a mapping. Shared by AH and
-    sources so the worn main-hand two-hand check cannot diverge (ForeverDB first,
-    then --item-csv).
+    sources so the worn main-hand two-hand check cannot diverge. Callers pass
+    ForeverDB meta, then --item-csv, then tooltip_twohand_meta (Two-Hand text).
     """
     if not item_id:
         return None
@@ -275,6 +275,51 @@ def item_meta(item_id, *lookups):
         meta = lu(item_id) if callable(lu) else lu.get(item_id)
         if meta is not None:
             return meta
+    return None
+
+
+def _tooltip_html_from_json(path: Path) -> str | None:
+    if not path.exists():
+        return None
+    try:
+        d = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if isinstance(d, dict) and d.get("tooltip"):
+        return d["tooltip"]
+    return None
+
+
+def tooltip_twohand_meta(item_id, *, item_cache=None, forever_store=None):
+    """item_meta lookup: InventoryType from tooltip text when structured meta misses.
+
+    Returns (0, 0, INV_TWO_HAND) when a tooltip contains 'Two-Hand', else None.
+    Tooltip order inside this lookup: --items-cache JSON, ForeverDB gear tooltip,
+    Forever overlay tooltip. Does not invent other inventory types.
+    """
+    if not item_id:
+        return None
+    htmls = []
+    iid = int(item_id)
+    if item_cache is not None:
+        base = getattr(item_cache, "dir", None)
+        if base is not None:
+            html = _tooltip_html_from_json(Path(base) / f"{iid}.json")
+            if html:
+                htmls.append(html)
+    if forever_store is not None:
+        g = getattr(forever_store, "gear", None) or {}
+        ge = g.get(str(iid))
+        if isinstance(ge, dict) and ge.get("tooltip"):
+            htmls.append(ge["tooltip"])
+        overlay = getattr(forever_store, "overlay", None)
+        if overlay is not None:
+            html = _tooltip_html_from_json(Path(overlay) / f"{iid}.json")
+            if html:
+                htmls.append(html)
+    for html in htmls:
+        if html and "Two-Hand" in html:
+            return (0, 0, INV_TWO_HAND)
     return None
 
 
@@ -769,7 +814,11 @@ def run(a) -> dict:
 
     # Worn main hand is a two-hander? Then off-hand candidates cannot be worn (pairing is not modeled).
     mh = worn[16]
-    mh_meta = item_meta(mh["item_id"], item_csv)
+    mh_meta = item_meta(
+        mh["item_id"],
+        item_csv,
+        lambda iid: tooltip_twohand_meta(iid, item_cache=cache),
+    )
     mh_twohand = bool(mh_meta and mh_meta[2] == INV_TWO_HAND)
     offhand_blocked = mh_twohand
     twohand_note = None
@@ -1053,8 +1102,14 @@ def run_sources(a) -> dict:
     item_csv = read_item_csv(Path(a.item_csv)) if a.item_csv else {}
     unknown_armor = {"unknown_armor_subclass": 0}
 
+    def _tooltip_meta(iid):
+        return tooltip_twohand_meta(
+            iid, item_cache=external_cache, forever_store=store
+        )
+
     def _meta_lookup(iid):
-        return item_meta(iid, store.meta, item_csv)
+        # ForeverDB meta, then --item-csv, then tooltip Two-Hand text.
+        return item_meta(iid, store.meta, item_csv, _tooltip_meta)
 
     base, base_notes, worn = build_baselines(
         weights, snap_rec, equipped, _StoreCache(), playerlevel=level,
@@ -1075,9 +1130,9 @@ def run_sources(a) -> dict:
     for note in warn_notes:
         print(note, file=sys.stderr)
 
-    # Same two-hand / off-hand rule as AH: ForeverDB meta, then --item-csv (shared item_meta).
+    # Same two-hand / off-hand rule as AH: ForeverDB meta, Item.csv, tooltip text.
     mh = worn.get(16) or {}
-    mh_meta = item_meta(mh.get("item_id"), store.meta, item_csv)
+    mh_meta = item_meta(mh.get("item_id"), store.meta, item_csv, _tooltip_meta)
     mh_twohand = bool(mh_meta and mh_meta[2] == INV_TWO_HAND)
     offhand_blocked = mh_twohand
     if mh_twohand:

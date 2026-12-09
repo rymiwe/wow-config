@@ -499,14 +499,17 @@ def best_item_gain(
 ):
     """Best choice among item ids.
 
-    Returns ((gain_by_profile, detail) | None, exclude_reason).
+    Returns ((gain_by_profile, detail) | None, exclude_reason, excluded_rewards).
     exclude_reason is "two-hand", "armor type", or None when there is no hit
     for a reason that belongs under already-have / no gain (or unknown meta).
+    excluded_rewards lists each skipped reward as
+    {id, name, slot, reason} ("two-hand" or "armor type").
     """
     best = None
     saw_twohand = False
     saw_armor = False
     saw_scored = False
+    excluded_rewards = []
     for iid in item_ids:
         meta = store.meta(iid)
         rec, _how = store.get(iid)
@@ -521,6 +524,14 @@ def best_item_gain(
         # AH parity: skip off-hands/shields when worn main hand is a two-hander.
         if offhand_blocked and target == [17]:
             saw_twohand = True
+            excluded_rewards.append(
+                {
+                    "id": iid,
+                    "name": rec["name"],
+                    "slot": slot_label(target),
+                    "reason": "two-hand",
+                }
+            )
             continue
         gains = {}
         detail = None
@@ -547,6 +558,14 @@ def best_item_gain(
         if not any_profile:
             if armor_valid_now is not None:
                 saw_armor = True
+                excluded_rewards.append(
+                    {
+                        "id": iid,
+                        "name": rec["name"],
+                        "slot": slot_label(target),
+                        "reason": "armor type",
+                    }
+                )
             continue
         primary = weights[0]["profile"]
         if gains.get(primary, 0) <= EPS and all(v <= EPS for v in gains.values()):
@@ -564,12 +583,23 @@ def best_item_gain(
         if best is None or gains[primary] > best[0][primary]:
             best = (gains, detail)
     if best is not None:
-        return best, None
+        return best, None, excluded_rewards
     if saw_twohand and not saw_scored:
-        return None, "two-hand"
+        return None, "two-hand", excluded_rewards
     if saw_armor and not saw_scored:
-        return None, "armor type"
-    return None, None
+        return None, "armor type", excluded_rewards
+    return None, None, excluded_rewards
+
+
+def format_excluded_reward_labels(excluded_rewards, *, with_reason=False) -> str:
+    """Reward-column text: 'id name (slot)' or 'id name (slot): reason'."""
+    parts = []
+    for ex in excluded_rewards or []:
+        label = f"{ex['id']} {ex['name']} ({ex['slot']})"
+        if with_reason and ex.get("reason"):
+            label = f"{label}: {ex['reason']}"
+        parts.append(label)
+    return "; ".join(parts)
 
 
 def dungeon_level_window(level: int) -> tuple[int, int]:
@@ -616,7 +646,7 @@ def rank_dungeons(ctx) -> dict:
                 if p <= 0:
                     unknown_drops += 1
                     continue
-                hit, _excl = best_item_gain(
+                hit, _excl, _excluded = best_item_gain(
                     [loot["item_id"]], store, ctx["weights"], ctx["base"], ctx["worn"],
                     ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
                     ctx["slot_baseline"], ctx["replaces_text"], ctx["slot_label"],
@@ -757,7 +787,7 @@ def rank_quests(ctx) -> dict:
         reward_ids = list(q.get("rewards_choice") or []) + list(q.get("rewards_given") or [])
         if not reward_ids:
             continue
-        hit, exclude_reason = best_item_gain(
+        hit, exclude_reason, excluded_rewards = best_item_gain(
             reward_ids, ctx["store"], ctx["weights"], ctx["base"], ctx["worn"],
             ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
             ctx["slot_baseline"], ctx["replaces_text"], ctx["slot_label"],
@@ -779,6 +809,21 @@ def rank_quests(ctx) -> dict:
         }
         if hit:
             gains, detail = hit
+        elif excluded_rewards:
+            # Pure exclude sections omit :reason (status names the rule).
+            # Mixed no-gain rows include :reason so the reward column explains why.
+            detail = {
+                "id": excluded_rewards[0]["id"],
+                "name": format_excluded_reward_labels(
+                    excluded_rewards, with_reason=exclude_reason is None
+                ),
+                "slot": "",
+                "target": None,
+                "replaces": "-",
+                "gains": gains,
+                "req": 0,
+                "excluded_rewards": excluded_rewards,
+            }
         row = {
             "id": q["id"],
             "title": q.get("title") or f"quest {q['id']}",
@@ -899,6 +944,17 @@ def rank_quests(ctx) -> dict:
     }
 
 
+def _reward_cell(br: dict) -> str:
+    """Table reward column: 'name (slot)', bare name when slot empty, or '- (-)'."""
+    name = br.get("name") if br else None
+    slot = br.get("slot") if br else None
+    if not name or name == "-":
+        return "- (-)"
+    if slot and slot != "-":
+        return f"{name} ({slot})"
+    return str(name)
+
+
 def _quest_table_lines(rows, profile: str) -> list[str]:
     lines = [
         "| rank | quest | zone | level | chain | effort | reward | replaces | gain | status |",
@@ -913,7 +969,7 @@ def _quest_table_lines(rows, profile: str) -> list[str]:
         lines.append(
             f"| {i} | {r['id']} {r['title']} | {r['zone']} | {r['level']} | "
             f"{r['chain_length']} | {', '.join(effort)} | "
-            f"{br['name']} ({br['slot']}) | {br['replaces']} | "
+            f"{_reward_cell(br)} | {br['replaces']} | "
             f"{r['gains'].get(profile, 0):+.2f} | {r['status']} |"
         )
     return lines
