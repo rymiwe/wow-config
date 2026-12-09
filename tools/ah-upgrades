@@ -1142,8 +1142,11 @@ def render(r, a) -> dict:
     return files
 
 
-def run_sources(a) -> dict:
-    """Dungeon / quest / combined views over committed Forever caches."""
+def run_sources(a, capture: dict | None = None) -> dict:
+    """Dungeon / quest / combined views over committed Forever caches.
+
+    When capture is a dict it receives the structured results (ctx, dungeons, quests) for other tools.
+    """
     cls = a.cls.upper()
     if cls not in CLASS_PROFICIENCY:
         raise UserError(f"class {cls} is not supported; supported: {sorted(CLASS_PROFICIENCY)}")
@@ -1292,6 +1295,8 @@ def run_sources(a) -> dict:
         files.update(sources.render_quests(ctx, q_ranked, hdr))
     else:
         q_ranked = None
+    if capture is not None:
+        capture.update({"ctx": ctx, "dungeons": d_ranked, "quests": q_ranked})
     if a.rank == "combined":
         ah_rows = []
         if a.prices and a.items_cache and a.item_csv:
@@ -1314,7 +1319,7 @@ def run_sources(a) -> dict:
     return files
 
 
-def main(argv=None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--prices", help="TSM AppData.lua (required for slot/gpg/combined AH)")
     ap.add_argument("--realm", default="Normal-Horde", help="TSM AppData realm key")
@@ -1350,7 +1355,17 @@ def main(argv=None) -> int:
     )
     ap.add_argument("--now", type=int, help="unix time used for the staleness check (default: the clock)")
     ap.add_argument("--out-dir", help="write the tables here (default: print them)")
-    a = ap.parse_args(argv)
+    return ap
+
+
+def parse_args(argv=None):
+    a = build_parser().parse_args(argv)
+    a.max_price_c = parse_money(a.max_price) if a.max_price is not None else None
+    return a
+
+
+def main(argv=None) -> int:
+    a = build_parser().parse_args(argv)
     try:
         a.max_price_c = parse_money(a.max_price) if a.max_price is not None else None
     except UserError as e:

@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "_note": "Every number here is a guess (spec section 4.3) until the text output has been compared with what Ryan actually does. Edit this file, not the code. Zones and entrances marked [Classic?] come from Classic knowledge and are unverified on Forever.",
+  "solo_set": "Retribution",
+  "durability_repair_below_pct": 25,
+  "p0_set_swap_min_worn_fraction": 0.8,
+  "p0_set_swap_min_in_bags": 2,
+  "gold_reserve_c": 20000,
+  "ah_top_picks": 3,
+  "travel_minutes": {
+    "same_zone": 2,
+    "same_continent": 8,
+    "other_continent": 15,
+    "unknown_zone": 15,
+    "flight_point_bonus": 4,
+    "floor": 1
+  },
+  "minutes_per_quest_step": 1.5,
+  "dungeon_run_minutes": 45,
+  "dungeon_quest_min_level_gap": 5,
+  "value": {
+    "quest_cleared": 1.0,
+    "quest_open": 0.4,
+    "gear_gain_divisor": 5,
+    "dungeon_quest_in_log": 1.5
+  },
+  "p1_max_travel_minutes": 8,
+  "stale_amber_minutes": 30,
+  "stale_red_hours": 24,
+  "rows_per_class": {
+    "P1": 2,
+    "P2": 1,
+    "P3": 1,
+    "P4": 2
+  },
+  "p4_hide_if_run_within_hours": 24,
+  "guide_max_progress": 0.75,
+  "guide_recommend_count": 2,
+  "zone_continent": {
+    "Durotar": "Kalimdor",
+    "Orgrimmar": "Kalimdor",
+    "The Barrens": "Kalimdor",
+    "Mulgore": "Kalimdor",
+    "Thunder Bluff": "Kalimdor",
+    "Ashenvale": "Kalimdor",
+    "Stonetalon Mountains": "Kalimdor",
+    "Desolace": "Kalimdor",
+    "Feralas": "Kalimdor",
+    "Dustwallow Marsh": "Kalimdor",
+    "Tanaris": "Kalimdor",
+    "Thousand Needles": "Kalimdor",
+    "Un'Goro Crater": "Kalimdor",
+    "Azshara": "Kalimdor",
+    "Felwood": "Kalimdor",
+    "Winterspring": "Kalimdor",
+    "Silithus": "Kalimdor",
+    "Moonglade": "Kalimdor",
+    "Darkshore": "Kalimdor",
+    "Teldrassil": "Kalimdor",
+    "Darnassus": "Kalimdor",
+    "Mount Hyjal": "Kalimdor",
+    "Shen'dralas": "Kalimdor",
+    "Darkspear Islands": "Kalimdor",
+    "Ragefire Chasm": "Kalimdor",
+    "Wailing Caverns": "Kalimdor",
+    "Blackfathom Deeps": "Kalimdor",
+    "Razorfen Kraul": "Kalimdor",
+    "Razorfen Downs": "Kalimdor",
+    "Maraudon": "Kalimdor",
+    "Zul'Farrak": "Kalimdor",
+    "Tirisfal Glades": "Eastern Kingdoms",
+    "Undercity": "Eastern Kingdoms",
+    "Silverpine Forest": "Eastern Kingdoms",
+    "Hillsbrad Foothills": "Eastern Kingdoms",
+    "Alterac Mountains": "Eastern Kingdoms",
+    "Arathi Highlands": "Eastern Kingdoms",
+    "Stranglethorn Vale": "Eastern Kingdoms",
+    "Riverglades": "Eastern Kingdoms",
+    "Swamp of Sorrows": "Eastern Kingdoms",
+    "Badlands": "Eastern Kingdoms",
+    "Blasted Lands": "Eastern Kingdoms",
+    "Burning Steppes": "Eastern Kingdoms",
+    "Searing Gorge": "Eastern Kingdoms",
+    "The Hinterlands": "Eastern Kingdoms",
+    "Western Plaguelands": "Eastern Kingdoms",
+    "Eastern Plaguelands": "Eastern Kingdoms",
+    "Wetlands": "Eastern Kingdoms",
+    "Dun Morogh": "Eastern Kingdoms",
+    "Ironforge": "Eastern Kingdoms",
+    "Loch Modan": "Eastern Kingdoms",
+    "Elwynn Forest": "Eastern Kingdoms",
+    "Stormwind City": "Eastern Kingdoms",
+    "Westfall": "Eastern Kingdoms",
+    "Redridge Mountains": "Eastern Kingdoms",
+    "Duskwood": "Eastern Kingdoms",
+    "Deadwind Pass": "Eastern Kingdoms",
+    "Eversong Woods": "Eastern Kingdoms",
+    "Silvermoon City": "Eastern Kingdoms",
+    "Ghostlands": "Eastern Kingdoms",
+    "Gnomeregan": "Eastern Kingdoms",
+    "Uldaman": "Eastern Kingdoms",
+    "Shadowfang Keep": "Eastern Kingdoms",
+    "Scarlet Monastery": "Eastern Kingdoms",
+    "Deadmines": "Eastern Kingdoms",
+    "Stormwind Stockade": "Eastern Kingdoms",
+    "Sunken Temple": "Eastern Kingdoms"
+  },
+  "dungeons": {
+    "Ragefire Chasm": {
+      "zone": "Orgrimmar"
+    },
+    "Wailing Caverns": {
+      "zone": "The Barrens"
+    },
+    "Deadmines": {
+      "zone": "Westfall"
+    },
+    "Shadowfang Keep": {
+      "zone": "Silverpine Forest"
+    },
+    "Blackfathom Deeps": {
+      "zone": "Ashenvale"
+    },
+    "Razorfen Kraul": {
+      "zone": "The Barrens"
+    },
+    "Razorfen Downs": {
+      "zone": "The Barrens"
+    },
+    "Gnomeregan": {
+      "zone": "Dun Morogh"
+    },
+    "Scarlet Monastery": {
+      "zone": "Tirisfal Glades"
+    },
+    "Uldaman": {
+      "zone": "Badlands"
+    },
+    "Zul'Farrak": {
+      "zone": "Tanaris"
+    },
+    "Maraudon": {
+      "zone": "Desolace"
+    },
+    "Sunken Temple": {
+      "zone": "Swamp of Sorrows"
+    },
+    "The Drowned City": {
+      "zone": null,
+      "_note": "Forever-new; entrance zone not known, so travel uses the unknown-zone constant"
+    }
+  }
+}

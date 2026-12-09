@@ -43,7 +43,7 @@ def bundle(parse):
     guides, _ = parse.parse_guides((FIX / "synthetic-guides.lua").read_text(encoding="utf-8"))
     fdj = {"flight_points": {"camp, greenvale": True}, "hearth": None,
            "runs": [{"dungeon": "Old Crypt", "last_seen": NOW - 3600}, {"dungeon": "Hollow Keep", "last_seen": NOW - 90000}]}
-    fdj["flight_points"] = {"camp, greenvale"}
+    fdj["flight_points"] = {"camp, frostreach"}
     gear = {
         "profile": "p",
         "dungeons": [

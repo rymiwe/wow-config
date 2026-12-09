@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""next-up: rank what to do next in the game from the files the game already saved.
+
+Offline and read-only: it reads saved variables (GearSnap, AI Quest Helper, the guide addon's, the dungeon
+journal), optionally the installed guide addon's guide text and gear/price caches, and prints a short ordered
+list. It never talks to the game, never writes a file, and the guide text is read in memory only.
+
+  tools/next-up --gearsnap GearSnap.lua --aiqh AIQuestHelper.lua --zygor-sv ZygorGuidesViewerForever.lua \\
+      --zygor-guides ZygorLevelingHordeCLASSIC.lua --fdj ForeverDungeonJournal.lua --character Wesso --out text
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import next_up_gear as gear_mod  # noqa: E402
+import next_up_parse as parse  # noqa: E402
+import next_up_rank as rank  # noqa: E402
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--gearsnap", required=True, help="SavedVariables/GearSnap.lua")
+    ap.add_argument("--aiqh", required=True, help="SavedVariables/AIQuestHelper.lua")
+    ap.add_argument("--zygor-sv", help="SavedVariables/ZygorGuidesViewerForever.lua")
+    ap.add_argument("--zygor-guides", help="installed guide text, e.g. Guides-Forever/Leveling/ZygorLevelingHordeCLASSIC.lua "
+                    "(read in memory only, never copied)")
+    ap.add_argument("--fdj", help="per-character SavedVariables/ForeverDungeonJournal.lua")
+    ap.add_argument("--character", help="character name (default: the AI Quest Helper snapshot's)")
+    ap.add_argument("--zygor-char", help="key in the guide addon's saved variables (default: newest login that starts with the name)")
+    ap.add_argument("--constants", default=str(HERE / "next-up-data" / "constants.json"))
+    ap.add_argument("--now", type=int, help="unix time for ages (default: the clock)")
+    ap.add_argument("--top", type=int, default=5)
+    ap.add_argument("--out", choices=["text", "json"], default="text")
+    ap.add_argument("--tz", default="America/Los_Angeles", help="zone of the AI Quest Helper snapshot's time text")
+    g = ap.add_argument_group("gear numbers (optional; from tools/ah-upgrades)")
+    g.add_argument("--weights", help="e.g. tools/ah-upgrades-weights/zygor-ret.json")
+    g.add_argument("--forever-data", default=str(HERE / "ah-upgrades-data"))
+    g.add_argument("--prices", help="TSM AppData.lua")
+    g.add_argument("--realm", default="Normal-Horde")
+    g.add_argument("--items-cache")
+    g.add_argument("--item-csv")
+    a = ap.parse_args(argv)
+    try:
+        c = json.loads(Path(a.constants).read_text(encoding="utf-8"))
+        now = a.now if a.now is not None else int(time.time())
+        aiqh = parse.parse_aiqh(parse.read_lua_file(a.aiqh)["AIQuestHelperDB"], tz=a.tz)
+        who = a.character or aiqh["player"]["name"]
+        gs = parse.parse_gearsnap(parse.read_lua_file(a.gearsnap)["GearSnapDB"], who)
+        if gs is None:
+            raise parse.ParseError(f"{a.gearsnap}: no single GearSnapDB record for {who!r}")
+        zsv = None
+        if a.zygor_sv:
+            db = parse.read_lua_file(a.zygor_sv)
+            db = next((v for k, v in db.items() if k.startswith("ZygorGuidesViewer")), {})
+            zsv = parse.parse_zygor_sv(db, a.zygor_char or who)
+        fdj = None
+        if a.fdj:
+            fdj = parse.parse_dungeon_journal(parse.read_lua_file(a.fdj)["ForeverDungeonJournalCharacterDB"])
+        guides, idx, warnings = [], {}, []
+        if a.zygor_guides:
+            try:
+                text = Path(a.zygor_guides).read_text(encoding="utf-8", errors="replace")
+            except OSError as e:
+                raise parse.ParseError(f"{a.zygor_guides}: {e}") from e
+            guides, warnings = parse.parse_guides(text)
+            idx = parse.index_guides(guides)
+        gear = None
+        if a.weights:
+            gear = gear_mod.gear_inputs(
+                gearsnap=Path(a.gearsnap), character=who, set_name=c["solo_set"], weights=Path(a.weights),
+                forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
+                items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None)
+        bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
+        res = rank.rank_actions(bundle, c, now, top=a.top)
+        res["notes"] += [f"guide parser: {w}" for w in warnings]
+    except (parse.ParseError, OSError, KeyError, ValueError) as e:
+        print(f"next-up: {e}", file=sys.stderr)
+        return 2
+    except Exception as e:  # tools/ah-upgrades raises its own UserError
+        if type(e).__name__ == "UserError":
+            print(f"next-up: {e}", file=sys.stderr)
+            return 2
+        raise
+    sys.stdout.write(json.dumps(res, indent=2, sort_keys=True) + "\n" if a.out == "json" else rank.render_text(res))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,480 @@
+"""NextUp ranker: turn parsed saves, guide text and optional gear numbers into a short ordered list.
+
+Pure functions over plain dicts (no files, no clock, no network). Advice only: it names what to do next;
+it never touches the game. Constants (travel minutes, weights, row caps) live in
+tools/next-up-data/constants.json, not here.
+
+Classes, fixed order (a free, instant thing is never outranked by a clever long trip):
+  P0 fix now      repair, wearing the wrong saved set
+  P1 turn-ins     ready quests whose turn-in is within one same-continent trip
+  P2 next cluster the best other area (ready turn-ins plus open quests in the matching guides)
+  P3 shop         auction upgrades within budget
+  P4 dungeon      a dungeon that holds a pending quest, or beats the best quest chain
+Inside P1, P2 and P4: score = value / cost_minutes (spec section 4.3).
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+CLASS_ORDER = ["P0", "P1", "P2", "P3", "P4"]
+OBJ_TURNIN = re.compile(r"\bto (?P<npc>[^.]+?)(?: at (?P<place>[^.]+?))? in (?:the )?(?P<zone>[^.]+?)\.?\s*$")
+
+
+# ---------------------------------------------------------------- small helpers
+
+def norm_zone(zone) -> str:
+    z = (zone or "").lower().replace("\u2019", "'").strip()
+    return z[4:] if z.startswith("the ") else z
+
+
+def zone_continent(zone, c: dict):
+    if not zone:
+        return None
+    table = {norm_zone(k): v for k, v in c["zone_continent"].items()}
+    return table.get(norm_zone(zone))
+
+
+def fp_in_zone(fp: str, zone) -> bool:
+    z = norm_zone(zone)
+    if not z:
+        return False
+    city, _, region = fp.lower().partition(",")
+    for cand in (norm_zone(city), norm_zone(region)):
+        if not cand:
+            continue
+        if cand == z:
+            return True
+        if len(cand) >= 4 and len(z) >= 4 and (z.startswith(cand) or cand.startswith(z)):
+            return True
+    return False
+
+
+def travel_minutes(frm, to, flight_points, c: dict) -> float:
+    t = c["travel_minutes"]
+    if not to:
+        return t["unknown_zone"]
+    if norm_zone(frm) == norm_zone(to):
+        base = t["same_zone"]
+    else:
+        cf, ct = zone_continent(frm, c), zone_continent(to, c)
+        if cf and ct:
+            base = t["same_continent"] if cf == ct else t["other_continent"]
+        else:
+            return t["unknown_zone"]
+    if any(fp_in_zone(fp, to) for fp in (flight_points or ())):
+        base -= t["flight_point_bonus"]
+    return max(base, t["floor"])
+
+
+def age_label(age_s: float, c: dict) -> str:
+    if age_s < c["stale_amber_minutes"] * 60:
+        return "fresh"
+    if age_s < c["stale_red_hours"] * 3600:
+        return "aging"
+    return "stale"
+
+
+def money(copper: int) -> str:
+    g, rest = divmod(int(copper), 10000)
+    s, cc = divmod(rest, 100)
+    return " ".join(p for p in (f"{g}g" if g else "", f"{s}s" if s else "", f"{cc}c" if cc or not (g or s) else "") if p)
+
+
+def coords(zone, x, y, place=None) -> str:
+    if zone and x is not None and y is not None:
+        return f"{zone} {x:.1f}, {y:.1f}"
+    if zone and place:
+        return f"{zone} ({place})"
+    return zone or "location unknown"
+
+
+def plural(n: int, one: str, many: str | None = None) -> str:
+    return f"{n} {one if n == 1 else (many or one + 's')}"
+
+
+def _row(cls, kind, title, where, why, score, detail=None, notice=None) -> dict:
+    return {"cls": cls, "kind": kind, "title": title, "where": where, "why": why, "score": score,
+            "detail": detail or {}, "notice": notice}
+
+
+# ---------------------------------------------------------------- quest resolution
+
+def _guide_level_distance(g: dict | None, level: int) -> int:
+    if not g or g.get("level_min") is None:
+        return 99
+    if g["level_min"] <= level <= g["level_max"]:
+        return 0
+    return min(abs(level - g["level_min"]), abs(level - g["level_max"]))
+
+
+def _turnin_from_text(q: dict):
+    for o in q.get("objectives") or []:
+        m = OBJ_TURNIN.search(o["text"])
+        if m:
+            return {"npc": m.group("npc").strip(), "place": (m.group("place") or "").strip() or None,
+                    "zone": m.group("zone").strip()}
+    return None
+
+
+def resolve_turnin(q: dict, index: dict, guides_by_title: dict, level: int):
+    entries = list((index.get(q["id"]) or {}).get("turnin") or [])
+    best = None
+    if entries:
+        order = {id(e): i for i, e in enumerate(entries)}
+        best = sorted(entries, key=lambda e: (e["zone"] is None, _guide_level_distance(guides_by_title.get(e["guide"]), level),
+                                              order[id(e)]))[0]
+    base = {"id": q["id"], "title": q["title"], "state": None}
+    if best and best["zone"]:
+        return {**base, "npc": best["npc"], "zone": best["zone"], "x": best["x"], "y": best["y"], "place": None,
+                "source": "guide", "guide": best["guide"], "step": best["step"]}
+    text = _turnin_from_text(q)
+    if text:
+        return {**base, "npc": text["npc"] or (best or {}).get("npc"), "zone": text["zone"], "x": None, "y": None,
+                "place": text["place"], "source": "quest log", "guide": None, "step": None}
+    if best:
+        return {**base, "npc": best["npc"], "zone": None, "x": None, "y": None, "place": None,
+                "source": "guide (no coordinates)", "guide": best["guide"], "step": best["step"]}
+    return None
+
+
+# ---------------------------------------------------------------- guides matched to the log
+
+def _guide_zone(title: str) -> str:
+    t = re.sub(r"\s*\(\d+-\d+\)\s*$", "", title)
+    return t.split("&")[0].strip()
+
+
+def match_guides(quests, guides, completed, c: dict, level: int) -> list[dict]:
+    log_ids = {q["id"] for q in quests}
+    out = []
+    for order, g in enumerate(guides):
+        ids, accepts = set(), set()
+        for step in g["steps"]:
+            for a in step["actions"]:
+                ids.add(a["quest_id"])
+                if a["kind"] == "accept" and not a["conditional"]:
+                    accepts.add(a["quest_id"])
+        matched = ids & log_ids
+        if not matched or not ids:
+            continue
+        progress = len(ids & completed) / len(ids)
+        if progress >= c["guide_max_progress"]:
+            continue
+        zone = _guide_zone(g["title"])
+        out.append({"title": g["title"], "key": g["key"], "zone": zone, "continent": zone_continent(zone, c),
+                    "matched": len(matched), "progress": round(progress, 3), "open": sorted(accepts - completed - log_ids),
+                    "dist": _guide_level_distance(g, level), "order": order})
+    out.sort(key=lambda m: (-m["matched"], m["dist"], m["order"]))
+    return out
+
+
+# ---------------------------------------------------------------- the ranker
+
+def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
+    gs, aiqh = b.get("gearsnap") or {}, b["aiqh"]
+    pl = aiqh["player"]
+    level = pl.get("level") or gs.get("level") or 0
+    zone = pl.get("zone")
+    fps = set((b.get("fdj") or {}).get("flight_points") or ())
+    completed = set(gs.get("completed") or ())
+    guides = b.get("guides") or []
+    guides_by_title = {g["title"]: g for g in guides}
+    gear = b.get("gear")
+    zsv = b.get("zygor")
+    quests = aiqh["quests"]
+    vq, vo = c["value"]["quest_cleared"], c["value"]["quest_open"]
+    step_min = c["minutes_per_quest_step"]
+    caps = c["rows_per_class"]
+    suppressed, notes, notices = [], [], []
+    rows: list[dict] = []
+
+    # ---- P0: repair
+    worn = [g for g in aiqh["gear"] if g["id"]]
+    low = [g for g in worn if g["dur_max"] and g["dur"] is not None and g["dur"] * 100 / g["dur_max"] < c["durability_repair_below_pct"]]
+    if low:
+        parts = [f"{g['slot']} {g['dur']}/{g['dur_max']} ({round(g['dur'] * 100 / g['dur_max'])}%)" for g in low]
+        rows.append(_row("P0", "repair", "Repair your gear", "any repair vendor", ", ".join(parts), None,
+                         {"slots": [g["slot"] for g in low]}))
+
+    # ---- P0: wearing the wrong saved set
+    sets = gs.get("sets") or {}
+    solo = c["solo_set"]
+    worn_ids = {g["id"] for g in worn}
+    if worn_ids and solo in sets:
+        frac = {name: len(worn_ids & {i for i in ids if i}) / len(worn_ids) for name, ids in sets.items()}
+        best_name = max(frac, key=lambda n: (frac[n], n))
+        if best_name != solo and frac[best_name] >= c["p0_set_swap_min_worn_fraction"]:
+            missing = [i for i in sets[solo] if i and i not in worn_ids]
+            bag_names = {bg["id"]: bg["name"] for bg in aiqh["bags"] if not bg["equipped"]}
+            in_bags = [i for i in missing if i in bag_names]
+            if len(in_bags) >= c["p0_set_swap_min_in_bags"]:
+                names = [bag_names[i] for i in in_bags]
+                shown = ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
+                rows.append(_row(
+                    "P0", "equip-set", f"Equip your {solo} set", "your bags",
+                    f"you are wearing {best_name} gear; {len(in_bags)} of the {len(missing)} {solo} pieces you are not "
+                    f"wearing are in your bags ({shown}). Check first: you may have swapped on purpose.",
+                    None, {"worn_set": best_name, "in_bags": in_bags, "missing": len(missing)}))
+
+    # ---- ready turn-ins
+    ready, unresolved = [], []
+    for q in quests:
+        st = "ready" if q["objectives"] and all(o["done"] for o in q["objectives"]) else (
+            "ready-inferred" if not q["objectives"] else "open")
+        if st == "open":
+            continue
+        r = resolve_turnin(q, b.get("index") or {}, guides_by_title, level)
+        if r is None:
+            unresolved.append(q["title"])
+            continue
+        r["state"] = st
+        ready.append(r)
+    if unresolved:
+        notes.append("ready but no turn-in location in the guide or the quest text: " + ", ".join(unresolved))
+
+    groups: dict = {}
+    for r in ready:
+        groups.setdefault(r["zone"], []).append(r)
+
+    # ---- P1: same-continent turn-ins, one row per zone
+    p1, leftovers = [], []
+    for z, items in groups.items():
+        tm = travel_minutes(zone, z, fps, c)
+        if z and tm <= c["p1_max_travel_minutes"]:
+            n = len(items)
+            p1.append((n * vq / (tm + step_min * n), z, items, tm))
+        else:
+            leftovers.extend(items)
+    p1.sort(key=lambda t: (-t[0], str(t[1])))
+    for score, z, items, tm in p1[:caps["P1"]]:
+        first = next((i for i in items if i["x"] is not None), items[0])
+        inferred = [i["title"] for i in items if i["state"] == "ready-inferred"]
+        where_txt = coords(z, first["x"], first["y"], first["place"])
+        why = ("same zone" if norm_zone(z) == norm_zone(zone) else "same continent") + f", about {tm:g} min"
+        if inferred:
+            why += "; the log lists no objectives for " + ", ".join(inferred) + " (inferred ready)"
+        rows.append(_row("P1", "turn-in", "Turn in " + ", ".join(i["title"] for i in items), where_txt, why, round(score, 4),
+                         {"quests": items, "travel_min": tm}))
+    for score, z, items, tm in p1[caps["P1"]:]:
+        suppressed.append(f"turn-ins {z}: beyond the P1 row cap ({caps['P1']})")
+
+    # ---- P2: the best other cluster, by continent
+    matched = match_guides(quests, guides, completed, c, level)
+    recommended = matched[:c["guide_recommend_count"]]
+    clusters: dict = {}
+    for r in leftovers:
+        cont = zone_continent(r["zone"], c) or "unknown location"
+        cl = clusters.setdefault(cont, {"ready": [], "open": set(), "zones": [], "guides": []})
+        cl["ready"].append(r)
+        if r["zone"] and r["zone"] not in cl["zones"]:
+            cl["zones"].append(r["zone"])
+    for m in matched:
+        cont = m["continent"] or "unknown location"
+        cl = clusters.setdefault(cont, {"ready": [], "open": set(), "zones": [], "guides": []})
+        cl["open"].update(m["open"])
+        cl["guides"].append(m["title"])
+        if m["zone"] not in cl["zones"]:
+            cl["zones"].append(m["zone"])
+    cands = []
+    for cont, cl in clusters.items():
+        cleared, open_n = len(cl["ready"]), len(cl["open"])
+        value = cleared * vq + open_n * vo
+        if value <= 0:
+            continue
+        zcount: dict = {}
+        for r in cl["ready"]:
+            zcount[r["zone"]] = zcount.get(r["zone"], 0) + 1
+        rep = max(zcount, key=lambda k: (zcount[k], str(k))) if zcount else (cl["zones"][0] if cl["zones"] else None)
+        tm = travel_minutes(zone, rep, fps, c)
+        cands.append((value / (tm + step_min * (cleared + open_n)), cont, cl, tm, rep))
+    cands.sort(key=lambda t: (-t[0], t[1]))
+    notice = None
+    if zsv and zsv.get("current_guide") and recommended:
+        if zsv.get("current_key") not in {m["key"] for m in recommended}:
+            names = [f"{m['title']} ({plural(m['matched'], 'quest')})" for m in recommended]
+            notice = (f"Zygor is on {zsv['current_guide']}, which does not match your quest log; the log matches "
+                      + " and ".join(names) + ".")
+            notices.append(notice)
+    for i, (score, cont, cl, tm, rep) in enumerate(cands):
+        if i >= caps["P2"]:
+            suppressed.append(f"cluster {cont}: beyond the P2 row cap ({caps['P2']})")
+            continue
+        zones_txt = " and ".join(cl["zones"]) if cl["zones"] else cont
+        verb = "Cross to" if zone_continent(zone, c) and cont != zone_continent(zone, c) else "Head to"
+        why = (f"{plural(len(cl['ready']), 'ready turn-in')} plus {plural(len(cl['open']), 'open quest')} in "
+               + (", ".join(cl["guides"]) if cl["guides"] else "no matching guide") + f"; about {tm:g} min to get there")
+        rows.append(_row("P2", "cluster", f"{verb} {cont}: {zones_txt}", zones_txt, why, round(score, 4),
+                         {"continent": cont, "ready": cl["ready"], "open_count": len(cl["open"]), "guides": cl["guides"],
+                          "travel_min": tm}, notice=notice))
+
+    # ---- P3: auction upgrades
+    if gear and gear.get("ah") is not None and pl.get("money") is not None:
+        budget = pl["money"] - c["gold_reserve_c"]
+        picks = []
+        if budget > 0:
+            seen_slots = set()
+            for p in sorted((p for p in gear["ah"] if p["price_c"] <= budget), key=lambda p: (-p["gpg"], p["price_c"], p["name"])):
+                if p["slot"] in seen_slots:
+                    continue
+                seen_slots.add(p["slot"])
+                picks.append(p)
+                if len(picks) >= c["ah_top_picks"]:
+                    break
+        if picks:
+            cav = []
+            if max(p["gain"] for p in picks) < 5:
+                cav.append("small gains")
+            if gear.get("ah_unknown_baseline"):
+                cav.append(f"{gear['ah_unknown_baseline']} candidates have no known baseline and show no gain")
+            why = "; ".join(f"{p['name']} {money(p['price_c'])} (+{p['gain']:.2f} over {p['replaces']})" for p in picks)
+            if cav:
+                why += ". Caveat: " + ", ".join(cav)
+            rows.append(_row("P3", "shop", f"Buy {plural(len(picks), 'auction upgrade')} within {money(budget)}",
+                             "auction house", why, picks[0]["gpg"], {"picks": picks, "budget_c": budget}))
+    elif gear and gear.get("ah") is not None:
+        notes.append("AH picks skipped: the snapshot has no gold amount")
+
+    # ---- P4: dungeons
+    best_quest = gear.get("best_quest_gain") if gear else None
+    known = {norm_zone(k): k for k in c["dungeons"]}
+    grows = {norm_zone(d["name"]): d for d in (gear or {}).get("dungeons") or []}
+    for k, d in grows.items():
+        known.setdefault(k, d["name"])
+    pending: dict = {}
+    gap = c.get("dungeon_quest_min_level_gap", 5)
+    for q in quests:
+        nz = norm_zone(q["zone"])
+        if nz in known and q["level"] >= level - gap and any(not o["done"] for o in q["objectives"]):
+            pending.setdefault(known[nz], []).append(q)
+    runs = {}
+    for r in (b.get("fdj") or {}).get("runs") or []:
+        k = norm_zone(r["dungeon"])
+        runs[k] = max(runs.get(k, 0), r["last_seen"] or 0)
+    profile = (gear or {}).get("profile")
+    names = list(pending) + [d["name"] for d in grows.values() if d["name"] not in pending]
+    p4 = []
+    for name in names:
+        key = norm_zone(name)
+        row = grows.get(key)
+        gain = row["expected"].get(profile) if row and profile else None
+        pq = pending.get(name, [])
+        last = runs.get(key)
+        if not pq:
+            if gear is None:
+                continue
+            if last and now - last < c["p4_hide_if_run_within_hours"] * 3600:
+                suppressed.append(f"dungeon {name}: ran within the last {c['p4_hide_if_run_within_hours']} h and no pending quest")
+                continue
+            if not gain or gain <= 0:
+                continue
+            if best_quest is not None and gain <= best_quest:
+                suppressed.append(f"dungeon {name}: expected gain {gain:.1f} does not beat the best quest chain {best_quest:.1f}")
+                continue
+        dz = (c["dungeons"].get(name) or {}).get("zone")
+        tm = travel_minutes(zone, dz, fps, c)
+        value = (gain or 0) / c["value"]["gear_gain_divisor"] + c["value"]["dungeon_quest_in_log"] * len(pq)
+        if value <= 0:
+            continue
+        score = value / (tm + c["dungeon_run_minutes"])
+        bits = []
+        for q in pq:
+            for o in q["objectives"]:
+                if not o["done"]:
+                    bits.append(f"{o['have']} of {o['need']} {o['name']}" if o["need"] else o["text"])
+        why_parts = [("; ".join(bits) + " (your log)") if bits else None]
+        if gain:
+            top_item = max((it for it in (row.get("items") or [])), key=lambda it: (it.get("gains") or {}).get(profile, 0), default=None)
+            txt = f"expected +{gain:.1f} per run"
+            if top_item and (top_item.get("gains") or {}).get(profile):
+                txt += f" ({top_item['name']} +{top_item['gains'][profile]:.1f}" + (
+                    f" at {top_item['drop_pct']:g}%)" if top_item.get("drop_pct") else ")")
+            why_parts.append(txt)
+        if last:
+            why_parts.append("last run " + datetime.fromtimestamp(last).strftime("%Y-%m-%d"))
+        title = (f"{name}: finish {pq[0]['title']}" + (f" and {len(pq) - 1} more" if len(pq) > 1 else "")) if pq else f"Run {name}"
+        p4.append((score, _row("P4", "dungeon", title, f"{name} (entrance: {dz})" if dz else name,
+                               "; ".join(p for p in why_parts if p), round(score, 4),
+                               {"dungeon": name, "quests": [q["id"] for q in pq], "expected_gain": gain, "last_run": last,
+                                "travel_min": tm})))
+    p4.sort(key=lambda t: (-t[0], t[1]["title"]))
+    for i, (_s, r) in enumerate(p4):
+        if i < caps["P4"]:
+            rows.append(r)
+        else:
+            suppressed.append(f"dungeon {r['detail']['dungeon']}: beyond the P4 row cap ({caps['P4']})")
+
+    # ---- order, cut, report
+    def sort_key(item):
+        i, r = item
+        return (CLASS_ORDER.index(r["cls"]), 0 if r["cls"] == "P0" else -(r["score"] or 0), i)
+    ordered = [r for _i, r in sorted(enumerate(rows), key=sort_key)]
+    shown, hidden = ordered[:top], ordered[top:]
+    for i, r in enumerate(shown, 1):
+        r["rank"] = i
+
+    not_eval = []
+    if gear is None:
+        not_eval += ["AH picks (no gear and price inputs given)", "dungeon expected gain (no gear inputs given)"]
+    elif gear.get("ah") is None:
+        not_eval.append("AH picks (need --prices, --items-cache and --item-csv)")
+    if zsv is None:
+        not_eval.append("Zygor pointer notice (Zygor saved variables not given)")
+    not_eval += ["unspent talent point (not in the saved files)", "spells to train (no spell table yet)",
+                 "quest XP (skipped in v1)", "vendor and trainer costs (no data)"]
+
+    aiqh_t = aiqh.get("time")
+    fresh = {}
+    for name, t in (("aiqh", aiqh_t), ("gearsnap", gs.get("time")), ("prices", (gear or {}).get("price_time"))):
+        if t:
+            age = max(0, now - t)
+            fresh[name] = {"time": t, "age_s": age, "label": age_label(age, c)}
+    if gear and gear.get("notes"):
+        notes += list(gear["notes"])
+    return {
+        "schema": 1, "character": pl.get("name") or gs.get("name"), "level": level, "now": now, "zone": zone,
+        "rows": shown, "hidden": hidden, "suppressed": suppressed, "notices": notices, "notes": notes,
+        "not_evaluated": not_eval, "freshness": fresh,
+        "empty_message": "Nothing urgent. Keep following Zygor." if not ordered else None,
+    }
+
+
+def render_text(res: dict, aiqh_time_text: str | None = None) -> str:
+    out = []
+    fr = res["freshness"].get("aiqh")
+    head = f"Next up for {res['character']} (L{res['level']})"
+    if fr:
+        stamp = datetime.fromtimestamp(fr["time"]).strftime("%H:%M")
+        mins = fr["age_s"] // 60
+        head += f"    advice from the {stamp} save, {mins} min old ({fr['label']}" + (
+            "; run the watcher)" if fr["label"] == "stale" else ")")
+    out.append(head)
+    for name, label in (("gearsnap", "GearSnap"), ("prices", "AH prices")):
+        f = res["freshness"].get(name)
+        if f:
+            out.append(f"  {label}: {f['age_s'] // 60} min old ({f['label']})")
+    out.append("")
+    if res["empty_message"]:
+        out.append(res["empty_message"])
+    for r in res["rows"]:
+        score = f"  score {r['score']}" if r["score"] is not None else ""
+        out.append(f"{r['rank']:>2}  [{r['cls']}] {r['title']}{score}")
+        out.append(f"      where: {r['where']}")
+        out.append(f"      why:   {r['why']}")
+        if r.get("notice"):
+            out.append(f"      note:  {r['notice']}")
+    if res["hidden"]:
+        out.append("")
+        out.append(f"{plural(len(res['hidden']), 'more row')} not shown: " + "; ".join(r["title"] for r in res["hidden"]))
+    if res["notices"] and not any(r.get("notice") for r in res["rows"]):
+        out.append("")
+        out += [f"Notice: {n}" for n in res["notices"]]
+    if res["suppressed"]:
+        out.append("")
+        out.append("Left out: " + "; ".join(res["suppressed"]))
+    if res["notes"]:
+        out.append("")
+        out += [f"Note: {n}" for n in res["notes"]]
+    out.append("")
+    out.append("Not evaluated in v1: " + "; ".join(res["not_evaluated"]))
+    return "\n".join(out) + "\n"

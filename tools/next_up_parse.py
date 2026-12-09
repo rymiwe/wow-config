@@ -228,6 +228,7 @@ def parse_zygor_sv(db: dict, character: str) -> dict | None:
         "char_key": key,
         "current_guide": history[0]["guide"] if history else None,
         "current_step": history[0]["step"] if history else None,
+        "current_key": guide_key(history[0]["guide"]) if history else None,
         "history": history,
         "tabs": tabs,
         "notifications": notes,
