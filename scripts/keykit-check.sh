@@ -77,4 +77,7 @@ luacheck \
   _forever_/Interface/AddOns/KeyKit/PingGuard.lua \
   _forever_/Interface/AddOns/KeyKit/Scale.lua
 
+echo "==> luacheck NextUp Lua"
+luacheck _forever_/Interface/AddOns/NextUp/NextUp.lua
+
 echo "keykit-check: ok"

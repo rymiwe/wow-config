@@ -144,6 +144,13 @@ _forever_/Interface/AddOns/*
 !_forever_/Interface/AddOns/KeyKit/**
 !_forever_/Interface/AddOns/GearSnap/
 !_forever_/Interface/AddOns/GearSnap/**
+!_forever_/Interface/AddOns/NextUp/
+!_forever_/Interface/AddOns/NextUp/**
+
+# NextUp: the addon is ours, but NextUpData.lua is generated per machine from the player's own saves and is
+# rewritten every session (scripts/next-up-handoff.py). checkpoint.ps1 stages _forever_/Interface/AddOns, so it
+# must stay ignored or it would be committed to this public repo.
+**/NextUp/NextUpData.lua
 
 # Even within whitelisted paths, always ignore noise
 __pycache__/
