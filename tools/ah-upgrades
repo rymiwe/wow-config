@@ -82,6 +82,23 @@ CLASS_PROFICIENCY = {
     "PALADIN": {2: {0, 1, 4, 5, 6, 7, 8}, 4: {0, 1, 2, 3, 4, 6, 7}},
 }
 STAT_BY_MARKER = {"3": "AGILITY", "4": "STRENGTH", "5": "INTELLECT", "6": "SPIRIT", "7": "STAMINA"}
+# Zygor ItemScore.Item_Armor_Types (Code-Forever/Item-DataTables.lua ~154-168).
+ARMOR_SUBCLASS = {
+    0: "JEWELERY",
+    1: "CLOTH",
+    2: "LEATHER",
+    3: "MAIL",
+    4: "PLATE",
+    5: "COSMETIC",
+    6: "SHIELD",
+    7: "LIBRAM",
+    8: "IDOL",
+    9: "TOTEM",
+    10: "SIGIL",
+    11: "RELIC",
+    12: "MISCARM",
+}
+INV_CLOAK = 16  # INVTYPE_CLOAK; Zygor skips armor itemtypes adjust for cloaks.
 
 
 class UserError(Exception):
@@ -257,6 +274,13 @@ def parse_tooltip(html: str):
          or re.search(r"damage and healing done by magical spells and effects by up to (\d+)", txt))
     if m:
         st["SPELL_HEALING_DONE"] = int(m.group(1))
+    # Spell damage (Ret SPELL_DAMAGE_DONE). Keep heal-only lines as SPELL_HEALING_DONE only.
+    m = re.search(
+        r"(?:Increases|healing done by up to \d+ and) damage done by up to (\d+)",
+        txt,
+    )
+    if m:
+        st["SPELL_DAMAGE_DONE"] = int(m.group(1))
     m = re.search(r"Restores \+?(\d+) mana per 5 sec", txt)
     if m:
         st["MANA_REGENERATION"] = int(m.group(1))
@@ -266,10 +290,29 @@ def parse_tooltip(html: str):
     m = re.search(r"Increased Defense \+(\d+)", txt)
     if m:
         st["DEFENSE_SKILL"] = int(m.group(1))
-    body = re.sub(r"<!--set-start-->.*?<!--set-end-->", "", html, flags=re.S)
-    m = re.search(r"Equip: Improves your chance to get a critical strike by (\d+(?:\.\d+)?)%",
-                  re.sub(r"<[^>]+>", "", body))
+    m = re.search(r"Equip: \+\s*(\d+) Attack Power(?!\s+(when|against|vs))", txt)
     if m:
+        st["ATTACK_POWER"] = int(m.group(1))
+    m = re.search(r"Equip: Improves your chance to hit by (\d+(?:\.\d+)?)%", txt)
+    if m:
+        st["HIT"] = float(m.group(1))
+    # Strip set-bonus blocks so "(N) Set: ... critical strike" never counts as item stats.
+    body = re.sub(r"<!--set-start-->.*?<!--set-end-->", "", html, flags=re.S)
+    body_txt = re.sub(r"<[^>]+>", "", body)
+    body_txt = re.sub(r"\(\d+\)\s*Set\s*:.*?(?=\(|$)", "", body_txt, flags=re.S | re.I)
+    m = re.search(
+        r"Equip: Improves your chance to get a critical strike by (\d+(?:\.\d+)?)%",
+        body_txt,
+    )
+    if not m:
+        # Some item lines omit the Equip: prefix after set text is removed.
+        m = re.search(
+            r"Improves your chance to get a critical strike by (\d+(?:\.\d+)?)%",
+            body_txt,
+        )
+    if m:
+        # Tooltips do not separate Zygor CRIT vs CRIT_SPELL. Store as CRIT_SPELL
+        # (Holy key). Ret weights map this label to Zygor CRIT via CRIT_SPELL weight.
         st["CRIT_SPELL"] = float(m.group(1))
     m = re.search(r"Requires Level <!--rlvl-->(\d+)", html)
     classes = re.search(r"Classes: ([^<]+)", txt)
@@ -376,6 +419,70 @@ def score(stats: dict, w: dict) -> float:
     return s
 
 
+def armor_score_multiplier(w: dict, playerlevel: int, class_id, subclass, inv,
+                           unknown_counter=None) -> float:
+    """Zygor GetItemScore armor adjust (Item-ItemScore.lua ~576-601).
+
+    Negative itemtypes mean good only till |limit|, with a 10-level grace:
+    within grace score *= 0.9; past grace score *= 0.5. Cloaks are excluded.
+    Profiles without negative itemtypes (e.g. Holy CLOTH=1) return 1.0.
+    Unknown armor subclass is not penalized; optional counter is incremented.
+    """
+    itemtypes = w.get("itemtypes") or {}
+    if not itemtypes or class_id != 4 or inv == INV_CLOAK:
+        return 1.0
+    name = ARMOR_SUBCLASS.get(subclass)
+    if name is None:
+        if unknown_counter is not None:
+            unknown_counter["unknown_armor_subclass"] = (
+                unknown_counter.get("unknown_armor_subclass", 0) + 1
+            )
+        return 1.0
+    limit = itemtypes.get(name)
+    if limit is None or limit >= 0:
+        return 1.0
+    if playerlevel >= (-limit + 10):
+        return 0.5
+    if playerlevel >= -limit:
+        return 0.9
+    return 1.0
+
+
+def armor_valid_now(w: dict, playerlevel: int, class_id, subclass, inv) -> bool:
+    """Zygor IsValidItem for negative itemtypes (Item-ItemScore.lua ~717-728).
+
+    When playerlevel >= |limit|, returns false (validfuture return is true in Lua,
+    but stored validfuture is false). Item-Upgrades.lua IsUpgrade (~339-340) rejects
+    any item with valid=false, so upgrades exclude these pieces. Cloaks stay valid.
+    """
+    itemtypes = w.get("itemtypes") or {}
+    if not itemtypes or class_id != 4 or inv == INV_CLOAK:
+        return True
+    name = ARMOR_SUBCLASS.get(subclass)
+    if name is None:
+        return True
+    limit = itemtypes.get(name)
+    if limit is not None and limit < 0 and playerlevel >= -limit:
+        return False
+    return True
+
+
+def armor_rule_note(weights) -> str | None:
+    """Cite Zygor when any loaded profile carries negative armor itemtypes."""
+    if not any(
+        isinstance(w.get("itemtypes"), dict)
+        and any(isinstance(v, (int, float)) and v < 0 for v in w["itemtypes"].values())
+        for w in weights
+    ):
+        return None
+    return (
+        "Zygor armor rule (Item-ItemScore.lua ~576-601 score x0.9/x0.5; "
+        "~717-728 valid=false past level cap; Item-Upgrades.lua IsUpgrade rejects "
+        "not valid): cloth/leather/mail with negative itemtypes are not upgrades "
+        "once player level reaches the cap (Ret CLOTH/LEATHER/MAIL=-40)."
+    )
+
+
 def gearsnap_slot_ref(value, source_label="GearSnap"):
     """Parse a GearSnap slot value (link, item id, or empty) into (item_id, bonus_ids, label) or None."""
     if value is False or value is None:
@@ -423,10 +530,11 @@ def apply_gearsnap_set(snap_rec, set_name: str):
     return out
 
 
-def build_baselines(profiles, gearsnap_rec, equipped_map, cache):
+def build_baselines(profiles, gearsnap_rec, equipped_map, cache, playerlevel=0, meta_lookup=None,
+                    unknown_armor=None):
     """base[profile][slot] = (score | None, source text)."""
     slots_map = equipped_map.get("slots", {})
-    exact = {}  # slot -> ('empty'|stats record|None, note)
+    exact = {}  # slot -> ('empty'|stats record, note, item_id|None)
     notes = []
     set_label = None
     if gearsnap_rec and gearsnap_rec.get("_baseline_set"):
@@ -435,7 +543,7 @@ def build_baselines(profiles, gearsnap_rec, equipped_map, cache):
         link = gearsnap_rec["slots"].get(slot) if gearsnap_rec else None
         spec = slots_map.get(str(slot), {}).get("item")
         if gearsnap_rec and gearsnap_rec["slots"].get(slot) is False:
-            exact[slot] = ("empty", f"{set_label or 'GearSnap'}: empty")
+            exact[slot] = ("empty", f"{set_label or 'GearSnap'}: empty", None)
             continue
         ref = None
         if gearsnap_rec and slot in gearsnap_rec.get("slots", {}):
@@ -452,7 +560,7 @@ def build_baselines(profiles, gearsnap_rec, equipped_map, cache):
         if how == "base":
             label += " (suffix variant not cached: base stats)"
             notes.append(f"slot {slot}: item {ref[0]} bonus {ref[1]} not cached, baseline uses base stats")
-        exact[slot] = (rec, label)
+        exact[slot] = (rec, label, ref[0])
     worn = {}  # slot -> {"name": str, "item_id": int|None, "covered": bool}
     gsl = (gearsnap_rec.get("slots") or {}) if gearsnap_rec else {}
     for slot in range(1, 18):
@@ -491,8 +599,19 @@ def build_baselines(profiles, gearsnap_rec, equipped_map, cache):
         base[p] = {}
         for slot in range(1, 18):
             if slot in exact:
-                rec, label = exact[slot]
-                base[p][slot] = (0.0 if rec == "empty" else score(rec["stats"], w), label)
+                rec, label, iid = exact[slot]
+                if rec == "empty":
+                    base[p][slot] = (0.0, label)
+                else:
+                    s = score(rec["stats"], w)
+                    if meta_lookup is not None and iid:
+                        meta = meta_lookup(iid)
+                        if meta is not None:
+                            c, sub, inv = meta
+                            s *= armor_score_multiplier(
+                                w, playerlevel, c, sub, inv, unknown_armor
+                            )
+                    base[p][slot] = (s, label)
             elif p == ZYGOR_PROFILE and slots_map.get(str(slot), {}).get("zygor_holy_score") is not None:
                 base[p][slot] = (float(slots_map[str(slot)]["zygor_holy_score"]), "Zygor slot score")
             else:
@@ -613,7 +732,11 @@ def run(a) -> dict:
                 snap_note += f"; baseline set {a.set_name!r}"
     elif getattr(a, "set_name", None):
         raise UserError("--set requires --gearsnap")
-    base, base_notes, worn = build_baselines(weights, snap_rec, equipped, cache)
+    unknown_armor = {"unknown_armor_subclass": 0}
+    base, base_notes, worn = build_baselines(
+        weights, snap_rec, equipped, cache, playerlevel=level,
+        meta_lookup=lambda iid: item_csv.get(iid), unknown_armor=unknown_armor,
+    )
 
     # Slots that matter for scoring. Shirt (4) and trinkets (13, 14) are never scored.
     scored_slots = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17]
@@ -635,7 +758,9 @@ def run(a) -> dict:
                         "are left out; pairing an off-hand with a one-handed main-hand candidate is not modeled.")
 
     skipped = {"non_plain_item_string": non_plain, "not_in_item_csv": 0, "not_class_gear": 0, "not_gear_slot": 0,
-               "trinket_or_other": 0, "offhand_with_twohand_baseline": 0, "no_price": 0, "no_stats_cached": 0, "level": 0, "class": 0}
+               "trinket_or_other": 0, "offhand_with_twohand_baseline": 0, "armor_invalid_now": 0,
+               "no_price": 0, "no_stats_cached": 0, "level": 0, "class": 0,
+               "unknown_armor_subclass": unknown_armor["unknown_armor_subclass"]}
     cands = []
     for p in prices:
         meta = item_csv.get(p["item_id"])
@@ -668,19 +793,23 @@ def run(a) -> dict:
         if offhand_blocked and INV_SLOTS[inv] == [17]:
             skipped["offhand_with_twohand_baseline"] += 1
             continue
-        cands.append((p, rec, INV_SLOTS[inv]))
+        cands.append((p, rec, INV_SLOTS[inv], c, sub, inv))
 
     ranked = {}
     unknown_slots = {}
     for w in weights:
         name = w["profile"]
         rows, unknown = [], 0
-        for p, rec, target in cands:
+        for p, rec, target, c, sub, inv in cands:
+            if not armor_valid_now(w, level, c, sub, inv):
+                skipped["armor_invalid_now"] += 1
+                continue
             b = slot_baseline(target, base[name])
             if b is None:
                 unknown += 1
                 continue
-            g = score(rec["stats"], w) - b
+            mult = armor_score_multiplier(w, level, c, sub, inv, unknown_armor)
+            g = score(rec["stats"], w) * mult - b
             if g <= EPS:
                 continue
             gpg = g / (p["min_buyout_c"] / 10000)
@@ -700,8 +829,10 @@ def run(a) -> dict:
         ranked[name]["shown"] = shown
         ranked[name]["known"] = unknown < len(cands) or not cands
         unknown_slots[name] = sorted(s for s in range(1, 18) if base[name][s][0] is None and s not in (4, 13, 14))
+    skipped["unknown_armor_subclass"] = unknown_armor["unknown_armor_subclass"]
     return {"weights": weights, "snapshot": snapshot, "now": now, "ranked": ranked, "cands": len(cands),
-            "worn": worn, "twohand_note": twohand_note, "budget_c": a.max_price_c,
+            "worn": worn, "twohand_note": twohand_note, "armor_note": armor_rule_note(weights),
+            "budget_c": a.max_price_c,
             "skipped": skipped, "snap_note": snap_note, "base": base, "base_notes": base_notes,
             "unknown_slots": unknown_slots, "level": level, "cls": cls, "equipped_source": equipped.get("source", "?")}
 
@@ -723,6 +854,8 @@ def header(r, a) -> list:
     lines += [f"Note: {n}" for n in r["base_notes"]]
     if r["twohand_note"]:
         lines.append(f"Note: {r['twohand_note']}")
+    if r.get("armor_note"):
+        lines.append(f"Note: {r['armor_note']}")
     return lines
 
 
@@ -897,7 +1030,11 @@ def run_sources(a) -> dict:
         def get(self, item_id, bonus_ids=()):
             return store.get(item_id, bonus_ids)
 
-    base, base_notes, worn = build_baselines(weights, snap_rec, equipped, _StoreCache())
+    unknown_armor = {"unknown_armor_subclass": 0}
+    base, base_notes, worn = build_baselines(
+        weights, snap_rec, equipped, _StoreCache(), playerlevel=level,
+        meta_lookup=store.meta, unknown_armor=unknown_armor,
+    )
     scored_slots = [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17]
     if snap_rec:
         missing = [s_ for s_ in scored_slots if not worn[s_]["covered"]]
@@ -912,6 +1049,25 @@ def run_sources(a) -> dict:
     )
     for note in warn_notes:
         print(note, file=sys.stderr)
+
+    # Same two-hand / off-hand rule as AH (tools/ah-upgrades ~mh_twohand / offhand_blocked).
+    mh = worn.get(16) or {}
+    mh_meta = store.meta(mh["item_id"]) if mh.get("item_id") else None
+    mh_twohand = bool(mh_meta and mh_meta[2] == INV_TWO_HAND)
+    offhand_blocked = mh_twohand
+    if mh_twohand:
+        base_notes.append(
+            f"worn main hand {mh.get('name') or mh.get('item_id')} is a two-hander: "
+            "off-hand candidates (shields, held in off hand) are left out of dungeon, "
+            "quest, and combined views (same as AH offhand_with_twohand_baseline)."
+        )
+    armor_note = armor_rule_note(weights)
+    if armor_note:
+        base_notes.append(armor_note)
+    if unknown_armor["unknown_armor_subclass"]:
+        base_notes.append(
+            f"unknown armor subclass not penalized: {unknown_armor['unknown_armor_subclass']}"
+        )
 
     ctx = {
         "forever_dir": forever_dir,
@@ -930,10 +1086,15 @@ def run_sources(a) -> dict:
         "prof": CLASS_PROFICIENCY[cls],
         "inv_slots": INV_SLOTS,
         "inv_not": INV_NOT_GEAR,
+        "inv_two_hand": INV_TWO_HAND,
         "score": score,
         "slot_baseline": slot_baseline,
         "replaces_text": replaces_text,
         "slot_label": slot_label,
+        "armor_score_multiplier": armor_score_multiplier,
+        "armor_valid_now": armor_valid_now,
+        "offhand_blocked": offhand_blocked,
+        "unknown_armor": unknown_armor,
         "top": a.top,
         "include_unknown_eligibility": bool(getattr(a, "include_unknown_eligibility", False)),
     }

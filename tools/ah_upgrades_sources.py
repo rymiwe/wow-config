@@ -477,7 +477,26 @@ def worn_baseline_inflation_notes(worn, store, items_cache_present: bool, scored
     return notes
 
 
-def best_item_gain(item_ids, store, weights, base, worn, prof, inv_slots, inv_not, score, slot_baseline, replaces_text, slot_label):
+def best_item_gain(
+    item_ids,
+    store,
+    weights,
+    base,
+    worn,
+    prof,
+    inv_slots,
+    inv_not,
+    score,
+    slot_baseline,
+    replaces_text,
+    slot_label,
+    *,
+    offhand_blocked=False,
+    level=0,
+    armor_valid_now=None,
+    armor_score_multiplier=None,
+    unknown_armor=None,
+):
     """Best choice among item ids: (gain_by_profile, detail) or None."""
     best = None
     for iid in item_ids:
@@ -491,17 +510,30 @@ def best_item_gain(item_ids, store, weights, base, worn, prof, inv_slots, inv_no
         if inv in inv_not or inv not in inv_slots:
             continue
         target = inv_slots[inv]
+        # AH parity: skip off-hands/shields when worn main hand is a two-hander.
+        if offhand_blocked and target == [17]:
+            continue
         gains = {}
         detail = None
         ok = True
+        any_profile = False
         for w in weights:
+            if armor_valid_now is not None and not armor_valid_now(w, level, c, sub, inv):
+                gains[w["profile"]] = 0.0
+                continue
             b = slot_baseline(target, base[w["profile"]])
             if b is None:
                 ok = False
                 break
-            g = score(rec["stats"], w) - b
+            mult = 1.0
+            if armor_score_multiplier is not None:
+                mult = armor_score_multiplier(
+                    w, level, c, sub, inv, unknown_armor
+                )
+            g = score(rec["stats"], w) * mult - b
             gains[w["profile"]] = round(g, 3)
-        if not ok:
+            any_profile = True
+        if not ok or not any_profile:
             continue
         primary = weights[0]["profile"]
         if gains.get(primary, 0) <= EPS and all(v <= EPS for v in gains.values()):
@@ -568,6 +600,11 @@ def rank_dungeons(ctx) -> dict:
                     [loot["item_id"]], store, ctx["weights"], ctx["base"], ctx["worn"],
                     ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
                     ctx["slot_baseline"], ctx["replaces_text"], ctx["slot_label"],
+                    offhand_blocked=bool(ctx.get("offhand_blocked")),
+                    level=int(ctx.get("level") or 0),
+                    armor_valid_now=ctx.get("armor_valid_now"),
+                    armor_score_multiplier=ctx.get("armor_score_multiplier"),
+                    unknown_armor=ctx.get("unknown_armor"),
                 )
                 if not hit:
                     continue
@@ -702,6 +739,11 @@ def rank_quests(ctx) -> dict:
             reward_ids, ctx["store"], ctx["weights"], ctx["base"], ctx["worn"],
             ctx["prof"], ctx["inv_slots"], ctx["inv_not"], ctx["score"],
             ctx["slot_baseline"], ctx["replaces_text"], ctx["slot_label"],
+            offhand_blocked=bool(ctx.get("offhand_blocked")),
+            level=int(ctx.get("level") or 0),
+            armor_valid_now=ctx.get("armor_valid_now"),
+            armor_score_multiplier=ctx.get("armor_score_multiplier"),
+            unknown_armor=ctx.get("unknown_armor"),
         )
         gains = {w["profile"]: 0.0 for w in ctx["weights"]}
         detail = {

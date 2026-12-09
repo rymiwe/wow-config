@@ -583,14 +583,14 @@ def test_parse_tooltip_stats() -> None:
     if hit.get("HIT") != 1:
         fail(f"HIT 1 expected, got {hit}")
     ce = parse(crit_equip)["stats"]
-    if ce.get("CRIT_SPELL") != 2 and ce.get("CRIT") != 2:
-        fail(f"Equip crit must parse to CRIT or CRIT_SPELL, got {ce}")
+    if ce.get("CRIT_SPELL") != 2:
+        fail(f"Equip crit must parse to CRIT_SPELL, got {ce}")
     cs = parse(crit_set)["stats"]
     if cs.get("CRIT_SPELL") or cs.get("CRIT"):
         fail(f"set-bonus crit must NOT count as item stats, got {cs}")
     cp = parse(crit_plain)["stats"]
-    if cp.get("CRIT_SPELL") != 1 and cp.get("CRIT") != 1:
-        fail(f"non-Equip item crit (set-stripped) must parse, got {cp}")
+    if cp.get("CRIT_SPELL") != 1:
+        fail(f"non-Equip item crit (set-stripped) must parse to CRIT_SPELL, got {cp}")
     sd = parse(sd_html)["stats"]
     if sd.get("SPELL_DAMAGE_DONE") != 22:
         fail(f"SPELL_DAMAGE_DONE 22 expected, got {sd}")

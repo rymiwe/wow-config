@@ -1,0 +1,13 @@
+# ah-upgrades weight profiles
+
+Derived JSON only. Do not commit Zygor Lua sources here.
+
+## zygor-ret.json
+
+Source: ZygorGuidesViewerForever `Data-Forever/Item-Statweights.lua`, `PALADIN[3]` Retribution
+(sha256 `6fd8358ac0e09bf7d11afd5fcfb4b455dc69469cc9ccef04323debb46cd23997`).
+
+`itemtypes` carries Zygor's cloth/leather/mail `-40` / plate `40` rule. The tool applies
+`Item-ItemScore.lua` score adjust (~576-601) and validity (~717-728); `Item-Upgrades.lua`
+`IsUpgrade` rejects `valid=false`, so those armor pieces are not ranked as upgrades past
+the level cap.
