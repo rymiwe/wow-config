@@ -115,9 +115,9 @@ def assert_new_profiles_and_additive() -> None:
         "forever-warlock-affliction-optimal": 17,
     }
     all_json = list(FOREVER_DIR.glob("*.json"))
-    # 462 existing + 101 new = 563
-    if len(all_json) != 563:
-        fail(f"expected 563 forever profile JSONs (462 + 101), found {len(all_json)}")
+    # 462 existing + 101 opt-in Druid/Mage/Warlock + 16 Paladin Retribution Optimal = 579
+    if len(all_json) != 579:
+        fail(f"expected 579 forever profile JSONs (462 + 101 + 16), found {len(all_json)}")
     for prefix, n in expected_counts.items():
         found = sorted(FOREVER_DIR.glob(f"{prefix}-*.json"))
         if len(found) != n:

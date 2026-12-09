@@ -1,0 +1,117 @@
+{
+  "id": "forever-paladin-retribution-optimal-10",
+  "title": "Retribution Optimal paladin, level 10-11",
+  "subtitle": "New at 10: Shift-T Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury",
+  "summary": "Retribution Optimal paladin keys as of level 10. New: Shift-T Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury.",
+  "class": "paladin",
+  "level": 10,
+  "levels": "10-11",
+  "spec": "Retribution Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Hammer of Justice",
+      "role": "cc"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Judgement",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Holy Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Purify",
+      "role": "heal"
+    },
+    {
+      "key": "T",
+      "mod": "shift",
+      "action": "Blessing of Protection",
+      "role": "buff"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Holy Light",
+      "role": "heal"
+    },
+    {
+      "key": "G",
+      "mod": "shift",
+      "action": "Divine Protection",
+      "role": "defensive"
+    },
+    {
+      "key": "R",
+      "mod": "alt",
+      "action": "Lay on Hands",
+      "role": "heal"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Righteous Fury",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Blessing of Freedom",
+    "Blessing of Kings",
+    "Blessing of Might",
+    "Blessing of Sacrifice",
+    "Blessing of Wisdom",
+    "Cleanse",
+    "Concentration Aura",
+    "Consecration",
+    "Devotion Aura",
+    "Divine Favor",
+    "Divine Intervention",
+    "Divine Shield",
+    "Exorcism",
+    "Fire Resistance Aura",
+    "Flash of Light",
+    "Frost Resistance Aura",
+    "Hammer of Wrath",
+    "Hammer of the Righteous",
+    "Holy Shock",
+    "Holy Wrath",
+    "Light's Vigil",
+    "Redemption",
+    "Repentance",
+    "Retribution Aura",
+    "Seal of Command",
+    "Seal of Fury",
+    "Seal of Justice",
+    "Seal of Righteousness",
+    "Seal of the Crusader",
+    "Shadow Resistance Aura",
+    "Turn Undead"
+  ]
+}

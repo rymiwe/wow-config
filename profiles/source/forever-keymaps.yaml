@@ -18,6 +18,8 @@ vanishing-spell-gate:
     "paladin/Retribution/Seal of Fury": "buff; kept by Protection"
     "paladin/Holy Optimal/Divine Protection": "upgrade; Divine Shield takes the self-bubble key at 34"
     "paladin/Holy Optimal/Purify": "upgrade; Cleanse takes the dispel key at 42"
+    "paladin/Retribution Optimal/Divine Protection": "upgrade; Divine Shield takes the self-bubble key at 34"
+    "paladin/Retribution Optimal/Purify": "upgrade; Cleanse takes the dispel key at 42"
     "priest/Discipline/Holy Fire": "rotation; kept by Holy"
     "priest/Shadow/Smite": "rotation; kept by Discipline, Holy"
     "rogue/Combat/Backstab": "rotation; kept by Subtlety"
@@ -1620,6 +1622,69 @@ paladin:
       "Shift F": "Holy Light"
       "Shift G": "Divine Shield"
       "Shift R": "Divine Favor"
+      "Shift T": "Blessing of Protection"
+      "Shift X": "Blessing of Sacrifice"
+      "Alt B": "Divine Intervention"
+      "Alt F": "Blessing of Freedom"
+      "Alt H": "Hearthstone"
+      "Alt R": "Lay on Hands"
+      "Alt T": "Redemption"
+      "Alt X": "Righteous Fury"
+      "Alt Z": "Turn Undead"
+  "Retribution Optimal":
+    changes:
+      1:
+        "Shift F": "Holy Light"
+        "Alt H": "Hearthstone"
+      4:
+        "Q": "Judgement"
+      6:
+        "E": "Holy Strike"
+        "Shift G": "Divine Protection"
+      8:
+        "`": "Hammer of Justice"
+        "C": "Purify"
+      10:
+        "Shift T": "Blessing of Protection"
+        "Alt R": "Lay on Hands"
+        "Alt X": "Righteous Fury"
+      12:
+        "Alt T": "Redemption"
+      18:
+        "Alt F": "Blessing of Freedom"
+      20:
+        "R": "Consecration"
+        "F": "Flash of Light"
+        "T": "Exorcism"
+      24:
+        "Alt Z": "Turn Undead"
+      30:
+        "Alt B": "Divine Intervention"
+      34:
+        "Shift G": "Divine Shield"
+      41:
+        "Shift `": "Repentance"
+      42:
+        "C": "Cleanse"
+      44:
+        "4": "Hammer of Wrath"
+      46:
+        "Shift X": "Blessing of Sacrifice"
+      50:
+        "Shift 5": "Holy Wrath"
+    at_60:
+      "4": "Hammer of Wrath"
+      "C": "Cleanse"
+      "E": "Holy Strike"
+      "F": "Flash of Light"
+      "Q": "Judgement"
+      "R": "Consecration"
+      "T": "Exorcism"
+      "`": "Hammer of Justice"
+      "Shift `": "Repentance"
+      "Shift 5": "Holy Wrath"
+      "Shift F": "Holy Light"
+      "Shift G": "Divine Shield"
       "Shift T": "Blessing of Protection"
       "Shift X": "Blessing of Sacrifice"
       "Alt B": "Divine Intervention"

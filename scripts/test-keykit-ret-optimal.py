@@ -11,8 +11,8 @@ Asserts:
   * no seal on any key in any Retribution Optimal step, and nothing on plain G
   * 579 forever profile JSONs (563 + 16)
   * Profiles.lua carries the Retribution Optimal profiles
-  * it is a plain profile: no forms/smart flags, and no spec-swap / auto-apply
-    code in KeyKit for it
+  * it is a plain profile: no forms flag, no macro binds, smart flag inert
+    (Paladin is not a Macros.lua SMART class), and no spec-swap / auto-apply code
 """
 from __future__ import annotations
 
@@ -104,8 +104,17 @@ def main() -> None:
     if 'id = "forever-paladin-retribution-optimal-41"' not in lua:
         fail("Profiles.lua must contain forever-paladin-retribution-optimal-41")
     block = re.search(r'id = "forever-paladin-retribution-optimal-41".*?^  \},', lua, re.M | re.S)
-    if block and ("forms = true" in block.group(0) or "smart = true" in block.group(0)):
-        fail("Retribution Optimal must be a plain profile (no forms/smart flags)")
+    if block and "forms = true" in block.group(0):
+        fail("Retribution Optimal must be a plain profile (no forms flag)")
+    if block and 'kind = "macro"' in block.group(0):
+        fail("Retribution Optimal must bind spells only (no KeyKit macros)")
+    # The generator tags every OPT_IN_SPECS profile smart = true. Macros.lua only
+    # acts on smart profiles for SMART classes; Paladin must not be one, so the
+    # flag is inert here and Apply stays the plain spell path.
+    macros = (KEYKIT_DIR / "Macros.lua").read_text(encoding="utf-8")
+    m = re.search(r"^local SMART = \{([^}]*)\}", macros, re.M)
+    if not m or "PALADIN" in m.group(1):
+        fail(f"Macros.lua SMART must not include PALADIN, got {m.group(0) if m else None!r}")
 
     # No auto-swap / spec-change code for this profile (Ryan installs Dual Spec Action Bars separately).
     for lua_file in sorted(KEYKIT_DIR.glob("*.lua")):
