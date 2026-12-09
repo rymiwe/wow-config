@@ -261,6 +261,27 @@ if (Test-Path $bumpScript) { & $bumpScript -RepoRoot $RepoPath }
 $diff = git diff --cached --shortstat
 if (-not $diff) {
     if (-not $Quiet) { Write-Host "No changes to commit." }
+    if ($NoPush) {
+        Write-CheckpointLog "commit=$(Get-HeadSha) no-new-commit push=skipped-nopush"
+        exit 0
+    }
+    # Nothing new to commit, but an earlier auto-checkpoint may still be local-only
+    # (its push was rejected or skipped). Compare with the last known origin/main
+    # first (no network); only if that shows local-only commits, go through the
+    # same push path, which fetches and does the guarded rebase if the push is
+    # rejected. An idle run with nothing local-only makes no network call.
+    $branch = (Invoke-GitCapture symbolic-ref --short -q HEAD).Text.Trim()
+    $known = Invoke-GitCapture rev-parse -q --verify refs/remotes/origin/main
+    if ($branch -ne "main" -or $known.Code -ne 0) {
+        exit 0
+    }
+    $pending = @((Invoke-GitCapture rev-list refs/remotes/origin/main..HEAD).Text -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($pending.Count -eq 0) {
+        exit 0
+    }
+    $pendingListed = ($pending | ForEach-Object { $_.Substring(0, 7) }) -join ","
+    Write-CheckpointLog "commit=$(Get-HeadSha) no-new-commit local-only-vs-known-origin=$pendingListed retrying push"
+    Invoke-CheckpointPush
     exit 0
 }
 
