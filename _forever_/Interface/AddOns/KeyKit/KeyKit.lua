@@ -104,10 +104,33 @@ local function KnownSpell(name)
 end
 ns.KnownSpell = KnownSpell
 
+-- Mounts (1.40). GetActionInfo reports a mount button as "summonmount" plus the
+-- mount's journal ID (Wesso's Undo snapshot: slot 32 = 2923/summonmount, Summon
+-- Warhorse). C_MountJournal.Pickup takes the mount's index in the journal's
+-- displayed list, not that ID, so look the index up. The displayed list follows
+-- the journal's search and filters; if the mount is not in it, nothing is picked
+-- up and RestoreSlot leaves the slot as it is.
+local RANDOM_FAVORITE_MOUNT = 268435455   -- 0x0FFFFFFF: the random-favorite button
+
+local function MountDisplayIndex(mountID)
+  if not (C_MountJournal and mountID) then return nil end
+  if mountID == RANDOM_FAVORITE_MOUNT then return 0 end
+  local mj = C_MountJournal
+  if not (mj.GetNumDisplayedMounts and mj.GetDisplayedMountID) then return nil end
+  for i = 1, mj.GetNumDisplayedMounts() do
+    if mj.GetDisplayedMountID(i) == mountID then return i end
+  end
+  return nil
+end
+
 local function PickupThing(kind, id)
   if kind == "spell" and PickupSpellFn then PickupSpellFn(id)
   elseif kind == "item" and PickupItemFn then PickupItemFn(id)
-  elseif kind == "macro" and PickupMacroFn then PickupMacroFn(id) end
+  elseif kind == "macro" and PickupMacroFn then PickupMacroFn(id)
+  elseif kind == "summonmount" and C_MountJournal and C_MountJournal.Pickup then
+    local i = MountDisplayIndex(id)
+    if i then C_MountJournal.Pickup(i) end
+  end
 end
 
 -- Put a spell/item/macro on the cursor. Returns true if something landed there.
@@ -132,10 +155,18 @@ local function RestoreSlot(slot, kind, id)
   PickupThing(kind, id)
   if GetCursorInfo() then
     PlaceAction(slot)
-  else
+  elseif kind ~= "summonmount" then
     PickupAction(slot)       -- nothing to put back: lift the slot's contents off
   end
+  -- A saved mount that could not be picked up leaves the slot as it is.
   ClearCursor()
+end
+
+-- A mount the player put on a bar button by hand (Wesso: Warhorse on plain Z,
+-- slot 32, 2026-12-09). Apply keeps it when the profile puts nothing there.
+local function IsMount(slot)
+  local t = GetActionInfo(slot)
+  return t == "summonmount"
 end
 
 -- Placeholder: an empty account-wide macro put on bar buttons a key fires but
@@ -928,7 +959,7 @@ local function Apply()
   if db.clearBars then
     for _, slots in pairs(bars) do
       for _, slot in ipairs(slots) do
-        if GetActionInfo(slot) then
+        if GetActionInfo(slot) and not (IsMount(slot) and not taken[slot]) then
           if not IsPad(slot) then cleared = cleared + 1 end
           SaveSlot(slot)
           ClearCursor()

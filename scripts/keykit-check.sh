@@ -54,6 +54,8 @@ echo "==> python3 scripts/test-keykit-druid-forms-ring.py"
 python3 scripts/test-keykit-druid-forms-ring.py
 echo "==> python3 scripts/test-keykit-druid-form-page-pads.py"
 python3 scripts/test-keykit-druid-form-page-pads.py
+echo "==> python3 scripts/test-keykit-mount-slot.py"
+python3 scripts/test-keykit-mount-slot.py
 echo "==> python3 scripts/test-keykit-druid-optimal-poison.py"
 python3 scripts/test-keykit-druid-optimal-poison.py
 
