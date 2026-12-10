@@ -18,6 +18,13 @@ KeyKitCharDB = {
 ["pendingSlots"] = {
 },
 ["appliedProfileId"] = "forever-paladin-retribution-optimal-42",
+["formsActive"] = false,
+["direct"] = {
+["ALT-H"] = true,
+},
+["pendingBinds"] = {
+},
+["formPagingSaved"] = "",
 ["undo"] = {
 ["profile"] = "Retribution Optimal paladin, level 42-43",
 ["set"] = 2,
@@ -91,166 +98,62 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 20216,
+["id"] = 20066,
 ["kind"] = "spell",
+},
+{
+["id"] = 4,
+["kind"] = "macro",
+},
+{
+["id"] = 4,
+["kind"] = "macro",
+},
+{
+["id"] = 4,
+["kind"] = "macro",
+},
+{
+["id"] = 4,
+["kind"] = "macro",
+},
+{
+["id"] = 4,
+["kind"] = "macro",
+},
+nil,
+{
+["id"] = 4,
+["kind"] = "macro",
+},
+nil,
+{
+["id"] = 4,
+["kind"] = "macro",
+},
+{
+["id"] = 4,
+["kind"] = "macro",
 },
 {
 ["id"] = 10278,
 ["kind"] = "spell",
 },
-nil,
-nil,
-nil,
-nil,
-{
-["id"] = 19940,
-["kind"] = "spell",
-},
-{
+[58] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-nil,
-{
-["id"] = 2923,
-["kind"] = "summonmount",
-},
-{
+[59] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 7744,
-["kind"] = "spell",
-},
-{
-["id"] = 20577,
-["kind"] = "spell",
-},
-nil,
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 2800,
-["kind"] = "spell",
-},
-{
-["id"] = 10324,
-["kind"] = "spell",
-},
-nil,
-nil,
-nil,
-nil,
-{
-["id"] = 1044,
-["kind"] = "spell",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-nil,
-{
-["id"] = 5627,
-["kind"] = "spell",
-},
-{
-["id"] = 25780,
-["kind"] = "spell",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
-["id"] = 4,
-["kind"] = "macro",
-},
-{
+[60] = {
 ["id"] = 19752,
 ["kind"] = "spell",
 },
-[92] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[94] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[96] = {
-["id"] = 4,
-["kind"] = "macro",
+[89] = {
+["id"] = 3472,
+["kind"] = "spell",
 },
 [93] = {
 ["id"] = 4,
@@ -260,22 +163,103 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
+[34] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[35] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[36] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[37] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[38] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[39] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[40] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[41] = {
+["id"] = 7744,
+["kind"] = "spell",
+},
+[42] = {
+["id"] = 20577,
+["kind"] = "spell",
+},
+[44] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[94] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[46] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[92] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[48] = {
+["id"] = 10324,
+["kind"] = "spell",
+},
+[96] = {
+["id"] = 4,
+["kind"] = "macro",
+},
 [90] = {
 ["id"] = 642,
 ["kind"] = "spell",
 },
-[89] = {
-["id"] = 3472,
+[30] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[47] = {
+["id"] = 2800,
 ["kind"] = "spell",
+},
+[53] = {
+["id"] = 1044,
+["kind"] = "spell",
+},
+[54] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[29] = {
+["id"] = 19940,
+["kind"] = "spell",
+},
+[56] = {
+["id"] = 5627,
+["kind"] = "spell",
+},
+[57] = {
+["id"] = 25780,
+["kind"] = "spell",
+},
+[33] = {
+["id"] = 4,
+["kind"] = "macro",
 },
 },
 ["char"] = "Wesso-",
 },
-["direct"] = {
-["ALT-H"] = true,
-},
-["pendingBinds"] = {
-},
-["formPagingSaved"] = "",
-["formsActive"] = false,
 }
