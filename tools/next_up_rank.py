@@ -436,6 +436,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             fresh[name] = {"time": t, "age_s": age, "label": age_label(age, c)}
     if gear and gear.get("notes"):
         notes += list(gear["notes"])
+    if gear and gear.get("scale_note"):
+        notes.append(gear["scale_note"])
     return {
         "schema": 1, "character": pl.get("name") or gs.get("name"), "level": level, "now": now, "zone": zone,
         "rows": shown, "hidden": hidden, "suppressed": suppressed, "notices": notices, "notes": notes,

@@ -24,6 +24,7 @@ import next_up_gear as gear_mod  # noqa: E402
 import next_up_parse as parse  # noqa: E402
 import next_up_rank as rank  # noqa: E402
 import pawn_scale  # noqa: E402
+import next_up_pawnfind  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -52,6 +53,9 @@ def main(argv=None) -> int:
     g.add_argument("--item-csv")
     g.add_argument("--owned-cache", help="folder of Wowhead Forever tooltips for owned items written by "
                    "tools/owned-tooltip-cache; fills owned items the --items-cache lacks")
+    g.add_argument("--game-dir", help="World of Warcraft folder, to find Pawn's ClassicHawsJon.lua when neither "
+                   "--pawn-lua nor --weights is given (default: NEXTUP_GAME_DIR, else the folders above this script "
+                   "and the saved-variables files)")
     a = ap.parse_args(argv)
     try:
         c = json.loads(Path(a.constants).read_text(encoding="utf-8"))
@@ -80,20 +84,40 @@ def main(argv=None) -> int:
         gear = None
         if a.weights and a.pawn_lua:
             raise parse.ParseError("--weights and --pawn-lua are two ways to name the scale; give one")
-        if a.weights or a.pawn_lua:
+        if a.weights or a.pawn_lua or a.prices or a.items_cache:
             with tempfile.TemporaryDirectory(prefix="next-up-pawn-") as wdir:
-                weights = Path(a.weights) if a.weights else Path(wdir) / "pawn-ret.json"
+                pawn_path = None
                 if a.pawn_lua:
+                    pawn_path = Path(a.pawn_lua)
+                    scale_note = f"Ret scale: Pawn Forever Retribution from {pawn_path} (--pawn-lua)"
+                elif a.weights:
+                    scale_note = f"Ret scale: {Path(a.weights).name} (--weights)"
+                else:
+                    pawn_path, looked = next_up_pawnfind.find_pawn_lua(a.game_dir, near=[a.gearsnap, a.aiqh])
+                    if pawn_path:
+                        scale_note = f"Ret scale: Pawn Forever Retribution from {pawn_path} (found, default)"
+                    else:
+                        scale_note = ("Ret scale: Pawn's ClassicHawsJon.lua was not found under the game folder "
+                                      f"(looked in {len(looked)} places); fell back to Zygor Ret weights "
+                                      "(tools/ah-upgrades-weights/zygor-ret.json)")
+                if pawn_path:
+                    weights = Path(wdir) / "pawn-ret.json"
                     try:
-                        pawn_scale.write_profile(a.pawn_lua, weights, class_id=2, spec_id=3)
+                        pawn_scale.write_profile(pawn_path, weights, class_id=2, spec_id=3)
                     except pawn_scale.PawnError as e:
                         raise parse.ParseError(str(e)) from e
+                elif a.weights:
+                    weights = Path(a.weights)
+                else:
+                    weights = HERE / "ah-upgrades-weights" / "zygor-ret.json"
                 gear = gear_mod.gear_inputs(
                     gearsnap=Path(a.gearsnap), character=who, set_name=c["solo_set"], weights=weights,
                     forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
                     items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None,
                     bags=aiqh["bags"], gear_rows=aiqh["gear"],
                     owned_cache=Path(a.owned_cache) if a.owned_cache else None)
+                if gear is not None:
+                    gear["scale_note"] = scale_note
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
         res = rank.rank_actions(bundle, c, now, top=a.top)
         res["notes"] += [f"guide parser: {w}" for w in warnings]
