@@ -22,9 +22,12 @@ LUA_FORBIDDEN = [
     "SelectGossipActiveQuest", "SelectAvailableQuest", "SelectActiveQuest", "TargetUnit", "TargetByName", "AssistUnit",
     "FollowUnit", "InteractUnit", "AutoLootMobLoot", "UseContainerItem", "PickupContainerItem", "PickupInventoryItem",
     "PickupItem", "EquipItemByName", "AutoEquipCursorItem", "BuyMerchantItem", "SellContainerItem", "PlaceAuctionBid",
-    "StartAuction", "C_AuctionHouse", "AuctionFrame", "SendChatMessage", "SendAddonMessage", "C_ChatInfo", "ReloadUI",
+    "StartAuction", "PostAuction", "CancelAuction", "C_AuctionHouse", "SendChatMessage", "SendAddonMessage", "C_ChatInfo", "ReloadUI",
     "ConsoleExec", "loadstring", "setfenv", "getfenv", "require", "dofile", "loadfile", "io", "os",
 ]
+# fix 8: a click may fill the auction house search box and start the search (AuctionHouseFrame.SearchBar, BrowseName,
+# AuctionFrameBrowse_Search, Auctionator's search call) and nothing more: no identifier that bids, buys out, buys or posts.
+LUA_PURCHASE_NAME = re.compile(r"[A-Za-z0-9_]*(?:Bid|Buyout|BuyOut|Buy[A-Z]|Purchase)[A-Za-z0-9_]*")
 PY_FORBIDDEN_IMPORTS = [
     "socket", "ssl", "http", "urllib", "requests", "ftplib", "smtplib", "subprocess", "ctypes", "pyautogui", "pynput",
     "keyboard", "win32api", "win32gui", "multiprocessing", "asyncio", "sched", "threading", "signal",
@@ -72,6 +75,8 @@ def check_lua(path: Path) -> None:
     for token in LUA_FORBIDDEN:
         if re.search(rf"(?<![A-Za-z0-9_]){re.escape(token)}(?![A-Za-z0-9_])", code):
             fail(f"{path.name} must not use {token}")
+    for m in LUA_PURCHASE_NAME.finditer(code):
+        fail(f"{path.name} uses {m.group(0)}: no bidding, buying out, buying or posting, only searching")
     for m in re.finditer(r"[A-Za-z0-9_]*(?:Click|Cast|Secure)[A-Za-z0-9_]*", text):
         fail(f"{path.name} uses {m.group(0)}: click, cast and secure names are never allowed, even in strings")
 
@@ -91,7 +96,9 @@ def check_python(path: Path) -> None:
 
 def check_checker_catches_violations() -> None:
     """The checker itself must flag a click, a cast and a quest accept (no vacuous pass)."""
-    for bad in ("btn:Click()", "CastSpellByName('x')", "AcceptQuest()", "C_AuctionHouse.PostItem()",
+    for bad in ("btn:Click()", "CastSpellByName('x')", "AcceptQuest()", "C_AuctionHouse.PostItem()", "PostAuction()", "CancelAuction(1)",
+                "AuctionHouseFrame.BuyoutFrame:Show()", "AuctionHouseFrame.BidFrame:Hide()",
+                "AuctionHouseFrame.CommoditiesBuyFrame:Show()", "x:PurchaseItem()",
                 "local f = CreateFrame('Button', nil, nil, 'SecureActionButtonTemplate')"):
         tmp = ROOT / "scripts" / ".next-up-deny-selfcheck.lua"
         tmp.write_text(bad + "\n", encoding="utf-8")

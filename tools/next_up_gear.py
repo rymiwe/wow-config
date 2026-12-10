@@ -242,8 +242,8 @@ def _gear_inputs(ah, *, gearsnap, character, set_name, weights, forever_data, no
             notes.append(f"AH picks skipped: {e}")
         else:
             ranked = res["ranked"][profile]
-            out["ah"] = [{"name": r["name"], "slot": r["slot"], "gain": r["gain"], "price_c": r["price"], "gpg": r["gpg"],
-                          "replaces": r["replaces"]} for r in ranked["shown"]]
+            out["ah"] = [{"id": r.get("id"), "name": r["name"], "slot": r["slot"], "gain": r["gain"], "price_c": r["price"],
+                          "gpg": r["gpg"], "replaces": r["replaces"]} for r in ranked["shown"]]
             out["ah_unknown_baseline"] = ranked["unknown_baseline_items"]
             out["price_time"] = res["snapshot"]
     notes.extend(n for n in base_notes if n not in notes)

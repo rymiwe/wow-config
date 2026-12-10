@@ -130,7 +130,7 @@ local function install_map_apis()
   AuctionHouseFrame, AuctionFrame, BrowseName, AuctionFrameBrowse_Search = nil, nil, nil, nil
   if W.ah == "blizzard" then
     local box = { SetText = function(_, t) calls[#calls + 1] = "AH.SetText(" .. t .. ")" end, GetText = function() return "" end }
-    AuctionHouseFrame = setmetatable({ SearchBar = { SearchBox = box, StartSearch = spy("AH.StartSearch") },
+    AuctionHouseFrame = setmetatable({ SearchBar = { SearchBox = box, StartSearch = function() calls[#calls + 1] = "AH.StartSearch()" end },
                                        IsShown = function() return true end }, frame_mt)
   elseif W.ah == "old" then
     AuctionFrame = { IsShown = function() return true end }

@@ -1,8 +1,9 @@
 ## Interface: 16001, 11509, 20505, 20506
-## Title: NextUp (probe)
-## Notes: Stage 0 file hand-off probe. Records when NextUpData.lua was loaded so the reload lag can be measured. No UI beyond one chat line, no network, no game actions.
+## Title: NextUp
+## Notes: Advice rows from scripts/next-up. One plain left-click on a row sets a map waypoint, searches the auction house, tracks a quest or opens the map; finished rows hide. Never buys, bids or plays for you.
 ## Version: 0.1
-## SavedVariables: NextUpProbeDB
+## SavedVariables: NextUpProbeDB, NextUpDB
 
 NextUpData.lua
+NextUpCore.lua
 NextUp.lua

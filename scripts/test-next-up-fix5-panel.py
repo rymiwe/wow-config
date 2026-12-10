@@ -3,10 +3,10 @@
 
 Before: `next-up-handoff.py write` recorded only seq, generated_at, from_sv_time and a note, so a /reload showed no advice.
 Now: `next-up-handoff.py write --addon-dir DIR --note N -- <next-up arguments>` runs the ranker once (in this process, no
-program is started) and writes the ranked rows into NextUpData.lua (schema 2): rank, class (P0 to P4), title, where, why,
+program is started) and writes the ranked rows into NextUpData.lua (schema 3 since fix 8; fix 5 wrote schema 2): rank, class (P0 to P4), title, where, why,
 notice; plus the notes, the save time and the price time. NextUp.lua draws them in a plain text window (/nextup toggles
-it; Escape closes it) on the first PLAYER_ENTERING_WORLD of a session. It is advice only: no scripts other than OnEvent
-and the window's own drag, nothing secure, nothing that acts.
+it; Escape closes it) on the first PLAYER_ENTERING_WORLD of a session. It is advice only: nothing secure, and no
+scripts other than OnEvent, the window's drag and, since fix 8, the row clicks (checked in test-next-up-fix8-lua.py).
 
 Checks, with synthetic worlds:
   (p1) the data file's rows equal `next-up --out json` rows for a P0/P1/P2/P4 world and for a P3 (prices) world;
@@ -82,16 +82,17 @@ def lua_list(t) -> list:
 
 
 HARNESS = r"""
-local events, handler, printed, scripts, frames, slash = {}, nil, {}, {}, {}, nil
+local events, handler, printed, scripts, frames, strs, slash = {}, nil, {}, {}, {}, {}, nil
+local loose = { __index = function() return function() end end }  -- any frame method not listed below does nothing
 UIParent = {}
 UISpecialFrames = {}
 function tinsert(t, v) t[#t + 1] = v end
 SlashCmdList = {}
 function CreateFrame(kind, name)
-  local f = { shown = false, name = name, text = nil }
+  local f = { shown = false, name = name }
   frames[#frames + 1] = f
   function f:RegisterEvent(e) events[#events + 1] = e end
-  function f:SetScript(k, fn) scripts[k] = true; if k == "OnEvent" and not handler then handler = fn end end
+  function f:SetScript(k, fn) scripts[k] = fn and true or nil; if k == "OnEvent" and not handler then handler = fn end end
   function f:SetSize() end
   function f:SetPoint() end
   function f:SetMovable() end
@@ -103,25 +104,24 @@ function CreateFrame(kind, name)
   function f:Show() self.shown = true end
   function f:Hide() self.shown = false end
   function f:IsShown() return self.shown end
-  function f:CreateTexture() local t = {} function t:SetAllPoints() end function t:SetColorTexture() end return t end
+  function f:CreateTexture() return setmetatable({}, loose) end
   function f:CreateFontString()
     local s = { text = "" }
-    function s:SetPoint() end
-    function s:SetWidth() end
-    function s:SetJustifyH() end
-    function s:SetJustifyV() end
-    function s:SetText(x) self.text = x; f.text = x end
-    function s:GetStringHeight() return 100 end
-    return s
+    function s:SetText(x) self.text = x end
+    function s:GetStringHeight() return 14 end
+    strs[#strs + 1] = s
+    return setmetatable(s, loose)
   end
-  return f
+  return setmetatable(f, loose)
 end
 function time() return 1796860000 end
 function GetTime() return 1.5 end
 function print(...) printed[#printed + 1] = table.concat({ ... }, " ") end
 local function boot(data)
-  events, handler, printed, scripts, frames = {}, nil, {}, {}, {}
+  events, handler, printed, scripts, frames, strs = {}, nil, {}, {}, {}, {}
   NextUpData = data
+  NextUpDB = nil
+  dofile(CORE_PATH)
   dofile(LUA_PATH)
 end
 local function enter()
@@ -129,8 +129,11 @@ local function enter()
   handler(nil, "PLAYER_ENTERING_WORLD", true, false)
 end
 local function panel_text()
-  for _, f in ipairs(frames) do if f.text then return f.text, f end end
-  return nil, nil
+  local parts, panel = {}, nil
+  for _, f in ipairs(frames) do if f.name == "NextUpPanel" then panel = f end end
+  for _, s in ipairs(strs) do if s.text ~= "" then parts[#parts + 1] = s.text end end
+  if not panel or #parts == 0 then return nil, nil end
+  return table.concat(parts, "\n"), panel
 end
 local function emit(tag, v) io.write(tag, "=", tostring(v), "\n") end
 
@@ -182,7 +185,7 @@ def lua_checks() -> list[str]:
         fail("lua not found; the panel cannot be checked")
     with tempfile.TemporaryDirectory() as td:
         h = Path(td) / "harness.lua"
-        h.write_text(f'LUA_PATH = "{LUA.as_posix()}"\n' + HARNESS, encoding="utf-8")
+        h.write_text(f'LUA_PATH = "{LUA.as_posix()}"\nCORE_PATH = "{LUA.with_name("NextUpCore.lua").as_posix()}"\n' + HARNESS, encoding="utf-8")
         r = subprocess.run([lua, str(h)], capture_output=True, text=True, check=False)
     if r.returncode != 0:
         return [f"lua harness failed: {r.stderr.strip()[:400]}"]
@@ -217,7 +220,7 @@ def main() -> None:
                 print(f"     ({name}: {type(e).__name__}: {e})")
             rows = [(r["cls"], r["title"], r["where"], r["why"]) for r in want["rows"]]
             got = [(r.get("cls"), r.get("title"), r.get("where"), r.get("why")) for r in lua_list(data.get("rows"))]
-            check(rc == 0 and data.get("schema") == 2 and data.get("status") == "ok" and got == rows and rows,
+            check(rc == 0 and data.get("schema") == 3 and data.get("status") == "ok" and got == rows and rows,
                   f"(p1) {name}: NextUpData.lua rows equal next-up's {len(rows)} rows (rc {rc}, schema {data.get('schema')}, got {len(got)})")
             if name == "P3 world":
                 p3 = [r for r in lua_list(data.get("rows")) if r.get("cls") == "P3"]

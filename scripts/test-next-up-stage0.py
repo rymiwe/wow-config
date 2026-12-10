@@ -41,13 +41,13 @@ def assert_toc() -> None:
     if interface_line(TOC) != interface_line(KK_TOC):
         fail("NextUp Interface line must match KeyKit's")
     toc = TOC.read_text(encoding="utf-8")
-    if not re.search(r"^## SavedVariables: NextUpProbeDB\s*$", toc, re.M):
-        fail("NextUp.toc must declare '## SavedVariables: NextUpProbeDB'")
+    if not re.search(r"^## SavedVariables: NextUpProbeDB(, NextUpDB)?\s*$", toc, re.M):
+        fail("NextUp.toc must declare '## SavedVariables: NextUpProbeDB, NextUpDB'")
     if re.search(r"^## (SavedVariablesPerCharacter|Dependencies|RequiredDeps|OptionalDeps):", toc, re.M):
         fail("NextUp.toc must not declare per-character variables or dependencies")
     files = [ln.strip() for ln in toc.splitlines() if ln.strip() and not ln.startswith("##")]
-    if files != ["NextUpData.lua", "NextUp.lua"]:
-        fail(f"NextUp.toc must load NextUpData.lua then NextUp.lua, got {files}")
+    if files != ["NextUpData.lua", "NextUpCore.lua", "NextUp.lua"]:
+        fail(f"NextUp.toc must load NextUpData.lua, NextUpCore.lua, then NextUp.lua, got {files}")
 
 
 LUA_HARNESS = r"""
@@ -122,7 +122,7 @@ def assert_lua_behavior() -> None:
         fail(f"lua harness failed:\n{out.stdout}\n{out.stderr}")
     lines = out.stdout.splitlines()
     want_head = [
-        "events=ADDON_LOADED,PLAYER_ENTERING_WORLD",
+        "events=ADDON_LOADED,BAG_UPDATE_DELAYED,PLAYER_ENTERING_WORLD,PLAYER_EQUIPMENT_CHANGED,QUEST_LOG_UPDATE,QUEST_REMOVED,QUEST_TURNED_IN,ZONE_CHANGED_NEW_AREA",
         "load1 t=1796857000 seq=7 generated_at=1796856940 uptime=5000.25",
         "printed=1",
     ]

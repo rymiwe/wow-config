@@ -89,8 +89,25 @@ so; a folder that lacks some drops gets a `Note:` with the count. A drop with no
 
 In-game window (fix 5): `python3 scripts/next-up-handoff.py write --addon-dir <...>/NextUp --note reload -- <the next-up
 arguments>` runs the ranker once and writes the ranked rows (class, title, where, why, notice), the notes and the save time
-into `NextUpData.lua` (schema 2); a refused run writes the reason and no rows. After `/reload` the addon shows them in a
+into `NextUpData.lua` (schema 2 in fix 5, schema 3 since fix 8); a refused run writes the reason and no rows. After `/reload` the addon shows them in a
 text window (`/nextup` shows or hides it, Escape closes it). Still manual: no scheduled task, watcher or background job.
+
+One-click rows that hide when done (fix 8, 2026-12-10): the handoff now writes schema 3, where each row also carries `key`, `act`
+(what a click does), `done` (when the row is finished), `lines` (one clickable line per auction pick) and `extra`. Each row with an
+action shows a small hint saying what one plain left-click does; any other button or a held Shift, Ctrl or Alt does nothing.
+- Zone row: sets a map waypoint (`C_Map.SetUserWaypoint` plus supertracking), else a TomTom waypoint if TomTom is installed, else
+  prints the coordinates in chat.
+- Auction pick: with the auction house open, fills the search box and starts the search by item name (Auctionator's search if it is
+  installed, else the Blizzard search bar, else the old browse box); with it closed, prints "open the auction house first". It
+  never bids, buys out or posts; `scripts/test-next-up-deny.py` bans every such name.
+- Turn-in and dungeon rows: track the quest; a dungeon with no quest in the log opens the map at its entrance.
+- A row hides without a reload when its item is in your bags or worn, its quest is turned in or gone from the log, or you arrive in
+  the suggested zone. Game events only hide rows and write `NextUpDB.done` (the addon's own SavedVariables, `NextUp.lua` under
+  `WTF/Account/<ACCOUNT>/SavedVariables/`); they never act. Nothing runs on a timer. A logged entry hides a row only if it was
+  logged after the save the advice is based on, so older entries do not hide new advice.
+- Next run: `next-up --nextup-sv <path to that NextUp.lua>` reads the log and leaves out what is already done (a missing file adds a
+  `Note:`).
+- Needs a full game restart, not `/reload`: the addon gained a file (`NextUpCore.lua`) and a SavedVariable (`NextUpDB`).
 
 Gear baseline (fix 1, 2026-12-09): gear gains (auction picks, dungeon and quest gains) are scored against the best
 item the target spec (`solo_set`, Retribution) can use in that slot, taken from the worn items, the bags and that

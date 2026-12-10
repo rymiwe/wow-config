@@ -81,6 +81,15 @@ def by_cls(res: dict, cls: str) -> list[dict]:
     return [r for r in res["rows"] if r["cls"] == cls]
 
 
+def plain(v):
+    """What the Lua reader returns (lists as {1: ..}) as plain lists and dicts, to compare with the JSON."""
+    if isinstance(v, dict):
+        if v and all(isinstance(k, (int, float)) for k in v):
+            return [plain(v[k]) for k in sorted(v)]
+        return {k: plain(x) for k, x in v.items()}
+    return v
+
+
 def lua_list(t) -> list:
     return [t[k] for k in sorted(t)] if isinstance(t, dict) else list(t or [])
 
@@ -145,8 +154,8 @@ def main() -> None:
             size = (addon / "NextUpData.lua").stat().st_size if rc == 0 else 0
         rows = lua_list(data.get("rows"))
         same = len(rows) == len(res["rows"]) and all(
-            row.get("key") == ui(r).get("key") and (row.get("act") or None) == (ui(r).get("act") or None)
-            and (row.get("done") or None) == (ui(r).get("done") or None)
+            row.get("key") == ui(r).get("key") and plain(row.get("act") or None) == (ui(r).get("act") or None)
+            and plain(row.get("done") or None) == (ui(r).get("done") or None)
             and [ln.get("key") for ln in lua_list(row.get("lines"))] == [ln["key"] for ln in ui(r).get("lines") or []]
             and (row.get("extra") or "") == (ui(r).get("extra") or "") for row, r in zip(rows, res["rows"]))
         check(rc == 0 and data.get("schema") == 3 and 0 < size < 20 * 1024 and same and rows,

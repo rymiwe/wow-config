@@ -64,6 +64,22 @@ def _clip(text, limit: int = MAX_TEXT) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "..."
 
 
+def _clip_deep(v):
+    """Strings in the interactive fields are clipped like the text fields; numbers and lists pass through."""
+    if isinstance(v, str):
+        return _clip(v)
+    if isinstance(v, dict):
+        return {k: _clip_deep(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_clip_deep(x) for x in v]
+    return v
+
+
+def _ui_fields(ui: dict) -> dict:
+    """fix 8: key, act (what the click does), done (what hides the row), lines (one clickable line per entry), extra."""
+    return {k: _clip_deep(ui[k]) for k in ("key", "act", "done", "lines", "extra") if ui.get(k)}
+
+
 def advice_fields(res: dict) -> dict:
     """What the panel needs from `tools/next-up --out json`: the ranked rows, the notes and the save and price times."""
     fresh = res.get("freshness") or {}
@@ -73,6 +89,7 @@ def advice_fields(res: dict) -> dict:
                "why": _clip(r.get("why") or "")}
         if r.get("notice"):
             row["notice"] = _clip(r["notice"])
+        row.update(_ui_fields(r.get("ui") or {}))
         rows.append(row)
     return {
         "status": "ok", "character": str(res.get("character") or ""), "level": int(res.get("level") or 0),
@@ -99,11 +116,23 @@ def collect_advice(rank_args: list) -> dict:
     return advice_fields(json.loads(out.getvalue()))
 
 
+def _lua_value(v) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(int(v)) if isinstance(v, int) or float(v).is_integer() else repr(float(v))
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"[{_lua_str(k)}] = {_lua_value(x)}" for k, x in v.items()) + " }"
+    if isinstance(v, (list, tuple)):
+        return "{ " + ", ".join(_lua_value(x) for x in v) + " }"
+    return _lua_str(v)
+
+
 def _lua_rows(rows: list) -> list:
     lines = ["  rows = {"]
     for r in rows:
-        keys = [k for k in ("rank", "cls", "title", "where", "why", "notice") if k in r]
-        body = ", ".join(f"{k} = " + (str(int(r[k])) if k == "rank" else _lua_str(r[k])) for k in keys)
+        keys = [k for k in ("rank", "cls", "title", "where", "why", "notice", "key", "act", "done", "lines", "extra") if k in r]
+        body = ", ".join(f"{k} = " + (str(int(r[k])) if k == "rank" else _lua_value(r[k])) for k in keys)
         lines.append("    { " + body + " },")
     lines.append("  },")
     return lines
@@ -114,7 +143,7 @@ def render_data_lua(*, seq: int, generated_at: int, from_sv_time: int, note: str
     head = (
         "-- NextUpData.lua: written by scripts/next-up-handoff.py. Generated, never edited by hand, never committed.\n"
         "NextUpData = {\n"
-        f"  schema = {1 if advice is None else 2},\n"
+        f"  schema = {1 if advice is None else 3},\n"
         f"  seq = {int(seq)},\n"
         f"  generated_at = {int(generated_at)},\n"
         f"  from_sv_time = {int(from_sv_time)},\n"

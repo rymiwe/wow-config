@@ -394,3 +394,14 @@ def index_guides(guides: list[dict]) -> dict[int, dict]:
                     "conditional": a["conditional"],
                 })
     return idx
+
+
+def parse_nextup_done(db) -> dict:
+    """fix 8: NextUp's own saved variables. NextUpDB.done maps a key ("item:8144", "quest:2001", "zone:Desolace") to
+    {t, reason}: a row the window hid in game because the game said it was done. Returns {key: unix time}."""
+    done = (db or {}).get("done") if isinstance(db, dict) else None
+    out = {}
+    for key, rec in (done or {}).items():
+        if isinstance(key, str) and isinstance(rec, dict) and isinstance(rec.get("t"), (int, float)):
+            out[key] = int(rec["t"])
+    return out

@@ -68,6 +68,8 @@ def main(argv=None) -> int:
     ap.add_argument("--fdj", help="per-character SavedVariables/ForeverDungeonJournal.lua")
     ap.add_argument("--character", help="character name (default: the AI Quest Helper snapshot's)")
     ap.add_argument("--zygor-char", help="key in the guide addon's saved variables (default: newest login that starts with the name)")
+    ap.add_argument("--nextup-sv", help="SavedVariables/NextUp.lua written by the NextUp window (fix 8): rows it logged as done "
+                    "in game (NextUpDB.done) after the save the advice is built on are left out")
     ap.add_argument("--constants", default=str(HERE / "next-up-data" / "constants.json"))
     ap.add_argument("--now", type=int, help="unix time for ages (default: the clock)")
     ap.add_argument("--top", type=int, default=5)
@@ -175,7 +177,15 @@ def main(argv=None) -> int:
                     gear["scale_note"] = scale_note
                     if not req_ok:
                         gear["notes"].append(gear_mod.req_cache_skip_note(req_dir, req_how))
-        bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
+        nextup_done = {}
+        if a.nextup_sv:
+            if Path(a.nextup_sv).is_file():
+                nextup_done = parse.parse_nextup_done(parse.read_lua_file(a.nextup_sv).get("NextUpDB"))
+            else:
+                save_notes.append(f"--nextup-sv {a.nextup_sv} not found; nothing was skipped (the window logs done rows there "
+                                  f"after a /reload or logout)")
+        bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear,
+                  "nextup_done": nextup_done}
         res = rank.rank_actions(bundle, c, now, top=a.top)
         res["notes"] = save_notes + res["notes"] + [f"guide parser: {w}" for w in warnings]
     except (parse.ParseError, OSError, KeyError, ValueError) as e:

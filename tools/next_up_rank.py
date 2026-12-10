@@ -100,6 +100,25 @@ def _row(cls, kind, title, where, why, score, detail=None, notice=None) -> dict:
 
 # ---------------------------------------------------------------- quest resolution
 
+def _with_ui(row: dict, **ui) -> dict:
+    """fix 8: what the in-game window needs to act on a row (act) and to hide it when done (done), plus its own key and,
+    for lists, one clickable line per entry. Empty parts are left out."""
+    row["ui"] = {k: v for k, v in ui.items() if v not in (None, [], {}, "")}
+    return row
+
+
+def _dungeon_act(d: dict) -> dict:
+    """The click on a dungeon: track its pending quest, else open the map at its entrance."""
+    act = {"kind": "dungeon", "quests": [q["id"] for q in d["pq"]], "label": d["name"]}
+    if d.get("dz"):
+        act["zone"] = d["dz"]
+    return act
+
+
+def _dungeon_done(d: dict):
+    return {"quests": [q["id"] for q in d["pq"]]} if d["pq"] else None
+
+
 def _guide_level_distance(g: dict | None, level: int) -> int:
     if not g or g.get("level_min") is None:
         return 99
@@ -182,7 +201,15 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
     guides_by_title = {g["title"]: g for g in guides}
     gear = b.get("gear")
     zsv = b.get("zygor")
-    quests = aiqh["quests"]
+    # fix 8: keys the window logged as done in game (NextUpDB.done) after the save this advice is built on are left out
+    done_log = b.get("nextup_done") or {}
+    done_after = aiqh.get("time") or (now - 24 * 3600)
+
+    def logged(key: str) -> bool:
+        t = done_log.get(key)
+        return t is not None and t >= done_after
+
+    quests = [q for q in aiqh["quests"] if not logged(f"quest:{q['id']}")]
     vq, vo = c["value"]["quest_cleared"], c["value"]["quest_open"]
     step_min = c["minutes_per_quest_step"]
     caps = c["rows_per_class"]
@@ -194,8 +221,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
     low = [g for g in worn if g["dur_max"] and g["dur"] is not None and g["dur"] * 100 / g["dur_max"] < c["durability_repair_below_pct"]]
     if low:
         parts = [f"{g['slot']} {g['dur']}/{g['dur_max']} ({round(g['dur'] * 100 / g['dur_max'])}%)" for g in low]
-        rows.append(_row("P0", "repair", "Repair your gear", "any repair vendor", ", ".join(parts), None,
-                         {"slots": [g["slot"] for g in low]}))
+        rows.append(_with_ui(_row("P0", "repair", "Repair your gear", "any repair vendor", ", ".join(parts), None,
+                                  {"slots": [g["slot"] for g in low]}), key="repair"))
 
     # ---- P0: wearing the wrong saved set
     sets = gs.get("sets") or {}
@@ -211,11 +238,11 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             if len(in_bags) >= c["p0_set_swap_min_in_bags"]:
                 names = [bag_names[i] for i in in_bags]
                 shown = ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
-                rows.append(_row(
+                rows.append(_with_ui(_row(
                     "P0", "equip-set", f"Equip your {solo} set", "your bags",
                     f"you are wearing {best_name} gear; {len(in_bags)} of the {len(missing)} {solo} pieces you are not "
                     f"wearing are in your bags ({shown}). Check first: you may have swapped on purpose.",
-                    None, {"worn_set": best_name, "in_bags": in_bags, "missing": len(missing)}))
+                    None, {"worn_set": best_name, "in_bags": in_bags, "missing": len(missing)}), key="equip-set"))
 
     # ---- ready turn-ins
     ready, unresolved = [], []
@@ -254,8 +281,12 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
         why = ("same zone" if norm_zone(z) == norm_zone(zone) else "same continent") + f", about {tm:g} min"
         if inferred:
             why += "; the log lists no objectives for " + ", ".join(inferred) + " (inferred ready)"
-        rows.append(_row("P1", "turn-in", "Turn in " + ", ".join(i["title"] for i in items), where_txt, why, round(score, 4),
-                         {"quests": items, "travel_min": tm}))
+        ids = [i["id"] for i in items]
+        rows.append(_with_ui(
+            _row("P1", "turn-in", "Turn in " + ", ".join(i["title"] for i in items), where_txt, why, round(score, 4),
+                 {"quests": items, "travel_min": tm}),
+            key=f"turnin:{z}", act={"kind": "quest", "quests": ids, "label": ", ".join(i["title"] for i in items), "where": where_txt},
+            done={"quests": ids}))
     for score, z, items, tm in p1[caps["P1"]:]:
         suppressed.append(f"turn-ins {z}: beyond the P1 row cap ({caps['P1']})")
 
@@ -267,8 +298,10 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
     zc = c["zone"]
     log_open = {q["id"] for q in quests if q["id"] not in {r["id"] for r in ready}}
     crumbs_by_zone: dict = {}
+    crumb_items: dict = {}
     for r in ready:
         crumbs_by_zone.setdefault(norm_zone(r["zone"]), []).append(r["title"])
+        crumb_items.setdefault(norm_zone(r["zone"]), []).append(r)
     cands = []
     for order, g in enumerate(guides):
         if g.get("level_min") is None:
@@ -292,6 +325,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             continue
         gzone = _guide_zone(g["title"])
         parts = [p.strip() for p in re.sub(r"\s*\(\d+-\d+\)\s*$", "", g["title"]).split("&")]
+        if any(logged(f"zone:{p_}") for p_ in parts):
+            continue  # fix 8: you arrived there (logged by the window after this save)
         crumbs = [t for p_ in parts for t in crumbs_by_zone.get(norm_zone(p_), [])]
         value = fit * volume * vo + (min(len(crumbs), zc["breadcrumb_cap"]) * zc["breadcrumb_value"] if avail else 0.0)
         tm = travel_minutes(zone, gzone, fps, c)
@@ -301,7 +336,21 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             fit_txt = f"level {level} is inside {rng}"
         else:
             fit_txt = f"{plural(dist, 'level')} {'below' if level < g['level_min'] else 'above'} the {rng} range"
-        cands.append((value / (tm + step_min * volume), name, rng, fit_txt, len(have), len(avail), crumbs, tm, gzone, g["title"]))
+        # fix 8: where the zone row's click sets a waypoint: the first breadcrumb turn-in in that zone that has coordinates,
+        # else the guide's first step with coordinates, else only the map of the zone
+        act = None
+        first_crumb = next((r for p_ in parts for r in crumb_items.get(norm_zone(p_), []) if r["x"] is not None), None)
+        if first_crumb:
+            act = {"kind": "waypoint", "zone": first_crumb["zone"], "x": first_crumb["x"], "y": first_crumb["y"],
+                   "label": first_crumb["title"]}
+        else:
+            step_a = next((a_ for step in g["steps"] for a_ in step["actions"] if a_.get("x") is not None and a_.get("zone")), None)
+            if step_a:
+                act = {"kind": "waypoint", "zone": step_a["zone"], "x": step_a["x"], "y": step_a["y"], "label": f"start of {name}"}
+            else:
+                act = {"kind": "map", "zone": parts[0], "label": name}
+        cands.append((value / (tm + step_min * volume), name, rng, fit_txt, len(have), len(avail), crumbs, tm, gzone, g["title"],
+                      act, parts))
     cands.sort(key=lambda t: (-t[0], t[9]))
     notice = None
     if zsv and zsv.get("current_guide") and recommended:
@@ -310,7 +359,7 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             notice = (f"Zygor is on {zsv['current_guide']}, which does not match your quest log; the log matches "
                       + " and ".join(names) + ".")
             notices.append(notice)
-    for i, (score, name, rng, fit_txt, n_have, n_avail, crumbs, tm, gzone, gtitle) in enumerate(cands):
+    for i, (score, name, rng, fit_txt, n_have, n_avail, crumbs, tm, gzone, gtitle, zact, zparts) in enumerate(cands):
         if i >= caps["P2"]:
             if i < caps["P2"] + 2:
                 suppressed.append(f"zone {gtitle}: beyond the P2 row cap ({caps['P2']})")
@@ -321,9 +370,11 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                f"about {tm:g} min to get there")
         if crumbs:
             why += "; starts with: " + ", ".join(crumbs[:3]) + (f" and {len(crumbs) - 3} more" if len(crumbs) > 3 else "")
-        rows.append(_row("P2", "zone", f"Next zone: {name} ({rng})", name, why, round(score, 4),
-                         {"zone": name, "range": rng, "have": n_have, "available": n_avail, "breadcrumbs": crumbs,
-                          "travel_min": tm}, notice=notice))
+        rows.append(_with_ui(
+            _row("P2", "zone", f"Next zone: {name} ({rng})", name, why, round(score, 4),
+                 {"zone": name, "range": rng, "have": n_have, "available": n_avail, "breadcrumbs": crumbs,
+                  "travel_min": tm}, notice=notice),
+            key=f"zone:{name}", act=zact, done={"zones": zparts}))
 
     # ---- P3: auction upgrades, one list per spec (fix 6). Each list was scored against that spec's own baseline.
     if gear and gear.get("ah") is not None and pl.get("money") is not None:
@@ -338,6 +389,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             if budget > 0:
                 seen_slots = set()
                 for p in sorted(g["ah"], key=lambda p: (-p["gpg"], p["price_c"], p["name"])):
+                    if p.get("id") is not None and logged(f"item:{p['id']}"):
+                        continue  # fix 8: you got it in game (logged by the window after this save)
                     if p["slot"] in seen_slots or spent + p["price_c"] > budget:
                         continue
                     seen_slots.add(p["slot"])
@@ -352,7 +405,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                 cav.append("small gains")
             if g.get("ah_unknown_baseline"):
                 cav.append(f"{g['ah_unknown_baseline']} candidates have no known baseline and show no gain")
-            why = "; ".join(f"{p['name']} {money(p['price_c'])} (+{p['gain']:.2f} over {p['replaces']})" for p in picks)
+            pick_txt = [f"{p['name']} {money(p['price_c'])} (+{p['gain']:.2f} over {p['replaces']})" for p in picks]
+            why = "; ".join(pick_txt)
             if cav:
                 why += ". Caveat: " + ", ".join(cav)
             shared = [p for p in picks if p["name"] in earlier]
@@ -369,8 +423,18 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                 why += f". Both lists together cost about {money(combined_c)}"
                 if combined_c > budget:
                     why += f", over your budget of {money(max(budget, 0))}"
-            shop.append(_row("P3", "shop", f"{label} auction picks: buy {len(picks)}, about {money(spent)}",
-                             "auction house", why, picks[0]["gpg"], detail))
+            extra = why[len("; ".join(pick_txt)):]
+            extra = extra[2:] if extra.startswith(". ") else extra
+            item_lines = []
+            for p, txt in zip(picks, pick_txt):
+                if p.get("id") is None:
+                    item_lines.append({"key": f"item:{p['name']}", "text": txt})
+                else:
+                    item_lines.append({"key": f"item:{p['id']}", "text": txt, "act": {"kind": "auction", "item": p["id"], "name": p["name"]},
+                                       "done": {"item": p["id"]}})
+            shop.append(_with_ui(_row("P3", "shop", f"{label} auction picks: buy {len(picks)}, about {money(spent)}",
+                                      "auction house", why, picks[0]["gpg"], detail),
+                                 key=f"shop:{label}", lines=item_lines, extra=extra))
         rows += shop
     elif gear and gear.get("ah") is not None:
         notes.append("AH picks skipped: the snapshot has no gold amount")
@@ -489,18 +553,28 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                 if lead["last"]:
                     why.append("last run " + datetime.fromtimestamp(lead["last"]).strftime("%Y-%m-%d"))
                 detail.update({"dungeon": lead["name"], "quests": [q["id"] for q in lead["pq"]], "travel_min": lead["tm"]})
-                rows.append(_row("P4", "dungeon", f"Run {lead['name']}",
-                                 f"{lead['name']} (entrance: {lead['dz']})" if lead["dz"] else lead["name"],
-                                 "; ".join(w for w in why if w), round(lead["score"], 4), detail))
+                rows.append(_with_ui(
+                    _row("P4", "dungeon", f"Run {lead['name']}",
+                         f"{lead['name']} (entrance: {lead['dz']})" if lead["dz"] else lead["name"],
+                         "; ".join(w for w in why if w), round(lead["score"], 4), detail),
+                    key=f"dungeon:{lead['name']}", act=_dungeon_act(lead), done=_dungeon_done(lead)))
             else:
                 shown = cands[:c["dungeon"]["list_max"]]
                 title = "Dungeons in range: " + ", ".join(d["name"] for d in shown)
                 if len(cands) > len(shown):
                     title += f" and {len(cands) - len(shown)} more"
-                why = "; ".join(f"{d['name']} ({d['e']['level_min']}-{d['e']['level_max']}): {note(d)}"
-                                if d["e"]["level_min"] is not None else f"{d['name']}: {note(d)}" for d in shown)
-                rows.append(_row("P4", "dungeons", title, "dungeon entrances",
-                                 why + ". None clearly beats the others", round(lead["score"], 4), detail))
+                texts = [f"{d['name']} ({d['e']['level_min']}-{d['e']['level_max']}): {note(d)}"
+                         if d["e"]["level_min"] is not None else f"{d['name']}: {note(d)}" for d in shown]
+                why = "; ".join(texts)
+                dlines = []
+                for d, txt in zip(shown, texts):
+                    ln = {"key": f"dungeon:{d['name']}", "text": txt, "act": _dungeon_act(d)}
+                    if _dungeon_done(d):
+                        ln["done"] = _dungeon_done(d)
+                    dlines.append(ln)
+                rows.append(_with_ui(_row("P4", "dungeons", title, "dungeon entrances",
+                                          why + ". None clearly beats the others", round(lead["score"], 4), detail),
+                                     key="dungeons", lines=dlines, extra="None clearly beats the others"))
 
     # ---- order, cut, report
     def sort_key(item):
