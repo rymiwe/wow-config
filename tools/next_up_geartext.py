@@ -22,7 +22,7 @@ two agree on the baseline. Rules:
 from __future__ import annotations
 
 import json
-import os
+import shutil
 import re
 from pathlib import Path
 
@@ -115,6 +115,13 @@ def gear_text_items(gear_rows: list[dict]) -> dict[int, dict]:
 GEAR_TEXT_BONUS = 990000001  # private bonus id: "suffix stats from the AIQH gear text, real bonus id unknown"
 
 
+def copy_cache_files(src: Path, out_dir: Path, skip=()) -> None:
+    """Plain copies of the files in src that out_dir lacks. No symlinks: Windows refuses them without a privilege."""
+    for p in Path(src).iterdir():
+        if p.is_file() and p.name not in skip and not (out_dir / p.name).exists():
+            shutil.copyfile(p, out_dir / p.name)
+
+
 def build_overlay_cache(items, gear_rows: list[dict], owned: dict[int, dict],
                         out_dir: Path, base_cache: Path | None,
                         kinds: tuple = ("suffix", "plain")) -> tuple[Path | None, dict, list[str]]:
@@ -172,9 +179,7 @@ def build_overlay_cache(items, gear_rows: list[dict], owned: dict[int, dict],
         return base_cache, suffix_bonus if base_cache else {}, notes if base_cache else []
     out_dir.mkdir(parents=True, exist_ok=True)
     if base_cache:
-        for p in Path(base_cache).iterdir():
-            if p.name not in writes and not (out_dir / p.name).exists():
-                os.symlink(p.resolve(), out_dir / p.name)
+        copy_cache_files(base_cache, out_dir, skip=writes)
     for fname, d in writes.items():
         (out_dir / fname).write_text(json.dumps(d), encoding="utf-8")
     return out_dir, suffix_bonus, notes

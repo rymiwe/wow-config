@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import contextlib
 import io
-import os
 import tempfile
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -63,9 +62,7 @@ def merge_owned_cache(items_cache: Path, owned_cache: Path, out_dir: Path) -> Pa
     if not add:
         return items_cache
     out_dir.mkdir(parents=True, exist_ok=True)
-    for p in Path(items_cache).iterdir():
-        if not (out_dir / p.name).exists():
-            os.symlink(p.resolve(), out_dir / p.name)
+    geartext.copy_cache_files(items_cache, out_dir)
     for p in add:
         (out_dir / p.name).write_bytes(p.read_bytes())
     return out_dir
