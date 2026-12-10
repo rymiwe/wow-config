@@ -1,0 +1,1 @@
+select(2, ...).LoadData("AUCTIONDB_NON_COMMODITY_DATA","Normal-Horde",[[return {downloadTime=1796853208,fields={"itemString","minBuyout","numAuctions","marketValueRecent"},data={{991010,4s8,1,4s8},{991011,8p8,1,8p8},{991012,3t0,1,3t0},{991013,eko,1,eko}}}]])
