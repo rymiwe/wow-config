@@ -84,6 +84,24 @@ def load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def apply_raw_spell_stats(stats: dict, raw: dict) -> None:
+    """Correct the spell lines of a ForeverDB row from its numbers (gear_stats_raw), in place.
+
+    ForeverDB writes both stat 41 (healing done) and stat 45 (spell power) as "Increases damage and healing done by
+    magical spells and effects", so the text alone turns healing-only or healing-plus-damage bonuses into spell power
+    (Glowing Eye of Mordresh: 41=20, 42=7, shown by Wowhead Forever as "healing 20 and damage 7"). The numbers tell
+    them apart: 45 is spell power, 41 healing, 42 spell damage. A row with no 41, 42 or 45 is left as parsed.
+    """
+    if "45" in raw or ("41" not in raw and "42" not in raw):
+        return
+    for k in ("SPELL_POWER", "SPELL_HEALING_DONE", "SPELL_DAMAGE_DONE"):
+        stats.pop(k, None)
+    if raw.get("41"):
+        stats["SPELL_HEALING_DONE"] = int(raw["41"])
+    if raw.get("42"):
+        stats["SPELL_DAMAGE_DONE"] = int(raw["42"])
+
+
 class ForeverItemStore:
     """Resolve item stats: Wowhead Forever overlay JSON, then items-gear.json, then --items-cache."""
 
@@ -123,6 +141,7 @@ class ForeverItemStore:
         if g:
             parsed = self.parse_tooltip(g["tooltip"])
             parsed["name"] = g.get("name", "")
+            apply_raw_spell_stats(parsed["stats"], g.get("gear_stats_raw") or {})
             self.memo[key] = (parsed, "foreverdb-gear")
             return self.memo[key]
         # Optional capped Wowhead Forever overlay (usually absent in the shipped cache).
