@@ -1,0 +1,30 @@
+{
+ "dungeons": [
+  {
+   "bosses": [
+    {
+     "name": "Test Boss",
+     "npc": 1,
+     "loot": [
+      {
+       "drop_pct": 50.0,
+       "drop_source": "f",
+       "drop_unknown": false,
+       "item_id": 8144,
+       "kills": 9
+      }
+     ]
+    }
+   ],
+   "forever_flag": false,
+   "horde_reachable": true,
+   "id": 9001,
+   "level_max": 48,
+   "level_min": 38,
+   "name": "Test Hollow",
+   "trash": [],
+   "zone_id": 1,
+   "zone_side": "C"
+  }
+ ]
+}
