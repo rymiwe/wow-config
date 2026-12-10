@@ -48,6 +48,19 @@ else `NEXTUP_GAME_DIR`, else the folders above this script and the saved-variabl
 Forever Ret scale. Not found: Ret falls back to `tools/ah-upgrades-weights/zygor-ret.json`. Either way a
 `Note: Ret scale: ...` line says which. Runs with no gear inputs at all get no gear numbers, as before.
 
+Windows and empty saves (fix 5, 2026-12-09): the temp items-caches that `--owned-cache` and the AI Quest Helper gear text
+build are plain file copies, never symlinks (Windows refuses symlinks without a privilege). An empty GearSnap or AI
+Quest Helper save (no worn or set item; nothing worn, no bags, money 0 and XP 0), which the game writes before the
+character is loaded, is not advised from: next-up uses the last non-empty save instead (`--fallback-gearsnap` and
+`--fallback-aiqh`, else the game's own `<file>.bak`) and says so with the age of the save used, or, with none, exits 2
+with the reason. A ForeverDB row that has healing (41) or spell damage (42) numbers takes its spell stats from them, so a
+healing-only bonus is no longer counted as spell power; real spell power (45) and a cached Wowhead tooltip are unchanged.
+
+In-game window (fix 5): `python3 scripts/next-up-handoff.py write --addon-dir <...>/NextUp --note reload -- <the next-up
+arguments>` runs the ranker once and writes the ranked rows (class, title, where, why, notice), the notes and the save time
+into `NextUpData.lua` (schema 2); a refused run writes the reason and no rows. After `/reload` the addon shows them in a
+text window (`/nextup` shows or hides it, Escape closes it). Still manual: no scheduled task, watcher or background job.
+
 Gear baseline (fix 1, 2026-12-09): gear gains (auction picks, dungeon and quest gains) are scored against the best
 item the target spec (`solo_set`, Retribution) can use in that slot, taken from the worn items, the bags and that
 spec's saved equipment set (`tools/next_up_baseline.py`). GearSnap stores saved sets as plain item ids, so a
