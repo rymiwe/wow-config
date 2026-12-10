@@ -7,7 +7,9 @@ picks the new content up. Never write into SavedVariables: the game overwrites t
 
 Commands (all manual, bounded, and foreground; nothing here registers a task or stays running):
   stub     create NextUpData.lua with seq 0 if it does not exist yet
-  write    atomically rewrite NextUpData.lua with the next seq
+  write    atomically rewrite NextUpData.lua with the next seq. With `-- <next-up arguments>` it runs the ranker once
+           (tools/next-up, in this process) and writes the ranked rows too (schema 2), so a /reload shows the advice;
+           a refused run (for example an empty save with nothing to fall back to) writes the reason and no rows
   measure  poll the probe SavedVariables file for up to --timeout seconds; whenever the game saves
            it (a /reload or logout), rewrite the data file at once and log both times
   analyze  join a measure log with the probe SavedVariables (NextUpProbeDB.loads) and say, per
@@ -19,6 +21,8 @@ refuses any other destination, anything under WTF, and any file over 20 KB.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import sys
@@ -28,6 +32,9 @@ from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
 MAX_BYTES = 20 * 1024
+MAX_ROWS = 8
+MAX_NOTES = 5
+MAX_TEXT = 320  # characters per text field in the data file
 DATA_NAME = "NextUpData.lua"
 HERE = Path(__file__).resolve().parent
 
@@ -36,18 +43,95 @@ class HandoffError(Exception):
     pass
 
 
-def render_data_lua(*, seq: int, generated_at: int, from_sv_time: int, note: str) -> str:
+def _lua_str(text) -> str:
+    out = []
+    for ch in str(text):
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch in "\n\r\t":
+            out.append(" ")
+        elif ord(ch) < 32:
+            continue
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
+
+
+def _clip(text, limit: int = MAX_TEXT) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "..."
+
+
+def advice_fields(res: dict) -> dict:
+    """What the panel needs from `tools/next-up --out json`: the ranked rows, the notes and the save and price times."""
+    fresh = res.get("freshness") or {}
+    rows = []
+    for r in (res.get("rows") or [])[:MAX_ROWS]:
+        row = {"rank": int(r["rank"]), "cls": str(r["cls"]), "title": _clip(r["title"]), "where": _clip(r.get("where") or ""),
+               "why": _clip(r.get("why") or "")}
+        if r.get("notice"):
+            row["notice"] = _clip(r["notice"])
+        rows.append(row)
+    return {
+        "status": "ok", "character": str(res.get("character") or ""), "level": int(res.get("level") or 0),
+        "from_sv_time": int((fresh.get("aiqh") or {}).get("time") or 0),
+        "prices_time": int((fresh.get("prices") or {}).get("time") or 0),
+        "rows": rows, "notes": [_clip(n) for n in (res.get("notes") or [])[:MAX_NOTES]],
+        "empty_message": _clip(res.get("empty_message") or "") if not rows else "",
+    }
+
+
+def refused_fields(message: str) -> dict:
+    return {"status": "refused", "message": _clip(message, 600), "rows": [], "notes": []}
+
+
+def collect_advice(rank_args: list) -> dict:
+    """Run tools/next-up once, in this process, and return advice_fields or refused_fields."""
+    cli = SourceFileLoader("next_up_cli", str(HERE.parent / "tools" / "next-up")).load_module()
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = cli.main([str(a) for a in rank_args] + ["--out", "json"])
+    if rc != 0:
+        msg = err.getvalue().strip() or f"next-up exited {rc}"
+        return refused_fields(msg[len("next-up: "):] if msg.startswith("next-up: ") else msg)
+    return advice_fields(json.loads(out.getvalue()))
+
+
+def _lua_rows(rows: list) -> list:
+    lines = ["  rows = {"]
+    for r in rows:
+        keys = [k for k in ("rank", "cls", "title", "where", "why", "notice") if k in r]
+        body = ", ".join(f"{k} = " + (str(int(r[k])) if k == "rank" else _lua_str(r[k])) for k in keys)
+        lines.append("    { " + body + " },")
+    lines.append("  },")
+    return lines
+
+
+def render_data_lua(*, seq: int, generated_at: int, from_sv_time: int, note: str, advice: dict | None = None) -> str:
     safe = note.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
-    return (
+    head = (
         "-- NextUpData.lua: written by scripts/next-up-handoff.py. Generated, never edited by hand, never committed.\n"
         "NextUpData = {\n"
-        "  schema = 1,\n"
+        f"  schema = {1 if advice is None else 2},\n"
         f"  seq = {int(seq)},\n"
         f"  generated_at = {int(generated_at)},\n"
         f"  from_sv_time = {int(from_sv_time)},\n"
         f'  note = "{safe}",\n'
-        "}\n"
     )
+    if advice is None:
+        return head + "}\n"
+    lines = [f"  status = {_lua_str(advice['status'])},"]
+    for k in ("character", "message", "empty_message"):
+        if advice.get(k):
+            lines.append(f"  {k} = {_lua_str(advice[k])},")
+    for k in ("level", "prices_time"):
+        if advice.get(k):
+            lines.append(f"  {k} = {int(advice[k])},")
+    lines += _lua_rows(advice.get("rows") or [])
+    lines.append("  notes = {" + ", ".join(_lua_str(n) for n in advice.get("notes") or []) + "},")
+    return head + "\n".join(lines) + "\n}\n"
 
 
 def check_addon_dir(addon_dir: Path) -> Path:
@@ -202,7 +286,14 @@ def main(argv=None) -> int:
     a_ = sub.add_parser("analyze")
     a_.add_argument("--log", required=True)
     a_.add_argument("--probe-sv", required=True)
+    argv = list(sys.argv[1:] if argv is None else argv)
+    rank_args = None
+    if "--" in argv:
+        i = argv.index("--")
+        argv, rank_args = argv[:i], argv[i + 1:]
     a = ap.parse_args(argv)
+    if rank_args is not None and a.cmd != "write":
+        ap.error("-- <next-up arguments> only goes with write")
     try:
         if a.cmd == "stub":
             created = write_stub(Path(a.addon_dir))
@@ -210,8 +301,12 @@ def main(argv=None) -> int:
         elif a.cmd == "write":
             seq = current_seq(Path(a.addon_dir)) + 1
             now = int(time.time())
-            atomic_write(Path(a.addon_dir), render_data_lua(seq=seq, generated_at=now, from_sv_time=0, note=a.note))
-            print(f"wrote seq={seq} generated_at={now}")
+            advice = collect_advice(rank_args) if rank_args else None
+            atomic_write(Path(a.addon_dir), render_data_lua(
+                seq=seq, generated_at=now, from_sv_time=(advice or {}).get("from_sv_time", 0), note=a.note, advice=advice))
+            print(f"wrote seq={seq} generated_at={now}" + (
+                "" if advice is None else f" status={advice['status']} rows={len(advice['rows'])}"
+                + (f" ({advice['message']})" if advice["status"] == "refused" else "")))
         elif a.cmd == "measure":
             n = run_measure(addon_dir=Path(a.addon_dir), probe_sv=Path(a.probe_sv), log_path=Path(a.log),
                             timeout=a.timeout, poll=a.poll, max_writes=a.max_writes)

@@ -54,6 +54,9 @@ LUA_HARNESS = r"""
 local events, handler = {}, nil
 local now = 1796857000
 local printed = {}
+SlashCmdList = {}  -- the client always has these three; the stage 0 data (schema 1) never opens the window
+UIParent, UISpecialFrames = {}, {}
+function tinsert(t, v) t[#t + 1] = v end
 function CreateFrame()
   local f = {}
   function f:RegisterEvent(e) events[#events + 1] = e end
