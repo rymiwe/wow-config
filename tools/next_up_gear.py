@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import tempfile
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -28,7 +29,7 @@ def _sources():
 
 def baseline_snapshot(ah, *, gearsnap: Path, character: str, bags: list, set_name: str, weights: Path,
                       forever_data: Path, items_cache: Path | None, item_csv: Path | None, out_dir: Path,
-                      gear_rows: list | None = None):
+                      gear_rows: list | None = None, owned_cache: Path | None = None):
     """Write a GearSnap-shaped file whose slots hold the best owned item per slot. (path, key, notes)."""
     db = ah.LuaReader(Path(gearsnap).read_text(encoding="utf-8", errors="replace")).parse_file().get("GearSnapDB") or {}
     key = character if character in db else None
@@ -38,6 +39,8 @@ def baseline_snapshot(ah, *, gearsnap: Path, character: str, bags: list, set_nam
     if key is None:
         return None, None, [], items_cache
     snap = db[key]
+    if owned_cache and items_cache:
+        items_cache = merge_owned_cache(items_cache, owned_cache, Path(out_dir) / "items-cache-owned")
     items_cache, suffix_bonus, gt_notes = apply_gear_text(
         ah, snap, bags, gear_rows, items_cache, forever_data, item_csv, Path(out_dir) / "items-cache-aiqh")
     items = baseline.ItemSources(ah, _sources(), items_cache, forever_data, item_csv)
@@ -49,6 +52,23 @@ def baseline_snapshot(ah, *, gearsnap: Path, character: str, bags: list, set_nam
     path = Path(out_dir) / "baseline-GearSnap.lua"
     path.write_text(baseline.render_snapshot(key, snap, pick, set_name), encoding="utf-8")
     return path, key, gt_notes + notes, items_cache
+
+
+def merge_owned_cache(items_cache: Path, owned_cache: Path, out_dir: Path) -> Path:
+    """Temp items-cache = --items-cache plus the owned-item tooltip files that it lacks (fix 4).
+
+    Files already in --items-cache win. Returns items_cache unchanged when the owned cache has nothing new.
+    """
+    add = [p for p in sorted(Path(owned_cache).glob("*.json")) if not (Path(items_cache) / p.name).exists()]
+    if not add:
+        return items_cache
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for p in Path(items_cache).iterdir():
+        if not (out_dir / p.name).exists():
+            os.symlink(p.resolve(), out_dir / p.name)
+    for p in add:
+        (out_dir / p.name).write_bytes(p.read_bytes())
+    return out_dir
 
 
 def owned_items(ah, snap, bags) -> dict[int, dict]:
@@ -88,22 +108,24 @@ GEAR_TEXT_KINDS = ("suffix", "plain")  # fix 2: suffix items (bug 1) and plain i
 
 def gear_inputs(*, gearsnap: Path, character: str, set_name: str, weights: Path, forever_data: Path, now: int,
                 prices: Path | None = None, realm: str = "Normal-Horde", items_cache: Path | None = None,
-                item_csv: Path | None = None, bags: list | None = None, gear_rows: list | None = None) -> dict:
+                item_csv: Path | None = None, bags: list | None = None, gear_rows: list | None = None,
+                owned_cache: Path | None = None) -> dict:
     ah = _ah()
     with tempfile.TemporaryDirectory(prefix="next-up-baseline-") as tmp_dir:
         return _gear_inputs(ah, gearsnap=gearsnap, character=character, set_name=set_name, weights=weights,
                             forever_data=forever_data, now=now, prices=prices, realm=realm, items_cache=items_cache,
-                            item_csv=item_csv, bags=bags, tmp_dir=Path(tmp_dir), gear_rows=gear_rows)
+                            item_csv=item_csv, bags=bags, tmp_dir=Path(tmp_dir), gear_rows=gear_rows,
+                            owned_cache=owned_cache)
 
 
 def _gear_inputs(ah, *, gearsnap, character, set_name, weights, forever_data, now, prices, realm, items_cache,
-                 item_csv, bags, tmp_dir, gear_rows=None) -> dict:
+                 item_csv, bags, tmp_dir, gear_rows=None, owned_cache=None) -> dict:
     base_notes: list[str] = []
     if bags is not None:
         bpath, _key, base_notes, items_cache = baseline_snapshot(
             ah, gearsnap=gearsnap, character=character, bags=bags, set_name=set_name, weights=weights,
             forever_data=forever_data, items_cache=items_cache, item_csv=item_csv, out_dir=tmp_dir,
-            gear_rows=gear_rows)
+            gear_rows=gear_rows, owned_cache=owned_cache)
         if bpath is not None:
             gearsnap = bpath
     base = ["--character", character, "--forever-data", str(forever_data), "--gearsnap", str(gearsnap), "--set", set_name,

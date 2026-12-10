@@ -1,0 +1,120 @@
+#!/usr/bin/env python3
+"""Cache Wowhead Forever tooltips for owned items that have no file in the item cache (run by hand).
+
+Owned = worn slots, saved equipment sets and the AI Quest Helper bag list. Only equippable gear is fetched
+(Item.csv InventoryType is a gear slot); food, potions, quest items and such are skipped.
+
+    python3 tools/owned-tooltip-cache --gearsnap GearSnap.lua --aiqh AIQuestHelper.lua --character Wesso \\
+        --item-csv Item.csv --items-cache DIR --out OWNED_CACHE_DIR [--dry-run]
+
+Writes OWNED_CACHE_DIR/<id>.json (or <id>_b<bonus>.json for a random-suffix item whose owned link carries the
+bonus id), the same JSON shape as the Wowhead Forever tooltip endpoint (name, quality, icon, tooltip, spells),
+which is what --items-cache reads. A file that is already there is left alone. Network use: one public GET per
+missing item to https://nether.wowhead.com/forever/tooltip/item/<id>[?bonus=<bonus>], with the default client
+headers, no retries. A failed fetch is reported and the exit code is 1. The output folder must be outside the
+repository: cached tooltips are not committed.
+
+Then give next-up --owned-cache OWNED_CACHE_DIR.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import urllib.error
+import urllib.request
+from importlib.machinery import SourceFileLoader
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import next_up_gear as gear_mod  # noqa: E402
+import next_up_parse as parse  # noqa: E402
+
+TOOLTIP_URL = "https://nether.wowhead.com/forever/tooltip/item/{id}"
+GEAR_INV = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 20, 21, 22, 23}  # INV_SLOTS keys; trinkets and ranged are not scored
+
+
+def owned_gear(ah, gearsnap: Path, aiqh_path: Path, character: str | None, item_csv: Path | None) -> dict:
+    """id -> {"names", "bonuses"} for owned gear only."""
+    aiqh = parse.parse_aiqh(parse.read_lua_file(aiqh_path)["AIQuestHelperDB"])
+    who = character or aiqh["player"]["name"]
+    db = ah.LuaReader(gearsnap.read_text(encoding="utf-8", errors="replace")).parse_file().get("GearSnapDB") or {}
+    key = who if who in db else None
+    if key is None:
+        hits = sorted(k for k in db if isinstance(k, str) and k.startswith(who + " - "))
+        key = hits[0] if len(hits) == 1 else None
+    if key is None:
+        raise parse.ParseError(f"{gearsnap}: no single GearSnapDB record for {who!r}")
+    owned = gear_mod.owned_items(ah, db[key], aiqh["bags"])
+    csv = ah.read_item_csv(item_csv) if item_csv else {}
+    return {iid: o for iid, o in owned.items() if (csv.get(iid) or (0, 0, 0))[2] in GEAR_INV}
+
+
+def missing_files(owned: dict, items_cache: Path | None, out: Path) -> list[tuple[int, int | None, str]]:
+    """[(id, bonus or None, file name)] for owned gear with no file in the item cache or the owned cache."""
+    todo = []
+    for iid, o in sorted(owned.items()):
+        wanted: list[tuple[int | None, str]] = [(None, f"{iid}.json")]
+        for b in sorted(o["bonuses"]):
+            wanted.append((b, f"{iid}_b{b}.json"))
+        for bonus, fname in wanted:
+            if items_cache and (Path(items_cache) / fname).exists():
+                continue
+            if (out / fname).exists():
+                continue
+            todo.append((iid, bonus, fname))
+    return todo
+
+
+def fetch(iid: int, bonus: int | None, timeout: float = 30.0) -> bytes:
+    url = TOOLTIP_URL.format(id=iid) + (f"?bonus={bonus}" if bonus else "")
+    with urllib.request.urlopen(url, timeout=timeout) as r:  # default headers, no UA change
+        if r.status != 200:
+            raise OSError(f"{url}: HTTP {r.status}")
+        data = r.read()
+    d = json.loads(data.decode("utf-8"))
+    if not isinstance(d, dict) or not d.get("tooltip"):
+        raise OSError(f"{url}: response has no tooltip")
+    return data
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--gearsnap", required=True, type=Path)
+    ap.add_argument("--aiqh", required=True, type=Path)
+    ap.add_argument("--character")
+    ap.add_argument("--item-csv", type=Path, help="Wago Item.csv, to tell gear from other items")
+    ap.add_argument("--items-cache", type=Path, help="existing item cache; owned items already in it are not fetched")
+    ap.add_argument("--out", required=True, type=Path, help="folder for the fetched tooltips (outside the repository)")
+    ap.add_argument("--dry-run", action="store_true", help="list what would be fetched, fetch nothing")
+    a = ap.parse_args(argv)
+    ah = gear_mod._ah()
+    try:
+        owned = owned_gear(ah, a.gearsnap, a.aiqh, a.character, a.item_csv)
+    except (parse.ParseError, OSError, KeyError) as e:
+        print(f"owned-tooltip-cache: {e}", file=sys.stderr)
+        return 2
+    todo = missing_files(owned, a.items_cache, a.out)
+    print(f"owned gear items: {len(owned)}; tooltip files missing from the item cache: {len(todo)}")
+    failed = 0
+    for iid, bonus, fname in todo:
+        names = ", ".join(sorted(owned[iid]["names"])) or "?"
+        if a.dry_run:
+            print(f"would fetch {fname}  ({names})")
+            continue
+        try:
+            data = fetch(iid, bonus)
+        except (OSError, urllib.error.URLError, ValueError) as e:
+            failed += 1
+            print(f"FAILED {fname} ({names}): {e}")
+            continue
+        a.out.mkdir(parents=True, exist_ok=True)
+        (a.out / fname).write_bytes(data)
+        print(f"cached {fname}  ({names})")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

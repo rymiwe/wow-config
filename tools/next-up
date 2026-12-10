@@ -50,6 +50,8 @@ def main(argv=None) -> int:
     g.add_argument("--realm", default="Normal-Horde")
     g.add_argument("--items-cache")
     g.add_argument("--item-csv")
+    g.add_argument("--owned-cache", help="folder of Wowhead Forever tooltips for owned items written by "
+                   "tools/owned-tooltip-cache; fills owned items the --items-cache lacks")
     a = ap.parse_args(argv)
     try:
         c = json.loads(Path(a.constants).read_text(encoding="utf-8"))
@@ -90,7 +92,8 @@ def main(argv=None) -> int:
                     gearsnap=Path(a.gearsnap), character=who, set_name=c["solo_set"], weights=weights,
                     forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
                     items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None,
-                    bags=aiqh["bags"], gear_rows=aiqh["gear"])
+                    bags=aiqh["bags"], gear_rows=aiqh["gear"],
+                    owned_cache=Path(a.owned_cache) if a.owned_cache else None)
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
         res = rank.rank_actions(bundle, c, now, top=a.top)
         res["notes"] += [f"guide parser: {w}" for w in warnings]
