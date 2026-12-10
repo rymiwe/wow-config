@@ -13,6 +13,7 @@ from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
 import next_up_baseline as baseline
+import next_up_geartext as geartext
 
 HERE = Path(__file__).resolve().parent
 
@@ -26,7 +27,8 @@ def _sources():
 
 
 def baseline_snapshot(ah, *, gearsnap: Path, character: str, bags: list, set_name: str, weights: Path,
-                      forever_data: Path, items_cache: Path | None, item_csv: Path | None, out_dir: Path):
+                      forever_data: Path, items_cache: Path | None, item_csv: Path | None, out_dir: Path,
+                      gear_rows: list | None = None):
     """Write a GearSnap-shaped file whose slots hold the best owned item per slot. (path, key, notes)."""
     db = ah.LuaReader(Path(gearsnap).read_text(encoding="utf-8", errors="replace")).parse_file().get("GearSnapDB") or {}
     key = character if character in db else None
@@ -34,35 +36,74 @@ def baseline_snapshot(ah, *, gearsnap: Path, character: str, bags: list, set_nam
         hits = sorted(k for k in db if isinstance(k, str) and k.startswith(character + " - "))
         key = hits[0] if len(hits) == 1 else None
     if key is None:
-        return None, None, []
+        return None, None, [], items_cache
     snap = db[key]
+    items_cache, suffix_bonus, gt_notes = apply_gear_text(
+        ah, snap, bags, gear_rows, items_cache, forever_data, item_csv, Path(out_dir) / "items-cache-aiqh")
     items = baseline.ItemSources(ah, _sources(), items_cache, forever_data, item_csv)
+    items.suffix_bonus = suffix_bonus
     w = ah.read_weights([Path(weights)])[0]
     level = int(snap.get("level") or 0)
     cls = str(snap.get("class") or "PALADIN").upper()
     pick, notes = baseline.compute(ah, snap, bags, set_name, items, w, level, cls)
     path = Path(out_dir) / "baseline-GearSnap.lua"
     path.write_text(baseline.render_snapshot(key, snap, pick, set_name), encoding="utf-8")
-    return path, key, notes
+    return path, key, gt_notes + notes, items_cache
+
+
+def owned_items(ah, snap, bags) -> dict[int, dict]:
+    """id -> {"names": full names seen, "bonuses": bonus ids seen on links} across worn slots, sets and bags."""
+    owned: dict[int, dict] = {}
+
+    def add(iid, name, bonus):
+        o = owned.setdefault(iid, {"names": set(), "bonuses": set()})
+        if name:
+            o["names"].add(name)
+        for b in bonus or ():
+            o["bonuses"].add(int(b))
+
+    groups = [snap.get("slots") or {}] + list((snap.get("sets") or {}).values())
+    for slots in groups:
+        if not isinstance(slots, dict):
+            continue
+        for v in slots.values():
+            lp = baseline.link_parts(ah, v)
+            if lp:
+                add(lp[0], lp[2], lp[1])
+    for b in bags or []:
+        add(b["id"], b["name"], [])
+    return owned
+
+
+def apply_gear_text(ah, snap, bags, gear_rows, items_cache, forever_data, item_csv, out_dir):
+    if not gear_rows:
+        return items_cache, {}, []
+    probe = baseline.ItemSources(ah, _sources(), items_cache, forever_data, item_csv)
+    return geartext.build_overlay_cache(probe, gear_rows, owned_items(ah, snap, bags), out_dir, items_cache,
+                                        kinds=GEAR_TEXT_KINDS)
+
+
+GEAR_TEXT_KINDS = ("suffix",)  # fix 2 bug 1: suffix items only; bug 2 adds "plain"
 
 
 def gear_inputs(*, gearsnap: Path, character: str, set_name: str, weights: Path, forever_data: Path, now: int,
                 prices: Path | None = None, realm: str = "Normal-Horde", items_cache: Path | None = None,
-                item_csv: Path | None = None, bags: list | None = None) -> dict:
+                item_csv: Path | None = None, bags: list | None = None, gear_rows: list | None = None) -> dict:
     ah = _ah()
     with tempfile.TemporaryDirectory(prefix="next-up-baseline-") as tmp_dir:
         return _gear_inputs(ah, gearsnap=gearsnap, character=character, set_name=set_name, weights=weights,
                             forever_data=forever_data, now=now, prices=prices, realm=realm, items_cache=items_cache,
-                            item_csv=item_csv, bags=bags, tmp_dir=Path(tmp_dir))
+                            item_csv=item_csv, bags=bags, tmp_dir=Path(tmp_dir), gear_rows=gear_rows)
 
 
 def _gear_inputs(ah, *, gearsnap, character, set_name, weights, forever_data, now, prices, realm, items_cache,
-                 item_csv, bags, tmp_dir) -> dict:
+                 item_csv, bags, tmp_dir, gear_rows=None) -> dict:
     base_notes: list[str] = []
     if bags is not None:
-        bpath, _key, base_notes = baseline_snapshot(
+        bpath, _key, base_notes, items_cache = baseline_snapshot(
             ah, gearsnap=gearsnap, character=character, bags=bags, set_name=set_name, weights=weights,
-            forever_data=forever_data, items_cache=items_cache, item_csv=item_csv, out_dir=tmp_dir)
+            forever_data=forever_data, items_cache=items_cache, item_csv=item_csv, out_dir=tmp_dir,
+            gear_rows=gear_rows)
         if bpath is not None:
             gearsnap = bpath
     base = ["--character", character, "--forever-data", str(forever_data), "--gearsnap", str(gearsnap), "--set", set_name,

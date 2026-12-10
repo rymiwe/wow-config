@@ -37,6 +37,7 @@ class ItemSources:
         self.cache = ah.ItemCache(Path(items_cache)) if items_cache else None
         self.store = sources.ForeverItemStore(Path(forever_data), self.cache, ah.parse_tooltip)
         self.csv = ah.read_item_csv(Path(item_csv)) if item_csv else {}
+        self.suffix_bonus: dict[int, int] = {}  # fix 2: id -> bonus id of the AIQH gear-text suffix record
         self.variants: dict[int, list[int]] = {}
         if items_cache:
             for p in Path(items_cache).glob("*_b*.json"):
@@ -134,6 +135,8 @@ class Baseline:
             b = self.items.bonus_for_name(iid, bag_names[iid])
             if b:
                 bonus, name = [b], bag_names[iid]
+        if not bonus and iid in self.items.suffix_bonus and bag_names.get(iid, name) == name:
+            bonus = [self.items.suffix_bonus[iid]]
         return self.entry(iid, bonus, name, source, slot)
 
 
@@ -161,6 +164,8 @@ def compute(ah, snap_rec, bags, set_name, items: ItemSources, w, level, cls):
         bb = items.bonus_for_name(b["id"], b["name"])
         if bb:
             bonus = [bb]
+        elif b["id"] in items.suffix_bonus:
+            bonus = [items.suffix_bonus[b["id"]]]
         pool.append(bl.entry(b["id"], bonus, b["name"], "bags", None))
     pool = [e for e in pool if bl.usable(e["id"])]
 

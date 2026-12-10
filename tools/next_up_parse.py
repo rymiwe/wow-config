@@ -167,6 +167,7 @@ def parse_gear(text: str) -> list[dict]:
         if len(parts) >= 9 and parts[1].isdigit():
             m = re.fullmatch(r"(\d+)/(\d+)", parts[-1])
             out.append({"slot": parts[0], "id": int(parts[1]), "name": parts[2],
+                        "stats": parts[4], "equip": parts[7],
                         "dur": int(m.group(1)) if m else None, "dur_max": int(m.group(2)) if m else None})
     return out
 
