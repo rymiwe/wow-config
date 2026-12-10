@@ -69,7 +69,7 @@ def main() -> None:
         shutil.copy(E / "GearSnap-empty.lua", d1 / "GearSnap.lua")
         shutil.copy(E / "AIQuestHelper-empty.lua", d1 / "AIQuestHelper.lua")
         p = run(d1 / "GearSnap.lua", d1 / "AIQuestHelper.lua")
-        check(p.returncode == 2 and not p.stdout.strip() and "empty" in p.stderr.lower(),
+        check(p.returncode == 2 and not p.stdout.strip() and "empty" in p.stderr.lower() and "not found" in p.stderr,
               f"(e1) empty save and no fallback: refused with exit 2 and a reason (rc {p.returncode}, stdout {p.stdout.strip()[:60]!r}, "
               f"stderr {p.stderr.strip()[:120]!r})")
         # (e2) .bak next to each file holds the good save

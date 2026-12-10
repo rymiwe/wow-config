@@ -42,7 +42,7 @@ def _earlier_save(path, explicit, label, what, empty_time, now, load, time_of, n
     try:
         rec = load(cand)
     except (parse.ParseError, OSError, KeyError, ValueError) as e:
-        why = "not found" if isinstance(e, FileNotFoundError) else "also empty or unreadable"
+        why = "not found" if not cand.exists() else "also empty or unreadable"
         raise parse.ParseError(
             f"the {stamp} {label} save in {Path(path).name} is empty ({what}), and there is no earlier non-empty save to use "
             f"({cand.name}: {why}). Advice from an empty save would be wrong, so there is none. Log in, let the game save once the "
