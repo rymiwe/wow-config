@@ -17,7 +17,8 @@ Checks:
        the row says the gain is for Holy;
   (d3) a big Holy upgrade in one dungeon and a nearly as big Ret upgrade in another: no single dungeon is picked;
   (d4) no quest, no upgrade anywhere: no dungeon row at all;
-  (d5) no gear data: no dungeon row (nothing to compare on).
+  (d5) no gear data: no dungeon row (nothing to compare on);
+  (d6) a quest in the log that is far above the player's level (here +6) does not make its dungeon worth a row: level fit.
 """
 from __future__ import annotations
 
@@ -92,6 +93,12 @@ def main() -> None:
     check(not r4, f"(d4) nothing to say about any dungeon: no row: {[r['title'] for r in r4]}")
     r5 = dungeon_rows(rank.rank_actions(world(gear=False), c, NOW, top=12))
     check(not r5, f"(d5) without gear data there is nothing to compare: {[r['title'] for r in r5]}")
+    w6 = world()
+    for q in w6["aiqh"]["quests"]:
+        if q["zone"] == "Hollow Keep":
+            q["level"] = 48
+    r6 = dungeon_rows(rank.rank_actions(w6, c, NOW, top=12))
+    check(not r6, f"(d6) a quest 6 levels above you is not a reason for its dungeon: {[r['title'] + ' | ' + r['why'] for r in r6]}")
     if problems:
         fail("\n".join(problems))
     print("test-next-up-fix6-dungeons: ok")
