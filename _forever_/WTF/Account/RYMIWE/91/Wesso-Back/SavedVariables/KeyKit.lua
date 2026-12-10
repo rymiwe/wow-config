@@ -18,13 +18,6 @@ KeyKitCharDB = {
 ["pendingSlots"] = {
 },
 ["appliedProfileId"] = "forever-paladin-retribution-optimal-42",
-["formsActive"] = false,
-["direct"] = {
-["ALT-H"] = true,
-},
-["pendingBinds"] = {
-},
-["formPagingSaved"] = "",
 ["undo"] = {
 ["profile"] = "Retribution Optimal paladin, level 42-43",
 ["set"] = 2,
@@ -45,15 +38,13 @@ KeyKitCharDB = {
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
-["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 ["E"] = "ACTIONBUTTON10",
 ["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 },
-["direct"] = {
-["ALT-H"] = true,
-},
+["char"] = "Wesso-",
 ["slots"] = {
 {
 ["id"] = 5589,
@@ -203,7 +194,7 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[94] = {
+[33] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
@@ -215,24 +206,24 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[48] = {
-["id"] = 10324,
-["kind"] = "spell",
+[94] = {
+["id"] = 4,
+["kind"] = "macro",
 },
 [96] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[90] = {
-["id"] = 642,
+[57] = {
+["id"] = 25780,
 ["kind"] = "spell",
 },
 [30] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[47] = {
-["id"] = 2800,
+[90] = {
+["id"] = 642,
 ["kind"] = "spell",
 },
 [53] = {
@@ -243,23 +234,32 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[29] = {
-["id"] = 19940,
+[47] = {
+["id"] = 2800,
 ["kind"] = "spell",
 },
 [56] = {
 ["id"] = 5627,
 ["kind"] = "spell",
 },
-[57] = {
-["id"] = 25780,
+[29] = {
+["id"] = 19940,
 ["kind"] = "spell",
 },
-[33] = {
-["id"] = 4,
-["kind"] = "macro",
+[48] = {
+["id"] = 10324,
+["kind"] = "spell",
 },
 },
-["char"] = "Wesso-",
+["direct"] = {
+["ALT-H"] = true,
 },
+},
+["direct"] = {
+["ALT-H"] = true,
+},
+["pendingBinds"] = {
+},
+["formPagingSaved"] = "",
+["formsActive"] = false,
 }
