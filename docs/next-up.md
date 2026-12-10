@@ -28,6 +28,26 @@ read at run time from Pawn's `ClassicHawsJon.lua` (`tools/pawn_scale.py`; the fi
 Zygor weights); give one of the two. Pawn has no armor-type rule, so cloth, leather and mail are no longer excluded
 past level 40 the way the Zygor profile excluded them.
 
+Owned-item tooltips (fix 4, 2026-12-09): an owned item (worn, bags, saved set) that has no file in `--items-cache`
+and only a ForeverDB row leaves its slot's baseline unknown in the AH view. Run this by hand to fetch the public
+Wowhead Forever tooltip of each such gear item into a folder outside the repository (same JSON shape as the
+endpoint returns; a file already there is left alone; a failed fetch is reported, exit 1):
+
+```
+python3 tools/owned-tooltip-cache --gearsnap GearSnap.lua --aiqh AIQuestHelper.lua --character NAME \
+    --item-csv Item.csv --items-cache DIR --out OWNED_CACHE_DIR [--dry-run]
+```
+
+then pass `--owned-cache OWNED_CACHE_DIR` to next-up. It only fills files the item cache lacks. The NextUp code
+itself opens no network connection; only this separate step does.
+
+Ret scale default (fix 4, 2026-12-09): when neither `--pawn-lua` nor `--weights` is given and gear inputs
+(`--prices` or `--items-cache`) are, next-up looks for Pawn's `ClassicHawsJon.lua` under the game folder
+(`<game>/_forever_/Interface/AddOns/Pawn/` and `<game>/Interface/AddOns/Pawn/`). The game folder is `--game-dir`,
+else `NEXTUP_GAME_DIR`, else the folders above this script and the saved-variables files. Found: Ret uses Pawn's
+Forever Ret scale. Not found: Ret falls back to `tools/ah-upgrades-weights/zygor-ret.json`. Either way a
+`Note: Ret scale: ...` line says which. Runs with no gear inputs at all get no gear numbers, as before.
+
 Gear baseline (fix 1, 2026-12-09): gear gains (auction picks, dungeon and quest gains) are scored against the best
 item the target spec (`solo_set`, Retribution) can use in that slot, taken from the worn items, the bags and that
 spec's saved equipment set (`tools/next_up_baseline.py`). GearSnap stores saved sets as plain item ids, so a
