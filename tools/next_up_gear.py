@@ -146,7 +146,7 @@ def req_cache_skip_note(folder, how) -> str:
 
 def req_cache_gap_note(unknown: int, total: int, folder) -> str:
     return (f"{unknown} of {total} dungeon drops have no required level in {shown_path(folder)}; those count whatever level they "
-            f"need (tools/owned-tooltip-cache --dungeon-loot fetches the missing ones).")
+            f"need (tools/owned-tooltip-cache --dungeon-loot tries to fetch them).")
 
 
 def _tooltip_req_level(req_cache, item_id):
