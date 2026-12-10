@@ -664,6 +664,7 @@ def rank_dungeons(ctx) -> dict:
         classic_only = 0
         scored_rows = 0
         seen_best = {}  # item_id -> best gains for top-3 listing
+        drops = []  # fix 7: every scored loot row (not deduplicated), so a caller can drop rows by required level
         for boss in d["bosses"]:
             for loot in boss["loot"]:
                 if loot.get("drop_unknown"):
@@ -689,6 +690,8 @@ def rank_dungeons(ctx) -> dict:
                     continue
                 gains, detail = hit
                 scored_rows += 1
+                drops.append({"id": detail["id"], "name": detail.get("name"), "req": detail.get("req", 0),
+                              "drop_pct": loot["drop_pct"], "gains": dict(gains), "boss": boss["name"]})
                 for profile, g in gains.items():
                     if g > EPS:
                         expected[profile] += p * g
@@ -717,6 +720,7 @@ def rank_dungeons(ctx) -> dict:
             "expected": {k: round(v, 3) for k, v in expected.items()},
             "best_single": best_single,
             "items": items,
+            "drops": drops,
             "unknown_drop_rows": unknown_drops,
             "classic_labeled_rows": classic_only,
             "scored_loot_rows": scored_rows,

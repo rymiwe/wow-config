@@ -74,6 +74,13 @@ Ranking changes (fix 6, 2026-12-09):
   gear inputs there is nothing to compare, so no dungeon row. Not known: dungeon quests you could still pick up (the
   Forever data does not link quests to dungeons); `not_evaluated` says so.
 
+Dungeon level rule (fix 7, 2026-12-09): no lower level bound, so a low dungeon (for example Scarlet Monastery) is a candidate
+on its upgrades alone. The upper bound depends on the spec: Holy (healer) allows dungeons whose minimum level is up to your
+level + 4, Ret up to +1 (`dungeon_upper` in the constants). Only drops with required level <= your level + 1 are counted; a
+dungeon whose upgrades all need a higher level gets no gear credit. The why line keeps the Holy/Ret split and says which role
+the dungeon is suggested for: "heal it" (Holy) or "run it as Ret". The required level comes from the tooltip cache
+(`Requires Level`); an item with no known required level counts as equippable.
+
 In-game window (fix 5): `python3 scripts/next-up-handoff.py write --addon-dir <...>/NextUp --note reload -- <the next-up
 arguments>` runs the ranker once and writes the ranked rows (class, title, where, why, notice), the notes and the save time
 into `NextUpData.lua` (schema 2); a refused run writes the reason and no rows. After `/reload` the addon shows them in a

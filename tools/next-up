@@ -77,6 +77,8 @@ def main(argv=None) -> int:
     g.add_argument("--weights", help="a weights profile, e.g. tools/ah-upgrades-weights/zygor-ret.json")
     g.add_argument("--pawn-lua", help="Pawn's ClassicHawsJon.lua (Interface/AddOns/Pawn, read in memory): score the Paladin "
                    "Retribution gear with Pawn's Forever HawsJon Ret scale instead of --weights")
+    g.add_argument("--req-cache", help="folder of Wowhead Forever tooltip files <id>.json, read only for the required level "
+                   "of dungeon drops (fix 7); it does not change item stats")
     g.add_argument("--holy-weights", help="Holy weights profile for the Holy auction and dungeon numbers "
                    "(default: tools/ah-upgrades-weights/zygor-holy.json)")
     g.add_argument("--forever-data", default=str(HERE / "ah-upgrades-data"))
@@ -163,7 +165,8 @@ def main(argv=None) -> int:
                     bags=aiqh["bags"], gear_rows=aiqh["gear"],
                     owned_cache=Path(a.owned_cache) if a.owned_cache else None,
                     holy_weights=Path(a.holy_weights) if a.holy_weights else HERE / "ah-upgrades-weights" / "zygor-holy.json",
-                    holy_set=c.get("holy_set", "Holy"))
+                    holy_set=c.get("holy_set", "Holy"),
+                    req_cache=Path(a.req_cache) if a.req_cache else None)
                 if gear is not None:
                     gear["scale_note"] = scale_note
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}

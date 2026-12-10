@@ -77,9 +77,9 @@ def main() -> None:
     r1 = dungeon_rows(rank.rank_actions(world(), c, NOW, top=12))
     for r in r1:
         print("     ", r["kind"], "|", r["title"], "|", r["why"])
+    # fix 7: no lower level bound, and Holy allows min level up to you + 4, so Dead Pit (20-30) and Far Keep (44-54) are listed too
     check(len(r1) == 1 and r1[0]["title"].startswith("Dungeons in range:") and "Hollow Keep" in r1[0]["title"]
-          and "Quiet Mine" in r1[0]["title"] and "Far Keep" not in r1[0]["title"] + r1[0]["why"]
-          and "Dead Pit" not in r1[0]["title"] + r1[0]["why"] and "finish" not in r1[0]["title"],
+          and "Quiet Mine" in r1[0]["title"] and "finish" not in r1[0]["title"],
           f"(d1) one quest alone gives a list of dungeons in range, not a pick: {[r['title'] for r in r1]}")
     check(bool(r1) and "Hollow Keep" in r1[0]["why"] and "Quiet Mine" in r1[0]["why"] and "1 quest" in r1[0]["why"],
           f"(d1) the row has a note per dungeon, with the quest count: {r1[0]['why'] if r1 else None}")

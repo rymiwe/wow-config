@@ -19,7 +19,7 @@ Checks:
   (l2) High Keep is a candidate for Holy only, and its Ret gain is not credited;
   (l3) Too High is left out;
   (l4) Late Gear gets no gear credit and is not a candidate;
-  (l5) the dungeon row's why says the Holy gain and "heal it" (Low Chapel wins on Holy drops);
+  (l5) the dungeon row for the winner (High Keep, Holy only) says the Holy gain and "heal it", and no Ret gain;
   (l6) when the top dungeon is best for Ret, the why says "run it as Ret".
 """
 from __future__ import annotations
@@ -106,13 +106,14 @@ def main() -> None:
     check("Late Gear" not in cands, f"(l4) Late Gear (required level 47 drops only) gets no gear credit: {sorted(cands)}")
     why = " ".join(r["why"] for r in d4)
     title = " ".join(r["title"] for r in d4)
-    check("Low Chapel" in title and "heal it" in why and "Holy" in why,
-          f"(l5) top dungeon is Low Chapel, suggested to heal it, with the Holy gain: {title} | {why}")
+    check(title == "Run High Keep" and "suggested: heal it" in why and "+30.0 per run for Holy" in why and "Ret +" not in why,
+          f"(l5) top dungeon is High Keep (Holy only), suggested to heal it, with the Holy gain and no Ret credit: {title} | {why}")
     res6 = rank.rank_actions(world(ret_mid=80), c, NOW, top=12)
     d6 = [r for r in res6["rows"] + res6["hidden"] if r["cls"] == "P4"]
     t6 = " ".join(r["title"] for r in d6)
     w6 = " ".join(r["why"] for r in d6)
-    check("Mid Halls" in t6 and "run it as Ret" in w6 and "heal it" not in w6,
+    mid_note = w6.split("Mid Halls (41-51):")[1].split("; High Keep")[0] if "Mid Halls (41-51):" in w6 else ""
+    check(t6.startswith("Dungeons in range: Mid Halls") and "run it as Ret" in mid_note,
           f"(l6) top dungeon is Mid Halls, suggested to run it as Ret: {t6} | {w6}")
     if problems:
         fail("\n".join(problems))

@@ -7,6 +7,7 @@ not evaluate.
 from __future__ import annotations
 
 import contextlib
+import re
 import io
 import tempfile
 from importlib.machinery import SourceFileLoader
@@ -103,16 +104,34 @@ def apply_gear_text(ah, snap, bags, gear_rows, items_cache, forever_data, item_c
 GEAR_TEXT_KINDS = ("suffix", "plain")  # fix 2: suffix items (bug 1) and plain items with incomplete cached rows (bug 2)
 
 
+def _tooltip_req_level(req_cache, item_id):
+    """Required level from a Wowhead Forever tooltip file <id>.json in req_cache, read only for this field (fix 7).
+
+    The committed ForeverDB item text has no required level, and putting Wowhead tooltips into --items-cache would also
+    change the item stats used for scoring, so this reads the level and nothing else. 0 = not known."""
+    if not req_cache or item_id is None:
+        return 0
+    path = Path(req_cache) / f"{item_id}.json"
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return 0
+    m = re.search(r"Requires Level (?:<!--rlvl-->)?(\d+)", text)
+    return int(m.group(1)) if m else 0
+
+
 def gear_inputs(*, gearsnap: Path, character: str, set_name: str, weights: Path, forever_data: Path, now: int,
                 prices: Path | None = None, realm: str = "Normal-Horde", items_cache: Path | None = None,
                 item_csv: Path | None = None, bags: list | None = None, gear_rows: list | None = None,
-                owned_cache: Path | None = None, holy_weights: Path | None = None, holy_set: str = "Holy") -> dict:
+                owned_cache: Path | None = None, holy_weights: Path | None = None, holy_set: str = "Holy",
+                req_cache: Path | None = None) -> dict:
     """Gear numbers for the target spec (weights, set_name), and with holy_weights the same for Holy under out["holy"]:
     each spec gets its own baseline (best owned item per slot for that spec's weights and saved set)."""
     ah = _ah()
     with tempfile.TemporaryDirectory(prefix="next-up-baseline-") as tmp_dir:
         args = dict(gearsnap=gearsnap, character=character, forever_data=forever_data, now=now, prices=prices, realm=realm,
-                    items_cache=items_cache, item_csv=item_csv, bags=bags, gear_rows=gear_rows, owned_cache=owned_cache)
+                    items_cache=items_cache, item_csv=item_csv, bags=bags, gear_rows=gear_rows, owned_cache=owned_cache,
+                    req_cache=req_cache)
         out = _gear_inputs(ah, set_name=set_name, weights=weights, tmp_dir=Path(tmp_dir), **args)
         if holy_weights:
             sub = Path(tmp_dir) / "holy"
@@ -124,7 +143,7 @@ def gear_inputs(*, gearsnap: Path, character: str, set_name: str, weights: Path,
 
 
 def _gear_inputs(ah, *, gearsnap, character, set_name, weights, forever_data, now, prices, realm, items_cache,
-                 item_csv, bags, tmp_dir, gear_rows=None, owned_cache=None) -> dict:
+                 item_csv, bags, tmp_dir, gear_rows=None, owned_cache=None, req_cache=None) -> dict:
     base_notes: list[str] = []
     if bags is not None:
         bpath, _key, base_notes, items_cache = baseline_snapshot(
@@ -146,11 +165,17 @@ def _gear_inputs(ah, *, gearsnap, character, set_name, weights, forever_data, no
         ah.run_sources(ah.parse_args(["--rank", "combined"] + base), cap)
     profile = cap["ctx"]["weights"][0]["profile"]
     dungeons = []
-    for r in cap["dungeons"]["rows"]:
+    # fix 7: "soon_rows" are the dungeons in ah-upgrades' window that its own rankable rule (min <= you + 3) leaves out;
+    # the ranker applies the per-spec upper bound itself, so both lists are passed on. "drops" is every scored loot row
+    # (not deduplicated like "items"), with its required level, so the ranker can count only drops you can equip soon.
+    for r in cap["dungeons"]["rows"] + list(cap["dungeons"].get("soon_rows") or []):
         items = [{"name": it.get("name"), "slot": it.get("slot"), "gains": it.get("gains"), "drop_pct": it.get("drop_pct")}
                  for it in r.get("items") or []]
+        drops = [{"name": x.get("name"), "drop_pct": x.get("drop_pct"),
+                  "req": x.get("req") or _tooltip_req_level(req_cache, x.get("id")), "gains": x.get("gains")}
+                 for x in r.get("drops") or []]
         dungeons.append({"name": r["name"], "level_min": r["level_min"], "level_max": r["level_max"],
-                         "expected": r["expected"], "items": items})
+                         "expected": r["expected"], "items": items, "drops": drops})
     qgains = [(q.get("best_reward") or {}).get("gains", {}).get(profile, 0.0) for q in cap["quests"]["rows"]]
     out = {"profile": profile, "dungeons": dungeons, "best_quest_gain": max(qgains, default=0.0), "ah": None,
            "ah_unknown_baseline": 0, "price_time": None, "notes": notes}

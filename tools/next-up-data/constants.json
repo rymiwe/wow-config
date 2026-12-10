@@ -18,6 +18,7 @@
     "floor": 1
   },
   "minutes_per_quest_step": 1.5,
+  "dungeon_upper": {"holy_levels_above": 4, "ret_levels_above": 1, "drop_req_levels_above": 1},
   "dungeon": {"clear_min_value": 4.0, "clear_ratio": 1.5, "list_max": 5},
   "dungeon_run_minutes": 45,
   "dungeon_quest_min_level_gap": 5,

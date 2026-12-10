@@ -375,22 +375,36 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
     elif gear and gear.get("ah") is not None:
         notes.append("AH picks skipped: the snapshot has no gold amount")
 
-    # ---- P4: dungeons (fix 6). All dungeons in the level range are compared on the quests you have for them and the
-    # gear their drops give for either spec; a single one gets its own row only when it clearly beats the rest.
-    # Level fit decides who is compared (and breaks ties); one incomplete quest alone is not a reason to pick a dungeon.
+    # ---- P4: dungeons (fix 6, level rule fix 7). Compare the dungeons you could run, on the quests you have for them and
+    # the gear their drops give for either spec. Fix 7 (Ryan 11:08 PM): no lower level bound (a low dungeon qualifies on its
+    # upgrades alone); upper bound per spec: Holy (healer) up to your level + 4, Ret up to +1; only drops with required
+    # level <= your level + 1 count. A single dungeon gets its own row only when it clearly beats the rest.
     best_quest = gear.get("best_quest_gain") if gear else None
     if gear is not None:
         specs = [("Ret", gear)] + ([("Holy", gear["holy"])] if gear.get("holy") else [])
+        above = {"Ret": c["dungeon_upper"]["ret_levels_above"], "Holy": c["dungeon_upper"]["holy_levels_above"]}
+        drop_max_req = level + c["dungeon_upper"]["drop_req_levels_above"]
         known = {norm_zone(k): k for k in c["dungeons"]}
         dinfo: dict = {}
         for label, g in specs:
             for d in g.get("dungeons") or []:
                 key = norm_zone(d["name"])
                 e = dinfo.setdefault(key, {"name": d["name"], "level_min": d.get("level_min"), "level_max": d.get("level_max"),
-                                           "gains": {}, "items": {}})
-                e["gains"][label] = (d.get("expected") or {}).get(g.get("profile")) or 0.0
-                e["items"][label] = max(d.get("items") or [], default=None,
-                                        key=lambda it, p=g.get("profile"): (it.get("gains") or {}).get(p, 0))
+                                           "gains": {}, "items": {}, "late": {}})
+                profile = g.get("profile")
+                if d.get("drops") is not None:
+                    ok = [x for x in d["drops"] if (x.get("req") or 0) <= drop_max_req]
+                    gain = sum((x.get("drop_pct") or 0) / 100 * max((x.get("gains") or {}).get(profile, 0), 0) for x in ok)
+                    late = len(ok) < len([x for x in d["drops"] if (x.get("gains") or {}).get(profile, 0) > 0])
+                    top_item = max(ok, default=None, key=lambda x: (x.get("gains") or {}).get(profile, 0))
+                else:  # fixtures and old data without per-drop rows: the expected gain as given, no required level known
+                    gain = (d.get("expected") or {}).get(profile) or 0.0
+                    late = False
+                    top_item = max(d.get("items") or [], default=None,
+                                   key=lambda it, p=profile: (it.get("gains") or {}).get(p, 0))
+                e["gains"][label] = round(gain, 3)
+                e["late"][label] = late
+                e["items"][label] = top_item
                 known.setdefault(key, d["name"])
         pending: dict = {}
         gap = c.get("dungeon_quest_min_level_gap", 5)
@@ -405,27 +419,31 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             runs[k] = max(runs.get(k, 0), r["last_seen"] or 0)
         cands = []
         for key in sorted(set(dinfo) | set(pending)):
-            e = dinfo.get(key) or {"name": known[key], "level_min": None, "level_max": None, "gains": {}, "items": {}}
+            e = dinfo.get(key) or {"name": known[key], "level_min": None, "level_max": None, "gains": {}, "items": {}, "late": {}}
             name, pq, last = e["name"], pending.get(key, []), runs.get(key)
-            lmin, lmax = e["level_min"], e["level_max"]
-            if not pq:
-                if lmin is not None and lmin > level + c.get("dungeon_max_levels_above", 0):
-                    suppressed.append(f"dungeon {name}: stretch (min level {lmin}, you are {level})")
-                    continue
-                if lmax is not None and lmax < level - c.get("dungeon_max_levels_below", 5):
-                    suppressed.append(f"dungeon {name}: well below you (max level {lmax}, you are {level})")
-                    continue
-                if last and now - last < c["p4_hide_if_run_within_hours"] * 3600:
-                    suppressed.append(f"dungeon {name}: ran within the last {c['p4_hide_if_run_within_hours']} h and no pending quest")
-                    continue
-            gain = max(e["gains"].values(), default=0.0)
+            lmin = e["level_min"]
+            labels = [lab for lab, _g in specs]
+            roles = [lab for lab in labels if lmin is None or lmin <= level + above[lab]]
+            if not roles:
+                suppressed.append(f"dungeon {name}: above your level for both specs (min level {lmin}, you are {level}; "
+                                  f"Holy allows +{above['Holy']}, Ret +{above['Ret']})")
+                continue
+            if not pq and last and now - last < c["p4_hide_if_run_within_hours"] * 3600:
+                suppressed.append(f"dungeon {name}: ran within the last {c['p4_hide_if_run_within_hours']} h and no pending quest")
+                continue
+            gains = {lab: (e["gains"].get(lab, 0.0) if lab in roles else 0.0) for lab in labels}
+            if not pq and not any(v > 0 for v in gains.values()) and any(e["late"].get(lab) for lab in roles):
+                suppressed.append(f"dungeon {name}: its upgrades all need level {drop_max_req + 1} or more")
+                continue
+            role = max(roles, key=lambda lab: (gains[lab], lab == "Ret")) if any(gains[lab] > 0 for lab in roles) else None
+            gain = max(gains.values(), default=0.0)
             dz = (c["dungeons"].get(name) or {}).get("zone")
             tm = travel_minutes(zone, dz, fps, c)
             value = gain / c["value"]["gear_gain_divisor"] + c["value"]["dungeon_quest_in_log"] * len(pq)
-            mid = ((lmin + lmax) / 2) if lmin is not None and lmax is not None else level
-            cands.append({"name": name, "e": e, "pq": pq, "last": last, "gain": gain, "dz": dz, "tm": tm, "value": value,
-                          "score": value / (tm + c["dungeon_run_minutes"]), "fit": abs(level - mid)})
-        cands.sort(key=lambda d: (-d["score"], d["fit"], d["name"]))
+            cands.append({"name": name, "e": e, "pq": pq, "last": last, "gain": gain, "gains": gains, "roles": roles,
+                          "role": role, "dz": dz, "tm": tm, "value": value, "score": value / (tm + c["dungeon_run_minutes"]),
+                          "fit": 0})
+        cands.sort(key=lambda d: (-d["score"], d["name"]))
         if cands and cands[0]["value"] > 0:
             lead = cands[0]
             second = cands[1]["score"] if len(cands) > 1 else 0.0
@@ -434,12 +452,17 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                 suppressed.append(f"dungeon {lead['name']}: expected gain {lead['gain']:.1f} does not beat the best quest chain {best_quest:.1f}")
                 clear = False
 
-            def note(d) -> str:
-                gains = [f"{lab} +{d['e']['gains'][lab]:.1f}" for lab in ("Ret", "Holy") if d["e"]["gains"].get(lab, 0) > 0]
-                q = f"{len(d['pq'])} quest{'s' if len(d['pq']) != 1 else ''} in your log" if d["pq"] else "no quests in your log"
-                return f"{q}; " + (", ".join(gains) + " per run" if gains else "no drop upgrades")
+            def role_txt(d) -> str:
+                return {"Holy": "heal it", "Ret": "run it as Ret"}.get(d["role"], "")
 
-            detail = {"dungeons": [d["name"] for d in cands], "scores": {d["name"]: round(d["score"], 4) for d in cands}}
+            def note(d) -> str:
+                gains = [f"{lab} +{d['gains'][lab]:.1f}" for lab in ("Ret", "Holy") if d["gains"].get(lab, 0) > 0]
+                q = f"{len(d['pq'])} quest{'s' if len(d['pq']) != 1 else ''} in your log" if d["pq"] else "no quests in your log"
+                txt = f"{q}; " + (", ".join(gains) + " per run" if gains else "no drop upgrades")
+                return txt + (f"; {role_txt(d)}" if role_txt(d) else "")
+
+            detail = {"dungeons": [d["name"] for d in cands], "scores": {d["name"]: round(d["score"], 4) for d in cands},
+                      "roles": {d["name"]: d["roles"] for d in cands}}
             if clear:
                 bits = []
                 for q in lead["pq"]:
@@ -450,13 +473,17 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                 if bits:
                     why.append("; ".join(bits) + " (your log)")
                 for lab in ("Ret", "Holy"):
-                    g = lead["e"]["gains"].get(lab, 0)
+                    g = lead["gains"].get(lab, 0)
                     if g > 0:
                         it = lead["e"]["items"].get(lab)
                         txt = f"expected +{g:.1f} per run for {lab}"
                         if it and max((it.get("gains") or {}).values(), default=0) > 0:
                             txt += f" ({it['name']}" + (f" at {it['drop_pct']:g}%)" if it.get("drop_pct") else ")")
                         why.append(txt)
+                if role_txt(lead):
+                    why.append(f"suggested: {role_txt(lead)}")
+                if len(lead["roles"]) == 1 and len(specs) > 1:
+                    why.append(f"{lead['roles'][0]} only: min level {lead['e']['level_min']}, you are {level}")
                 if len(cands) > 1:
                     why.append("clearly ahead of " + ", ".join(d["name"] for d in cands[1:4]))
                 if lead["last"]:

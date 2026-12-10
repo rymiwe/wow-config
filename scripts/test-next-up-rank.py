@@ -178,7 +178,7 @@ def test_budget_and_stretch(rank, parse, c) -> None:
         fail(f"title must name the total, not the per-item cap: {shop['title']}")
     if any(r["kind"] == "dungeon" and "Far Keep" in r["title"] for r in res["rows"] + res["hidden"]):
         fail("a dungeon whose minimum level is above yours is not a next action")
-    if "dungeon Far Keep: stretch (min level 44, you are 42)" not in res["suppressed"]:
+    if not any(x.startswith("dungeon Far Keep: ") for x in res["suppressed"]):  # fix 7 reworded the reason
         fail(f"stretch dungeon must be listed as left out: {res['suppressed']}")
 
 

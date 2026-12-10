@@ -59,7 +59,7 @@ python3 scripts/test-keykit-mount-slot.py
 echo "==> python3 scripts/test-keykit-druid-optimal-poison.py"
 python3 scripts/test-keykit-druid-optimal-poison.py
 
-for t in test-next-up-deny test-next-up-stage0 test-next-up-parse test-next-up-rank test-next-up-baseline test-next-up-fix2-suffix test-next-up-fix2-waist test-next-up-fix2-rings test-next-up-fix3-pawn test-next-up-fix3-baseline test-next-up-fix4-owned test-next-up-fix4-pawn-default test-next-up-fix5-symlink test-next-up-fix5-empty-save test-next-up-fix5-healing test-next-up-fix5-panel test-next-up-fix6-zones test-next-up-fix6-spec-picks test-next-up-fix6-dungeons; do
+for t in test-next-up-deny test-next-up-stage0 test-next-up-parse test-next-up-rank test-next-up-baseline test-next-up-fix2-suffix test-next-up-fix2-waist test-next-up-fix2-rings test-next-up-fix3-pawn test-next-up-fix3-baseline test-next-up-fix4-owned test-next-up-fix4-pawn-default test-next-up-fix5-symlink test-next-up-fix5-empty-save test-next-up-fix5-healing test-next-up-fix5-panel test-next-up-fix6-zones test-next-up-fix6-spec-picks test-next-up-fix6-dungeons test-next-up-fix7-dungeon-levels; do
   echo "==> python3 scripts/$t.py"
   python3 "scripts/$t.py"
 done
