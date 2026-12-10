@@ -83,7 +83,7 @@ def apply_gear_text(ah, snap, bags, gear_rows, items_cache, forever_data, item_c
                                         kinds=GEAR_TEXT_KINDS)
 
 
-GEAR_TEXT_KINDS = ("suffix",)  # fix 2 bug 1: suffix items only; bug 2 adds "plain"
+GEAR_TEXT_KINDS = ("suffix", "plain")  # fix 2: suffix items (bug 1) and plain items with incomplete cached rows (bug 2)
 
 
 def gear_inputs(*, gearsnap: Path, character: str, set_name: str, weights: Path, forever_data: Path, now: int,
