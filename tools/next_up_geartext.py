@@ -14,10 +14,10 @@ two agree on the baseline. Rules:
   - the gear text is used only when the cached record is missing at least one stat the gear text lists
     (a missing bonus variant, or a ForeverDB row with fields left out). A cached record that already has
     every listed stat is left alone;
-  - "+N Spell Power" is stored as SPELL_HEALING_DONE, the same key tools/ah-upgrades parse_tooltip gives the
-    "Increases damage and healing done by magical spells and effects by up to N" line. The Zygor Ret weight
-    for that key is 0, so the +7 adds nothing under Zygor Ret. Mapping it to SPELL_DAMAGE_DONE (0.33) would
-    be a scale decision, which is Ryan's, so it is not done here.
+  - "+N Spell Power" is the combined "damage and healing done by magical spells and effects by up to N" line, so it
+    is stored as both SPELL_HEALING_DONE and SPELL_POWER (the keys tools/ah-upgrades parse_tooltip gives that line).
+    Zygor Ret and Holy weights carry no SPELL_POWER weight and weight SPELL_HEALING_DONE as before; the Pawn Ret scale
+    weights SPELL_POWER with Pawn's SpellDamage (0.5), so the +7 on Blightleaf Rope is worth 3.5 there.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ STAT_WORDS = {
     "spirit": "SPIRIT", "armor": "ARMOR", "attack power": "ATTACK_POWER",
     "health per 5 sec.": "HEALTH_REGENERATION", "health per 5 sec": "HEALTH_REGENERATION",
     "mana per 5 sec.": "MANA_REGENERATION", "mana per 5 sec": "MANA_REGENERATION",
-    "spell power": "SPELL_HEALING_DONE",
+    "spell power": "SPELL_POWER",
     "spell healing": "SPELL_HEALING_DONE",
     "spell damage": "SPELL_DAMAGE_DONE",
 }
@@ -62,6 +62,8 @@ def parse_stats_text(text: str) -> tuple[dict, list[str]]:
             continue
         v = float(m.group(1))
         stats[key] = stats.get(key, 0) + (v if "." in m.group(1) else int(v))
+    if "SPELL_POWER" in stats:  # "+N Spell Power" is the combined line: healing and damage halves, same N
+        stats["SPELL_HEALING_DONE"] = stats.get("SPELL_HEALING_DONE", 0) + stats["SPELL_POWER"]
     return stats, unknown
 
 
@@ -84,14 +86,17 @@ def _marker_html(name: str, stats: dict) -> str:
         parts.append(f'Equip: Improves your chance to get a critical strike by {stats["CRIT_SPELL"]}%.')
     if "HIT" in stats:
         parts.append(f'Equip: Improves your chance to hit by {stats["HIT"]}%.')
-    if "SPELL_DAMAGE_DONE" in stats and "SPELL_HEALING_DONE" in stats:
-        parts.append(f'Equip: Increases healing done by up to {stats["SPELL_HEALING_DONE"]} and damage done by up to '
+    if "SPELL_POWER" in stats:
+        parts.append("Equip: Increases damage and healing done by magical spells and effects by up to "
+                     f'{stats["SPELL_POWER"]}.')
+    heal_only = stats.get("SPELL_HEALING_DONE", 0) - stats.get("SPELL_POWER", 0)
+    if "SPELL_DAMAGE_DONE" in stats and heal_only:
+        parts.append(f'Equip: Increases healing done by up to {heal_only} and damage done by up to '
                      f'{stats["SPELL_DAMAGE_DONE"]}.')
     elif "SPELL_DAMAGE_DONE" in stats:
         parts.append(f'Equip: Increases damage done by up to {stats["SPELL_DAMAGE_DONE"]}.')
-    if "SPELL_HEALING_DONE" in stats:
-        parts.append("Equip: Increases damage and healing done by magical spells and effects by up to "
-                     f'{stats["SPELL_HEALING_DONE"]}.')
+    elif heal_only:
+        parts.append(f'Equip: Increases healing done by up to {heal_only}.')
     return "<table><tr><td>" + "<br>".join(parts) + "</td></tr></table>"
 
 

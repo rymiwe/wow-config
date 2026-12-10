@@ -339,6 +339,11 @@ def parse_tooltip(html: str):
          or re.search(r"damage and healing done by magical spells and effects by up to (\d+)", txt))
     if m:
         st["SPELL_HEALING_DONE"] = int(m.group(1))
+    # The combined line is both halves: healing (SPELL_HEALING_DONE, above) and damage (SPELL_POWER). Scales that
+    # weight spell damage (Pawn Ret) score SPELL_POWER; Zygor and Holy weights carry no SPELL_POWER weight.
+    m = re.search(r"damage and healing done by magical spells and effects by up to (\d+)", txt)
+    if m:
+        st["SPELL_POWER"] = int(m.group(1))
     # Spell damage (Ret SPELL_DAMAGE_DONE). Keep heal-only lines as SPELL_HEALING_DONE only.
     m = re.search(
         r"(?:Increases|healing done by up to \d+ and) damage done by up to (\d+)",
