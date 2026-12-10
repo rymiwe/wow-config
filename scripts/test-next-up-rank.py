@@ -88,7 +88,7 @@ def test_rank(rank, parse, c) -> None:
     res = rank.rank_actions(b, c, NOW, top=8)
     kinds = [(r["cls"], r["kind"]) for r in res["rows"]]
     eq(kinds, [("P0", "repair"), ("P0", "equip-set"), ("P1", "turn-in"), ("P2", "zone"), ("P3", "shop"),
-               ("P4", "dungeon")], "row classes in fixed class order")
+               ("P4", "dungeons")], "row classes in fixed class order")
     eq([r["rank"] for r in res["rows"]], [1, 2, 3, 4, 5, 6], "ranks")
     rows = {r["kind"]: r for r in res["rows"]}
     rep = rows["repair"]
@@ -111,20 +111,19 @@ def test_rank(rank, parse, c) -> None:
     sh = rows["shop"]
     eq([p["name"] for p in sh["detail"]["picks"]], ["Cheap Cloak"], "one pick per slot, over-budget dropped")
     eq(sh["detail"]["budget_c"], 103583, "budget = gold minus the reserve")
-    dg = rows["dungeon"]
-    eq(dg["title"], "Hollow Keep: finish Keep Cleansing", "dungeon title")
-    if "7 of 10 Pale Shard" not in dg["why"]:
-        fail(f"dungeon why must show quest progress: {dg['why']}")
+    dg = rows["dungeons"]
+    eq(dg["title"], "Dungeons in range: Hollow Keep, Quiet Mine", "one incomplete quest does not single out a dungeon")
+    if "Hollow Keep (38-48): 1 quest in your log" not in dg["why"]:
+        fail(f"dungeon list must note the quest count: {dg['why']}")
     for r in res["rows"]:
         if r["cls"] in ("P1", "P2", "P4") and not (r["score"] and r["score"] > 0):
             fail(f"{r['kind']} needs a positive score")
     # top 5 cuts the list, and says what was cut
     top5 = rank.rank_actions(b, c, NOW, top=5)
     eq([r["kind"] for r in top5["rows"]], ["repair", "equip-set", "turn-in", "zone", "shop"], "top 5")
-    eq([r["kind"] for r in top5["hidden"]], ["dungeon"], "hidden rows")
+    eq([r["kind"] for r in top5["hidden"]], ["dungeons"], "hidden rows")
     # the other P2 cluster, Old Crypt (ran 1 h ago) and Quiet Mine (below the best quest chain) are not rows
     eq(sorted(res["suppressed"]), ["dungeon Old Crypt: ran within the last 24 h and no pending quest",
-                                   "dungeon Quiet Mine: expected gain 1.0 does not beat the best quest chain 6.0",
                                    "zone Greenvale (40-41): beyond the P2 row cap (1)"],
        "suppressed list")
     eq(res["character"], "Testy", "character")
@@ -146,10 +145,7 @@ def test_degraded(rank, parse, c) -> None:
     b["fdj"] = None
     res = rank.rank_actions(b, c, NOW, top=8)
     kinds = [r["kind"] for r in res["rows"]]
-    eq(kinds, ["repair", "equip-set", "turn-in", "zone", "dungeon"], "rows without gear, zygor or journal data")
-    dg = res["rows"][-1]
-    if "7 of 10 Pale Shard" not in dg["why"] or "expected" in dg["why"]:
-        fail(f"a log-driven dungeon row without gear data must show progress and no gain: {dg['why']}")
+    eq(kinds, ["repair", "equip-set", "turn-in", "zone"], "rows without gear, zygor or journal data: no dungeon row, nothing to compare")
     joined = " | ".join(res["not_evaluated"])
     for want in ("AH picks", "dungeon", "Zygor", "talent", "spell", "quest XP"):
         if want not in joined:
@@ -208,7 +204,7 @@ def test_cli() -> None:
         fail(f"next-up json failed:\n{js.stdout}\n{js.stderr}")
     doc = json.loads(js.stdout)
     eq(doc["schema"], 1, "json schema")
-    eq(len(doc["rows"]), 5, "json rows are the top 5 by default")
+    eq(len(doc["rows"]), 4, "json rows are the top 5 by default (4 exist: no gear inputs, so no dungeon or shop row)")
     bad = subprocess.run(args + ["--out", "html"], capture_output=True, text=True, check=False)
     eq(bad.returncode, 2, "bad --out exit code")
     miss = subprocess.run([a if a != str(FIX / "AIQuestHelper.lua") else str(FIX / "nope.lua") for a in args],

@@ -56,6 +56,24 @@ character is loaded, is not advised from: next-up uses the last non-empty save i
 with the reason. A ForeverDB row that has healing (41) or spell damage (42) numbers takes its spell stats from them, so a
 healing-only bonus is no longer counted as spell power; real spell power (45) and a cached Wowhead tooltip are unchanged.
 
+Ranking changes (fix 6, 2026-12-09):
+- Zones. A ready turn-in is a breadcrumb, not the payoff. Zone rows are ranked by the zone itself: how well its level range
+  fits you, how many open or available quests are there, and whether the breadcrumbs open questlines there. Travel time
+  only ever lowers the score. Row text: `Next zone: <zone> (<range>)`, why = quest volume and level fit, then
+  `starts with: <quest names>`.
+- Auction picks per spec. Two rows: `Ret auction picks` (the Pawn scale, as in fix 4) and `Holy auction picks` (the Holy
+  weights in `tools/ah-upgrades-weights/zygor-holy.json`, `--holy-weights` to change them, the `Holy` saved set via the
+  `holy_set` constant). Each is scored against the best item you own for that spec in that slot (worn, bags, that spec's
+  saved set), shows each pick's price and gain over that baseline, and its own total. An item in both lists is named in
+  the second list as also in the first and counted once in the combined spend. Both lists draw on the same gold budget.
+- Dungeons. All dungeons in your level range (from the Forever data) are compared on the quests you have for them, and the
+  gear their drops give for either spec (the larger of Ret and Holy). One incomplete quest alone is not a reason to pick
+  a dungeon. A dungeon gets its own `Run <name>` row only when its value is at least `dungeon.clear_min_value` and its
+  score is at least `dungeon.clear_ratio` times the runner-up's; otherwise one row `Dungeons in range: A, B, C` has a
+  one-line note each (up to `dungeon.list_max`), and with no quest or upgrade anywhere there is no dungeon row. Without
+  gear inputs there is nothing to compare, so no dungeon row. Not known: dungeon quests you could still pick up (the
+  Forever data does not link quests to dungeons); `not_evaluated` says so.
+
 In-game window (fix 5): `python3 scripts/next-up-handoff.py write --addon-dir <...>/NextUp --note reload -- <the next-up
 arguments>` runs the ranker once and writes the ranked rows (class, title, where, why, notice), the notes and the save time
 into `NextUpData.lua` (schema 2); a refused run writes the reason and no rows. After `/reload` the addon shows them in a

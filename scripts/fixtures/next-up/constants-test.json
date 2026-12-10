@@ -11,6 +11,7 @@
   "ah_top_picks": 3,
   "travel_minutes": {"same_zone": 2, "same_continent": 8, "other_continent": 15, "unknown_zone": 15, "flight_point_bonus": 4, "floor": 1},
   "minutes_per_quest_step": 1.5,
+  "dungeon": {"clear_min_value": 4.0, "clear_ratio": 1.5, "list_max": 5},
   "dungeon_run_minutes": 45,
   "value": {"quest_cleared": 1.0, "quest_open": 0.4, "gear_gain_divisor": 5, "dungeon_quest_in_log": 1.5},
   "p1_max_travel_minutes": 8,
