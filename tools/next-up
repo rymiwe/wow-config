@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -22,6 +23,7 @@ sys.path.insert(0, str(HERE))
 import next_up_gear as gear_mod  # noqa: E402
 import next_up_parse as parse  # noqa: E402
 import next_up_rank as rank  # noqa: E402
+import pawn_scale  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -40,7 +42,9 @@ def main(argv=None) -> int:
     ap.add_argument("--out", choices=["text", "json"], default="text")
     ap.add_argument("--tz", default="America/Los_Angeles", help="zone of the AI Quest Helper snapshot's time text")
     g = ap.add_argument_group("gear numbers (optional; from tools/ah-upgrades)")
-    g.add_argument("--weights", help="e.g. tools/ah-upgrades-weights/zygor-ret.json")
+    g.add_argument("--weights", help="a weights profile, e.g. tools/ah-upgrades-weights/zygor-ret.json")
+    g.add_argument("--pawn-lua", help="Pawn's ClassicHawsJon.lua (Interface/AddOns/Pawn, read in memory): score the Paladin "
+                   "Retribution gear with Pawn's Forever HawsJon Ret scale instead of --weights")
     g.add_argument("--forever-data", default=str(HERE / "ah-upgrades-data"))
     g.add_argument("--prices", help="TSM AppData.lua")
     g.add_argument("--realm", default="Normal-Horde")
@@ -72,12 +76,21 @@ def main(argv=None) -> int:
             guides, warnings = parse.parse_guides(text)
             idx = parse.index_guides(guides)
         gear = None
-        if a.weights:
-            gear = gear_mod.gear_inputs(
-                gearsnap=Path(a.gearsnap), character=who, set_name=c["solo_set"], weights=Path(a.weights),
-                forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
-                items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None,
-                bags=aiqh["bags"], gear_rows=aiqh["gear"])
+        if a.weights and a.pawn_lua:
+            raise parse.ParseError("--weights and --pawn-lua are two ways to name the scale; give one")
+        if a.weights or a.pawn_lua:
+            with tempfile.TemporaryDirectory(prefix="next-up-pawn-") as wdir:
+                weights = Path(a.weights) if a.weights else Path(wdir) / "pawn-ret.json"
+                if a.pawn_lua:
+                    try:
+                        pawn_scale.write_profile(a.pawn_lua, weights, class_id=2, spec_id=3)
+                    except pawn_scale.PawnError as e:
+                        raise parse.ParseError(str(e)) from e
+                gear = gear_mod.gear_inputs(
+                    gearsnap=Path(a.gearsnap), character=who, set_name=c["solo_set"], weights=weights,
+                    forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
+                    items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None,
+                    bags=aiqh["bags"], gear_rows=aiqh["gear"])
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
         res = rank.rank_actions(bundle, c, now, top=a.top)
         res["notes"] += [f"guide parser: {w}" for w in warnings]

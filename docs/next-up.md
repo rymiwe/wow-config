@@ -12,7 +12,8 @@ task and no panel yet.
 ```
 tools/next-up --gearsnap GearSnap.lua --aiqh AIQuestHelper.lua --zygor-sv ZygorGuidesViewerForever.lua \
     --zygor-guides ZygorLevelingHordeCLASSIC.lua --fdj ForeverDungeonJournal.lua --character NAME \
-    [--weights tools/ah-upgrades-weights/zygor-ret.json --prices AppData.lua --items-cache DIR --item-csv Item.csv] \
+    [--pawn-lua "E:/Program Files/World of Warcraft/_forever_/Interface/AddOns/Pawn/ClassicHawsJon.lua" \
+     --prices AppData.lua --items-cache DIR --item-csv Item.csv] \
     [--now UNIX] [--top 5] --out text|json
 ```
 
@@ -20,6 +21,12 @@ It reads saved files and prints the top rows in fixed class order (P0 fix now, P
 shop, P4 dungeon), then what it left out and what it did not evaluate. Every constant (travel minutes, value
 weights, row caps, the solo set, the budget reserve) is in `tools/next-up-data/constants.json`; they are guesses
 until the output has been compared with what you actually do.
+
+Ret scale (fix 3, 2026-12-09): `--pawn-lua` scores the Paladin Retribution gear with Pawn's Forever HawsJon Ret scale,
+read at run time from Pawn's `ClassicHawsJon.lua` (`tools/pawn_scale.py`; the file is read, never copied into the repo).
+`--weights tools/ah-upgrades-weights/zygor-ret.json` still works for the old Zygor Ret scale (and Holy stays on its
+Zygor weights); give one of the two. Pawn has no armor-type rule, so cloth, leather and mail are no longer excluded
+past level 40 the way the Zygor profile excluded them.
 
 Gear baseline (fix 1, 2026-12-09): gear gains (auction picks, dungeon and quest gains) are scored against the best
 item the target spec (`solo_set`, Retribution) can use in that slot, taken from the worn items, the bags and that
