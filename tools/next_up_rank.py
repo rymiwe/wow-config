@@ -337,14 +337,17 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
         else:
             fit_txt = f"{plural(dist, 'level')} {'below' if level < g['level_min'] else 'above'} the {rng} range"
         # fix 8: where the zone row's click sets a waypoint: the first breadcrumb turn-in in that zone that has coordinates,
-        # else the guide's first step with coordinates, else only the map of the zone
+        # else the guide's first step with coordinates inside that zone (a step elsewhere is a travel stop, not the zone),
+        # else only the map of the zone
         act = None
         first_crumb = next((r for p_ in parts for r in crumb_items.get(norm_zone(p_), []) if r["x"] is not None), None)
         if first_crumb:
             act = {"kind": "waypoint", "zone": first_crumb["zone"], "x": first_crumb["x"], "y": first_crumb["y"],
                    "label": first_crumb["title"]}
         else:
-            step_a = next((a_ for step in g["steps"] for a_ in step["actions"] if a_.get("x") is not None and a_.get("zone")), None)
+            step_a = next((a_ for step in g["steps"] for a_ in step["actions"]
+                           if a_.get("x") is not None and a_.get("zone") and norm_zone(a_["zone"]) in {norm_zone(p_) for p_ in parts}),
+                          None)
             if step_a:
                 act = {"kind": "waypoint", "zone": step_a["zone"], "x": step_a["x"], "y": step_a["y"], "label": f"start of {name}"}
             else:
