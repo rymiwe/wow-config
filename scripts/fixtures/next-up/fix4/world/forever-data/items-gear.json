@@ -1,0 +1,18 @@
+{
+ "items": {
+  "4197": {
+   "ClassID": 4,
+   "InventoryType": 3,
+   "SubclassID": 1,
+   "gear_stats_raw": {
+    "45": 7,
+    "5": 10,
+    "7": 5
+   },
+   "name": "Test Berylline Pads",
+   "quality": 3,
+   "stats_source": "foreverdb-gear",
+   "tooltip": "<table><tr><td><b class=\"q3\">Test Berylline Pads</b><span><!--stat7-->+5 Stamina</span><span><!--stat5-->+10 Intellect</span>Equip: Increases damage and healing done by magical spells and effects by up to <span><!--rtg41-->7</span>.</td></tr></table>"
+  }
+ }
+}
