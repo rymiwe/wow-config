@@ -101,6 +101,11 @@ def parse_gearsnap(db: dict, character: str | None) -> dict | None:
     }
 
 
+def gearsnap_is_empty(gs: dict) -> bool:
+    """A GearSnap record the game wrote before the character was loaded: no worn item and no set item at all."""
+    return not any(gs["slot_item_ids"].values()) and not any(i for ids in gs["sets"].values() for i in ids)
+
+
 # ---------------------------------------------------------------- AI Quest Helper
 
 _QUEST_LINE = re.compile(r"^(\d+) \| (.+) \| (\d+)\s*$")
@@ -197,6 +202,13 @@ def parse_aiqh(db: dict, tz: str = "America/Los_Angeles") -> dict:
         "equipped_ids": [b["id"] for b in bags if b["equipped"]],
         "gear": parse_gear(snap.get("gear") or ""),
     }
+
+
+def aiqh_is_empty(aiqh: dict) -> bool:
+    """An AI Quest Helper snapshot of nobody: nothing worn, no bags, no money and no XP."""
+    pl = aiqh["player"]
+    return (not any(g.get("id") for g in aiqh["gear"]) and not aiqh["bags"]
+            and not pl.get("money") and not pl.get("xp") and not pl.get("xp_max"))
 
 
 # ---------------------------------------------------------------- Zygor saved variables

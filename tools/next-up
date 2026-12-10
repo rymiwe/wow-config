@@ -15,6 +15,7 @@ import json
 import sys
 import tempfile
 import time
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -27,10 +28,40 @@ import pawn_scale  # noqa: E402
 import next_up_pawnfind  # noqa: E402
 
 
+def _non_empty(rec, is_empty):
+    if rec is None or is_empty(rec):
+        raise parse.ParseError("empty or unreadable")
+    return rec
+
+
+def _earlier_save(path, explicit, label, what, empty_time, now, load, time_of, notes):
+    """The latest save is empty (it was written before the character was loaded), so it would give advice from nothing.
+    Use the last non-empty save instead: --fallback-* if given, else the game's own <file>.bak. With none, refuse."""
+    cand = Path(explicit) if explicit else Path(str(path) + ".bak")
+    stamp = datetime.fromtimestamp(empty_time).strftime("%H:%M") if empty_time else "latest"
+    try:
+        rec = load(cand)
+    except (parse.ParseError, OSError, KeyError, ValueError) as e:
+        why = "not found" if isinstance(e, FileNotFoundError) else "also empty or unreadable"
+        raise parse.ParseError(
+            f"the {stamp} {label} save in {Path(path).name} is empty ({what}), and there is no earlier non-empty save to use "
+            f"({cand.name}: {why}). Advice from an empty save would be wrong, so there is none. Log in, let the game save once the "
+            f"character is in the world (or /reload), or pass --fallback-{'aiqh' if label.startswith('AI') else 'gearsnap'}.") from e
+    t = time_of(rec)
+    age = f"{max(0, now - t) // 60} min old" if t else "age unknown"
+    notes.append(f"the {stamp} {label} save in {Path(path).name} is empty ({what}); using the earlier non-empty save "
+                 f"{cand.name} instead ({age}). Where you are and what you carry may have changed since.")
+    return cand, rec
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gearsnap", required=True, help="SavedVariables/GearSnap.lua")
     ap.add_argument("--aiqh", required=True, help="SavedVariables/AIQuestHelper.lua")
+    ap.add_argument("--fallback-gearsnap", help="an earlier GearSnap.lua to use when --gearsnap holds an empty save "
+                    "(default: the game's own <--gearsnap>.bak)")
+    ap.add_argument("--fallback-aiqh", help="an earlier AIQuestHelper.lua to use when --aiqh holds an empty save "
+                    "(default: the game's own <--aiqh>.bak)")
     ap.add_argument("--zygor-sv", help="SavedVariables/ZygorGuidesViewerForever.lua")
     ap.add_argument("--zygor-guides", help="installed guide text, e.g. Guides-Forever/Leveling/ZygorLevelingHordeCLASSIC.lua "
                     "(read in memory only, never copied)")
@@ -60,11 +91,24 @@ def main(argv=None) -> int:
     try:
         c = json.loads(Path(a.constants).read_text(encoding="utf-8"))
         now = a.now if a.now is not None else int(time.time())
-        aiqh = parse.parse_aiqh(parse.read_lua_file(a.aiqh)["AIQuestHelperDB"], tz=a.tz)
+        save_notes: list[str] = []
+        aiqh_path = a.aiqh
+        aiqh = parse.parse_aiqh(parse.read_lua_file(aiqh_path)["AIQuestHelperDB"], tz=a.tz)
+        if parse.aiqh_is_empty(aiqh):
+            aiqh_path, aiqh = _earlier_save(
+                aiqh_path, a.fallback_aiqh, "AI Quest Helper", "nothing worn, no bags, money 0, XP 0", aiqh["time"], now,
+                lambda p: _non_empty(parse.parse_aiqh(parse.read_lua_file(p)["AIQuestHelperDB"], tz=a.tz), parse.aiqh_is_empty),
+                lambda x: x["time"], save_notes)
         who = a.character or aiqh["player"]["name"]
-        gs = parse.parse_gearsnap(parse.read_lua_file(a.gearsnap)["GearSnapDB"], who)
+        gs_path = a.gearsnap
+        gs = parse.parse_gearsnap(parse.read_lua_file(gs_path)["GearSnapDB"], who)
         if gs is None:
             raise parse.ParseError(f"{a.gearsnap}: no single GearSnapDB record for {who!r}")
+        if parse.gearsnap_is_empty(gs):
+            gs_path, gs = _earlier_save(
+                gs_path, a.fallback_gearsnap, "GearSnap", "no worn or set item in any slot", gs["time"], now,
+                lambda p: _non_empty(parse.parse_gearsnap(parse.read_lua_file(p)["GearSnapDB"], who), parse.gearsnap_is_empty),
+                lambda x: x["time"], save_notes)
         zsv = None
         if a.zygor_sv:
             db = parse.read_lua_file(a.zygor_sv)
@@ -111,7 +155,7 @@ def main(argv=None) -> int:
                 else:
                     weights = HERE / "ah-upgrades-weights" / "zygor-ret.json"
                 gear = gear_mod.gear_inputs(
-                    gearsnap=Path(a.gearsnap), character=who, set_name=c["solo_set"], weights=weights,
+                    gearsnap=Path(gs_path), character=who, set_name=c["solo_set"], weights=weights,
                     forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
                     items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None,
                     bags=aiqh["bags"], gear_rows=aiqh["gear"],
@@ -120,7 +164,7 @@ def main(argv=None) -> int:
                     gear["scale_note"] = scale_note
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
         res = rank.rank_actions(bundle, c, now, top=a.top)
-        res["notes"] += [f"guide parser: {w}" for w in warnings]
+        res["notes"] = save_notes + res["notes"] + [f"guide parser: {w}" for w in warnings]
     except (parse.ParseError, OSError, KeyError, ValueError) as e:
         print(f"next-up: {e}", file=sys.stderr)
         return 2
