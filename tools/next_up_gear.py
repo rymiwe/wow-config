@@ -106,13 +106,21 @@ GEAR_TEXT_KINDS = ("suffix", "plain")  # fix 2: suffix items (bug 1) and plain i
 def gear_inputs(*, gearsnap: Path, character: str, set_name: str, weights: Path, forever_data: Path, now: int,
                 prices: Path | None = None, realm: str = "Normal-Horde", items_cache: Path | None = None,
                 item_csv: Path | None = None, bags: list | None = None, gear_rows: list | None = None,
-                owned_cache: Path | None = None) -> dict:
+                owned_cache: Path | None = None, holy_weights: Path | None = None, holy_set: str = "Holy") -> dict:
+    """Gear numbers for the target spec (weights, set_name), and with holy_weights the same for Holy under out["holy"]:
+    each spec gets its own baseline (best owned item per slot for that spec's weights and saved set)."""
     ah = _ah()
     with tempfile.TemporaryDirectory(prefix="next-up-baseline-") as tmp_dir:
-        return _gear_inputs(ah, gearsnap=gearsnap, character=character, set_name=set_name, weights=weights,
-                            forever_data=forever_data, now=now, prices=prices, realm=realm, items_cache=items_cache,
-                            item_csv=item_csv, bags=bags, tmp_dir=Path(tmp_dir), gear_rows=gear_rows,
-                            owned_cache=owned_cache)
+        args = dict(gearsnap=gearsnap, character=character, forever_data=forever_data, now=now, prices=prices, realm=realm,
+                    items_cache=items_cache, item_csv=item_csv, bags=bags, gear_rows=gear_rows, owned_cache=owned_cache)
+        out = _gear_inputs(ah, set_name=set_name, weights=weights, tmp_dir=Path(tmp_dir), **args)
+        if holy_weights:
+            sub = Path(tmp_dir) / "holy"
+            sub.mkdir()
+            holy = _gear_inputs(ah, set_name=holy_set, weights=holy_weights, tmp_dir=sub, **args)
+            holy["notes"] = [n for n in holy["notes"] if n not in out["notes"]]
+            out["holy"] = holy
+        return out
 
 
 def _gear_inputs(ah, *, gearsnap, character, set_name, weights, forever_data, now, prices, realm, items_cache,

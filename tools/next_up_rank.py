@@ -325,31 +325,53 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                          {"zone": name, "range": rng, "have": n_have, "available": n_avail, "breadcrumbs": crumbs,
                           "travel_min": tm}, notice=notice))
 
-    # ---- P3: auction upgrades
+    # ---- P3: auction upgrades, one list per spec (fix 6). Each list was scored against that spec's own baseline.
     if gear and gear.get("ah") is not None and pl.get("money") is not None:
         budget = pl["money"] - c["gold_reserve_c"]
-        picks, spent = [], 0
-        if budget > 0:
-            seen_slots = set()
-            for p in sorted(gear["ah"], key=lambda p: (-p["gpg"], p["price_c"], p["name"])):
-                if p["slot"] in seen_slots or spent + p["price_c"] > budget:
-                    continue
-                seen_slots.add(p["slot"])
-                picks.append(p)
-                spent += p["price_c"]
-                if len(picks) >= c["ah_top_picks"]:
-                    break
-        if picks:
+        earlier: dict = {}  # item name -> spec label of the first list that has it
+        combined_c = 0
+        shop = []
+        for label, g in (("Ret", gear), ("Holy", gear.get("holy"))):
+            if not g or g.get("ah") is None:
+                continue
+            picks, spent = [], 0
+            if budget > 0:
+                seen_slots = set()
+                for p in sorted(g["ah"], key=lambda p: (-p["gpg"], p["price_c"], p["name"])):
+                    if p["slot"] in seen_slots or spent + p["price_c"] > budget:
+                        continue
+                    seen_slots.add(p["slot"])
+                    picks.append(p)
+                    spent += p["price_c"]
+                    if len(picks) >= c["ah_top_picks"]:
+                        break
+            if not picks:
+                continue
             cav = []
             if max(p["gain"] for p in picks) < 5:
                 cav.append("small gains")
-            if gear.get("ah_unknown_baseline"):
-                cav.append(f"{gear['ah_unknown_baseline']} candidates have no known baseline and show no gain")
+            if g.get("ah_unknown_baseline"):
+                cav.append(f"{g['ah_unknown_baseline']} candidates have no known baseline and show no gain")
             why = "; ".join(f"{p['name']} {money(p['price_c'])} (+{p['gain']:.2f} over {p['replaces']})" for p in picks)
             if cav:
                 why += ". Caveat: " + ", ".join(cav)
-            rows.append(_row("P3", "shop", f"Buy {plural(len(picks), 'auction upgrade')}, about {money(spent)}",
-                             "auction house", why, picks[0]["gpg"], {"picks": picks, "budget_c": budget, "total_c": spent}))
+            shared = [p for p in picks if p["name"] in earlier]
+            combined_c += sum(p["price_c"] for p in picks if p["name"] not in earlier)
+            for p in picks:
+                earlier.setdefault(p["name"], label)
+            detail = {"spec": label, "picks": picks, "budget_c": budget, "total_c": spent}
+            if shared:
+                first = earlier[shared[0]["name"]]
+                why += (f". {', '.join(p['name'] for p in shared)} is also in the {first} list "
+                        f"(counted once in the combined spend)")
+            if shop:
+                detail["combined_c"] = combined_c
+                why += f". Both lists together cost about {money(combined_c)}"
+                if combined_c > budget:
+                    why += f", over your budget of {money(max(budget, 0))}"
+            shop.append(_row("P3", "shop", f"{label} auction picks: buy {len(picks)}, about {money(spent)}",
+                             "auction house", why, picks[0]["gpg"], detail))
+        rows += shop
     elif gear and gear.get("ah") is not None:
         notes.append("AH picks skipped: the snapshot has no gold amount")
 

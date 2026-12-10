@@ -2,6 +2,7 @@
   "schema": 1,
   "_note": "Test constants for synthetic fixtures. The shipped constants are tools/next-up-data/constants.json.",
   "solo_set": "Retribution",
+  "holy_set": "Holy",
   "zone": {"fit_drop_per_level": 0.25, "breadcrumb_value": 0.5, "breadcrumb_cap": 2, "min_quests": 1},
   "durability_repair_below_pct": 25,
   "p0_set_swap_min_worn_fraction": 0.8,

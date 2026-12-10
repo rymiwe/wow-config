@@ -2,6 +2,7 @@
   "schema": 1,
   "_note": "Every number here is a guess (spec section 4.3) until the text output has been compared with what Ryan actually does. Edit this file, not the code. Zones and entrances marked [Classic?] come from Classic knowledge and are unverified on Forever.",
   "solo_set": "Retribution",
+  "holy_set": "Holy",
   "zone": {"fit_drop_per_level": 0.25, "breadcrumb_value": 0.5, "breadcrumb_cap": 2, "min_quests": 3},
   "durability_repair_below_pct": 25,
   "p0_set_swap_min_worn_fraction": 0.8,

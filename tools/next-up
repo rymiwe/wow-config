@@ -77,6 +77,8 @@ def main(argv=None) -> int:
     g.add_argument("--weights", help="a weights profile, e.g. tools/ah-upgrades-weights/zygor-ret.json")
     g.add_argument("--pawn-lua", help="Pawn's ClassicHawsJon.lua (Interface/AddOns/Pawn, read in memory): score the Paladin "
                    "Retribution gear with Pawn's Forever HawsJon Ret scale instead of --weights")
+    g.add_argument("--holy-weights", help="Holy weights profile for the Holy auction and dungeon numbers "
+                   "(default: tools/ah-upgrades-weights/zygor-holy.json)")
     g.add_argument("--forever-data", default=str(HERE / "ah-upgrades-data"))
     g.add_argument("--prices", help="TSM AppData.lua")
     g.add_argument("--realm", default="Normal-Horde")
@@ -159,7 +161,9 @@ def main(argv=None) -> int:
                     forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
                     items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None,
                     bags=aiqh["bags"], gear_rows=aiqh["gear"],
-                    owned_cache=Path(a.owned_cache) if a.owned_cache else None)
+                    owned_cache=Path(a.owned_cache) if a.owned_cache else None,
+                    holy_weights=Path(a.holy_weights) if a.holy_weights else HERE / "ah-upgrades-weights" / "zygor-holy.json",
+                    holy_set=c.get("holy_set", "Holy"))
                 if gear is not None:
                     gear["scale_note"] = scale_note
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
