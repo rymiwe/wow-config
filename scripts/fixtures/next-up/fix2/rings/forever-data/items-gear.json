@@ -1,0 +1,30 @@
+{
+ "items": {
+  "990007": {
+   "ClassID": 4,
+   "InventoryType": 11,
+   "SubclassID": 0,
+   "gear_stats_raw": {
+    "46": 5,
+    "7": 7
+   },
+   "name": "Worn Test Ring",
+   "quality": 2,
+   "stats_source": "foreverdb-gear",
+   "tooltip": "<table><tr><td><b class=\"q2\">Worn Test Ring</b><span><!--stat7-->+7 Stamina</span></td></tr></table>"
+  },
+  "990009": {
+   "ClassID": 4,
+   "InventoryType": 11,
+   "SubclassID": 0,
+   "gear_stats_raw": {
+    "45": 5,
+    "5": 12
+   },
+   "name": "Second Test Ring",
+   "quality": 2,
+   "stats_source": "foreverdb-gear",
+   "tooltip": "<table><tr><td><b class=\"q2\">Second Test Ring</b><span><!--stat5-->+12 Intellect</span>Equip: Increases damage and healing done by magical spells and effects by up to <span><!--rtg41-->5</span>.</td></tr></table>"
+  }
+ }
+}
