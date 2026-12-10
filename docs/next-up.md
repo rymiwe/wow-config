@@ -70,7 +70,7 @@ Ranking changes (fix 6, 2026-12-09):
   gear their drops give for either spec (the larger of Ret and Holy). One incomplete quest alone is not a reason to pick
   a dungeon. A dungeon gets its own `Run <name>` row only when its value is at least `dungeon.clear_min_value` and its
   score is at least `dungeon.clear_ratio` times the runner-up's; otherwise one row `Dungeons in range: A, B, C` has a
-  one-line note each (up to `dungeon.list_max`), and with no quest or upgrade anywhere there is no dungeon row. Without
+  one-line note each (up to `dungeon.list_max`; a quest more than `dungeon_quest_max_levels_above`, 3, levels above you does not count for its dungeon), and with no quest or upgrade anywhere there is no dungeon row. Without
   gear inputs there is nothing to compare, so no dungeon row. Not known: dungeon quests you could still pick up (the
   Forever data does not link quests to dungeons); `not_evaluated` says so.
 

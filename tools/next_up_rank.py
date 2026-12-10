@@ -396,7 +396,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
         gap = c.get("dungeon_quest_min_level_gap", 5)
         for q in quests:
             nz = norm_zone(q["zone"])
-            if nz in known and q["level"] >= level - gap and any(not o["done"] for o in q["objectives"]):
+            if (nz in known and level - gap <= q["level"] <= level + c.get("dungeon_quest_max_levels_above", 3)
+                    and any(not o["done"] for o in q["objectives"])):
                 pending.setdefault(nz, []).append(q)
         runs = {}
         for r in (b.get("fdj") or {}).get("runs") or []:
