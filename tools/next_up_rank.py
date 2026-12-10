@@ -7,7 +7,7 @@ tools/next-up-data/constants.json, not here.
 Classes, fixed order (a free, instant thing is never outranked by a clever long trip):
   P0 fix now      repair, wearing the wrong saved set
   P1 turn-ins     ready quests whose turn-in is within one same-continent trip
-  P2 next cluster the best other area (ready turn-ins plus open quests in the matching guides)
+  P2 next zone    the zone with the best level fit and quest volume (ready turn-ins only say where a questline starts)
   P3 shop         auction upgrades within budget
   P4 dungeon      a dungeon that holds a pending quest, or beats the best quest chain
 Inside P1, P2 and P4: score = value / cost_minutes (spec section 4.3).
@@ -259,36 +259,50 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
     for score, z, items, tm in p1[caps["P1"]:]:
         suppressed.append(f"turn-ins {z}: beyond the P1 row cap ({caps['P1']})")
 
-    # ---- P2: the best other cluster, by continent
+    # ---- P2: the best zone to go to next (fix 6). A zone is ranked by the zone itself: how well its level range fits
+    # the player, and how many quests are there to do (in the log or available). Ready turn-ins are breadcrumbs: they
+    # only add a little when they start a questline in a zone that has quests, and are listed as "starts with".
     matched = match_guides(quests, guides, completed, c, level)
     recommended = matched[:c["guide_recommend_count"]]
-    clusters: dict = {}
-    for r in leftovers:
-        cont = zone_continent(r["zone"], c) or "unknown location"
-        cl = clusters.setdefault(cont, {"ready": [], "open": set(), "zones": [], "guides": []})
-        cl["ready"].append(r)
-        if r["zone"] and r["zone"] not in cl["zones"]:
-            cl["zones"].append(r["zone"])
-    for m in matched:
-        cont = m["continent"] or "unknown location"
-        cl = clusters.setdefault(cont, {"ready": [], "open": set(), "zones": [], "guides": []})
-        cl["open"].update(m["open"])
-        cl["guides"].append(m["title"])
-        if m["zone"] not in cl["zones"]:
-            cl["zones"].append(m["zone"])
+    zc = c["zone"]
+    log_open = {q["id"] for q in quests if q["id"] not in {r["id"] for r in ready}}
+    crumbs_by_zone: dict = {}
+    for r in ready:
+        crumbs_by_zone.setdefault(norm_zone(r["zone"]), []).append(r["title"])
     cands = []
-    for cont, cl in clusters.items():
-        cleared, open_n = len(cl["ready"]), len(cl["open"])
-        value = cleared * vq + open_n * vo
-        if value <= 0:
+    for order, g in enumerate(guides):
+        if g.get("level_min") is None:
             continue
-        zcount: dict = {}
-        for r in cl["ready"]:
-            zcount[r["zone"]] = zcount.get(r["zone"], 0) + 1
-        rep = max(zcount, key=lambda k: (zcount[k], str(k))) if zcount else (cl["zones"][0] if cl["zones"] else None)
-        tm = travel_minutes(zone, rep, fps, c)
-        cands.append((value / (tm + step_min * (cleared + open_n)), cont, cl, tm, rep))
-    cands.sort(key=lambda t: (-t[0], t[1]))
+        dist = _guide_level_distance(g, level)
+        fit = max(0.0, 1.0 - dist * zc["fit_drop_per_level"])
+        if fit <= 0:
+            continue
+        ids, accepts = set(), set()
+        for step in g["steps"]:
+            for a_ in step["actions"]:
+                ids.add(a_["quest_id"])
+                if a_["kind"] == "accept" and not a_["conditional"]:
+                    accepts.add(a_["quest_id"])
+        if not ids or len(ids & completed) / len(ids) >= c["guide_max_progress"]:
+            continue
+        have = accepts & log_open
+        avail = accepts - completed - {q["id"] for q in quests}
+        volume = len(have) + len(avail)
+        if volume < zc["min_quests"]:
+            continue
+        gzone = _guide_zone(g["title"])
+        parts = [p.strip() for p in re.sub(r"\s*\(\d+-\d+\)\s*$", "", g["title"]).split("&")]
+        crumbs = [t for p_ in parts for t in crumbs_by_zone.get(norm_zone(p_), [])]
+        value = fit * volume * vo + (min(len(crumbs), zc["breadcrumb_cap"]) * zc["breadcrumb_value"] if avail else 0.0)
+        tm = travel_minutes(zone, gzone, fps, c)
+        name = re.sub(r"\s*\(\d+-\d+\)\s*$", "", g["title"])
+        rng = f"{g['level_min']}-{g['level_max']}"
+        if dist == 0:
+            fit_txt = f"level {level} is inside {rng}"
+        else:
+            fit_txt = f"{plural(dist, 'level')} {'below' if level < g['level_min'] else 'above'} the {rng} range"
+        cands.append((value / (tm + step_min * volume), name, rng, fit_txt, len(have), len(avail), crumbs, tm, gzone, g["title"]))
+    cands.sort(key=lambda t: (-t[0], t[9]))
     notice = None
     if zsv and zsv.get("current_guide") and recommended:
         if zsv.get("current_key") not in {m["key"] for m in recommended}:
@@ -296,16 +310,19 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             notice = (f"Zygor is on {zsv['current_guide']}, which does not match your quest log; the log matches "
                       + " and ".join(names) + ".")
             notices.append(notice)
-    for i, (score, cont, cl, tm, rep) in enumerate(cands):
+    for i, (score, name, rng, fit_txt, n_have, n_avail, crumbs, tm, gzone, gtitle) in enumerate(cands):
         if i >= caps["P2"]:
-            suppressed.append(f"cluster {cont}: beyond the P2 row cap ({caps['P2']})")
+            if i < caps["P2"] + 2:
+                suppressed.append(f"zone {gtitle}: beyond the P2 row cap ({caps['P2']})")
+            elif i == caps["P2"] + 2:
+                suppressed.append(f"{len(cands) - i} more zones: beyond the P2 row cap ({caps['P2']})")
             continue
-        zones_txt = " and ".join(cl["zones"]) if cl["zones"] else cont
-        verb = "Cross to" if zone_continent(zone, c) and cont != zone_continent(zone, c) else "Head to"
-        why = (f"{plural(len(cl['ready']), 'ready turn-in')} plus {plural(len(cl['open']), 'open quest')} in "
-               + (", ".join(cl["guides"]) if cl["guides"] else "no matching guide") + f"; about {tm:g} min to get there")
-        rows.append(_row("P2", "cluster", f"{verb} {cont}: {zones_txt}", zones_txt, why, round(score, 4),
-                         {"continent": cont, "ready": cl["ready"], "open_count": len(cl["open"]), "guides": cl["guides"],
+        why = (f"{plural(n_have + n_avail, 'quest')} there ({n_have} in your log, {n_avail} to pick up); {fit_txt}; "
+               f"about {tm:g} min to get there")
+        if crumbs:
+            why += "; starts with: " + ", ".join(crumbs[:3]) + (f" and {len(crumbs) - 3} more" if len(crumbs) > 3 else "")
+        rows.append(_row("P2", "zone", f"Next zone: {name} ({rng})", name, why, round(score, 4),
+                         {"zone": name, "range": rng, "have": n_have, "available": n_avail, "breadcrumbs": crumbs,
                           "travel_min": tm}, notice=notice))
 
     # ---- P3: auction upgrades

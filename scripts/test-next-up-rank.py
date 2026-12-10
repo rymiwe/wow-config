@@ -87,7 +87,7 @@ def test_rank(rank, parse, c) -> None:
     b = bundle(parse)
     res = rank.rank_actions(b, c, NOW, top=8)
     kinds = [(r["cls"], r["kind"]) for r in res["rows"]]
-    eq(kinds, [("P0", "repair"), ("P0", "equip-set"), ("P1", "turn-in"), ("P2", "cluster"), ("P3", "shop"),
+    eq(kinds, [("P0", "repair"), ("P0", "equip-set"), ("P1", "turn-in"), ("P2", "zone"), ("P3", "shop"),
                ("P4", "dungeon")], "row classes in fixed class order")
     eq([r["rank"] for r in res["rows"]], [1, 2, 3, 4, 5, 6], "ranks")
     rows = {r["kind"]: r for r in res["rows"]}
@@ -103,12 +103,9 @@ def test_rank(rank, parse, c) -> None:
         fail(f"P1 row: {t1}")
     eq(t1["detail"]["quests"][0]["npc"], "Smith Torvin", "turn-in npc")
     eq(t1["detail"]["quests"][0]["source"], "guide", "turn-in source")
-    cl = rows["cluster"]
-    if cl["detail"]["continent"] != "Beta" or "Mirefen" not in cl["where"]:
-        fail(f"P2 row must be the Beta cluster: {cl}")
-    q = cl["detail"]["ready"][0]
-    eq((q["id"], q["npc"], q["zone"], q["source"], q["x"]), (2007, "Postmaster Orrin", "Mirefen", "quest log", None),
-       "turn-in with no guide coordinates falls back to the quest-log text")
+    cl = rows["zone"]
+    eq((cl["title"], cl["detail"]["breadcrumbs"]), ("Next zone: Stonemarch (41-42)", ["Ore for the Smith"]),
+       "P2 is the zone with quests to do; the ready turn-in is only its breadcrumb")
     eq(cl["notice"], "Zygor is on LEVELING\\Cozy Corner, which does not match your quest log; the log matches "
                     "Greenvale (40-41) (4 quests) and Stonemarch (41-42) (1 quest).", "zygor pointer notice")
     sh = rows["shop"]
@@ -123,12 +120,12 @@ def test_rank(rank, parse, c) -> None:
             fail(f"{r['kind']} needs a positive score")
     # top 5 cuts the list, and says what was cut
     top5 = rank.rank_actions(b, c, NOW, top=5)
-    eq([r["kind"] for r in top5["rows"]], ["repair", "equip-set", "turn-in", "cluster", "shop"], "top 5")
+    eq([r["kind"] for r in top5["rows"]], ["repair", "equip-set", "turn-in", "zone", "shop"], "top 5")
     eq([r["kind"] for r in top5["hidden"]], ["dungeon"], "hidden rows")
     # the other P2 cluster, Old Crypt (ran 1 h ago) and Quiet Mine (below the best quest chain) are not rows
-    eq(sorted(res["suppressed"]), ["cluster Alpha: beyond the P2 row cap (1)",
-                                   "dungeon Old Crypt: ran within the last 24 h and no pending quest",
-                                   "dungeon Quiet Mine: expected gain 1.0 does not beat the best quest chain 6.0"],
+    eq(sorted(res["suppressed"]), ["dungeon Old Crypt: ran within the last 24 h and no pending quest",
+                                   "dungeon Quiet Mine: expected gain 1.0 does not beat the best quest chain 6.0",
+                                   "zone Greenvale (40-41): beyond the P2 row cap (1)"],
        "suppressed list")
     eq(res["character"], "Testy", "character")
     eq(res["level"], 42, "level")
@@ -149,7 +146,7 @@ def test_degraded(rank, parse, c) -> None:
     b["fdj"] = None
     res = rank.rank_actions(b, c, NOW, top=8)
     kinds = [r["kind"] for r in res["rows"]]
-    eq(kinds, ["repair", "equip-set", "turn-in", "cluster", "dungeon"], "rows without gear, zygor or journal data")
+    eq(kinds, ["repair", "equip-set", "turn-in", "zone", "dungeon"], "rows without gear, zygor or journal data")
     dg = res["rows"][-1]
     if "7 of 10 Pale Shard" not in dg["why"] or "expected" in dg["why"]:
         fail(f"a log-driven dungeon row without gear data must show progress and no gain: {dg['why']}")
@@ -163,6 +160,7 @@ def test_degraded(rank, parse, c) -> None:
     b2["aiqh"]["quests"] = []
     b2["aiqh"]["gear"] = []
     b2["gear"] = None
+    b2["guides"], b2["index"] = [], {}
     res2 = rank.rank_actions(b2, c, NOW, top=5)
     eq(res2["rows"], [], "empty state has no rows")
     eq(res2["empty_message"], "Nothing urgent. Keep following Zygor.", "empty message")
