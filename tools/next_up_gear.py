@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import re
 import io
+import os
 import tempfile
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
@@ -104,6 +105,50 @@ def apply_gear_text(ah, snap, bags, gear_rows, items_cache, forever_data, item_c
 GEAR_TEXT_KINDS = ("suffix", "plain")  # fix 2: suffix items (bug 1) and plain items with incomplete cached rows (bug 2)
 
 
+REQ_CACHE_ENV = "NEXTUP_REQ_CACHE"
+
+
+def default_req_cache() -> Path:
+    """Per-user folder for the required-level tooltips (fix 7b): ~/.cache/next-up/req-tooltips, the same relative place on the
+    box and on BLD (Path.home() is the user's profile on Windows). Outside the repository: tooltips are not committed."""
+    return Path.home() / ".cache" / "next-up" / "req-tooltips"
+
+
+def resolve_req_cache(flag) -> tuple[Path, str]:
+    """(folder, where it came from): --req-cache, else the NEXTUP_REQ_CACHE environment variable, else the default folder."""
+    if flag:
+        return Path(flag), "--req-cache"
+    env = os.environ.get(REQ_CACHE_ENV)
+    if env:
+        return Path(env), REQ_CACHE_ENV
+    return default_req_cache(), "default folder"
+
+
+def req_cache_has_files(folder) -> bool:
+    try:
+        return Path(folder).is_dir() and any(Path(folder).glob("*.json"))
+    except OSError:
+        return False
+
+
+def shown_path(path) -> str:
+    """The folder with the user's home folder written as ~, so notes read the same on every machine."""
+    p = str(path)
+    home = str(Path.home())
+    return "~" + p[len(home):] if home and p.startswith(home) else p
+
+
+def req_cache_skip_note(folder, how) -> str:
+    return (f"the required level check for dungeon drops was skipped: no tooltip files in {shown_path(folder)} ({how}), so every "
+            f"drop counts whatever level it needs. Fill that folder (tools/owned-tooltip-cache --dungeon-loot), or give "
+            f"--req-cache DIR or set {REQ_CACHE_ENV}.")
+
+
+def req_cache_gap_note(unknown: int, total: int, folder) -> str:
+    return (f"{unknown} of {total} dungeon drops have no required level in {shown_path(folder)}; those count whatever level they "
+            f"need (tools/owned-tooltip-cache --dungeon-loot fetches the missing ones).")
+
+
 def _tooltip_req_level(req_cache, item_id):
     """Required level from a Wowhead Forever tooltip file <id>.json in req_cache, read only for this field (fix 7).
 
@@ -139,6 +184,15 @@ def gear_inputs(*, gearsnap: Path, character: str, set_name: str, weights: Path,
             holy = _gear_inputs(ah, set_name=holy_set, weights=holy_weights, tmp_dir=sub, **args)
             holy["notes"] = [n for n in holy["notes"] if n not in out["notes"]]
             out["holy"] = holy
+        if req_cache is not None:
+            seen: dict = {}
+            for sub in (out, out.get("holy") or {}):
+                for d in sub.get("dungeons") or []:
+                    for x in d.get("drops") or []:
+                        seen[(d["name"], x["name"])] = seen.get((d["name"], x["name"]), True) and not x["req"]
+            unknown = sum(1 for v in seen.values() if v)
+            if unknown:
+                out["notes"].append(req_cache_gap_note(unknown, len(seen), req_cache))
         return out
 
 

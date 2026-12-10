@@ -78,7 +78,9 @@ def main(argv=None) -> int:
     g.add_argument("--pawn-lua", help="Pawn's ClassicHawsJon.lua (Interface/AddOns/Pawn, read in memory): score the Paladin "
                    "Retribution gear with Pawn's Forever HawsJon Ret scale instead of --weights")
     g.add_argument("--req-cache", help="folder of Wowhead Forever tooltip files <id>.json, read only for the required level "
-                   "of dungeon drops (fix 7); it does not change item stats")
+                   "of dungeon drops (fix 7); it does not change item stats. Default (fix 7b): the NEXTUP_REQ_CACHE "
+                   "environment variable, else ~/.cache/next-up/req-tooltips; fill it with tools/owned-tooltip-cache "
+                   "--dungeon-loot. With no tooltip files there, the drop rule is skipped and a Note says so")
     g.add_argument("--holy-weights", help="Holy weights profile for the Holy auction and dungeon numbers "
                    "(default: tools/ah-upgrades-weights/zygor-holy.json)")
     g.add_argument("--forever-data", default=str(HERE / "ah-upgrades-data"))
@@ -133,6 +135,8 @@ def main(argv=None) -> int:
         if a.weights and a.pawn_lua:
             raise parse.ParseError("--weights and --pawn-lua are two ways to name the scale; give one")
         if a.weights or a.pawn_lua or a.prices or a.items_cache:
+            req_dir, req_how = gear_mod.resolve_req_cache(a.req_cache)
+            req_ok = gear_mod.req_cache_has_files(req_dir)
             with tempfile.TemporaryDirectory(prefix="next-up-pawn-") as wdir:
                 pawn_path = None
                 if a.pawn_lua:
@@ -166,9 +170,11 @@ def main(argv=None) -> int:
                     owned_cache=Path(a.owned_cache) if a.owned_cache else None,
                     holy_weights=Path(a.holy_weights) if a.holy_weights else HERE / "ah-upgrades-weights" / "zygor-holy.json",
                     holy_set=c.get("holy_set", "Holy"),
-                    req_cache=Path(a.req_cache) if a.req_cache else None)
+                    req_cache=req_dir if req_ok else None)
                 if gear is not None:
                     gear["scale_note"] = scale_note
+                    if not req_ok:
+                        gear["notes"].append(gear_mod.req_cache_skip_note(req_dir, req_how))
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear}
         res = rank.rank_actions(bundle, c, now, top=a.top)
         res["notes"] = save_notes + res["notes"] + [f"guide parser: {w}" for w in warnings]

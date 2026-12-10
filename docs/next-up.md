@@ -81,6 +81,12 @@ dungeon whose upgrades all need a higher level gets no gear credit. The why line
 the dungeon is suggested for: "heal it" (Holy) or "run it as Ret". The required level comes from the tooltip cache
 (`Requires Level`); an item with no known required level counts as equippable.
 
+Required-level folder (fix 7b, 2026-12-10): the drop rule always runs. next-up reads the tooltip files from `--req-cache DIR`,
+else the `NEXTUP_REQ_CACHE` environment variable, else `~/.cache/next-up/req-tooltips` (your profile folder on Windows; outside the
+repository, nothing is committed). Fill it by hand with `python3 tools/owned-tooltip-cache --dungeon-loot` (one public GET per
+missing boss loot item; `--dry-run` lists them first). With no tooltip files there, the rule is skipped and a `Note:` line says
+so; a folder that lacks some drops gets a `Note:` with the count. A drop with no required level counts as equippable.
+
 In-game window (fix 5): `python3 scripts/next-up-handoff.py write --addon-dir <...>/NextUp --note reload -- <the next-up
 arguments>` runs the ranker once and writes the ranked rows (class, title, where, why, notice), the notes and the save time
 into `NextUpData.lua` (schema 2); a refused run writes the reason and no rows. After `/reload` the addon shows them in a

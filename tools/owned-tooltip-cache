@@ -15,6 +15,14 @@ headers, no retries. A failed fetch is reported and the exit code is 1. The outp
 repository: cached tooltips are not committed.
 
 Then give next-up --owned-cache OWNED_CACHE_DIR.
+
+Dungeon loot (fix 7b): with --dungeon-loot the same fetcher fills the required-level cache, which next-up reads by default
+from ~/.cache/next-up/req-tooltips (or NEXTUP_REQ_CACHE, or --req-cache). It needs no save files:
+
+    python3 tools/owned-tooltip-cache --dungeon-loot [--out DIR] [--dry-run]
+
+Every boss loot item id in the dungeon data (tools/ah-upgrades-data/dungeons.json, or --forever-data DIR) that has no file in
+the output folder is fetched the same way (one public GET each, no retries). --out defaults to the folder next-up reads.
 """
 from __future__ import annotations
 
@@ -80,16 +88,58 @@ def fetch(iid: int, bonus: int | None, timeout: float = 30.0) -> bytes:
     return data
 
 
+def dungeon_loot_ids(forever_data: Path) -> list[int]:
+    """Every boss loot item id in the dungeon data, sorted, for the required-level cache."""
+    doc = json.loads((forever_data / "dungeons.json").read_text(encoding="utf-8"))
+    ids = {int(l["item_id"]) for d in doc["dungeons"] for b in d.get("bosses") or [] for l in b.get("loot") or []}
+    return sorted(ids)
+
+
+def fetch_dungeon_loot(forever_data: Path, out: Path, dry_run: bool, fetcher=None) -> int:
+    fetcher = fetcher or fetch
+    ids = dungeon_loot_ids(forever_data)
+    todo = [i for i in ids if not (out / f"{i}.json").exists()]
+    print(f"dungeon loot items: {len(ids)}; tooltip files missing from {out}: {len(todo)}")
+    failed = 0
+    for iid in todo:
+        if dry_run:
+            print(f"would fetch {iid}.json")
+            continue
+        try:
+            data = fetcher(iid, None)
+        except (OSError, urllib.error.URLError, ValueError) as e:
+            failed += 1
+            print(f"FAILED {iid}.json: {e}")
+            continue
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"{iid}.json").write_bytes(data)
+        print(f"cached {iid}.json")
+    return 1 if failed else 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gearsnap", required=True, type=Path)
-    ap.add_argument("--aiqh", required=True, type=Path)
+    ap.add_argument("--gearsnap", type=Path)
+    ap.add_argument("--aiqh", type=Path)
+    ap.add_argument("--dungeon-loot", action="store_true", help="fill the required-level cache with the dungeon loot tooltips "
+                    "instead of owned items (needs no --gearsnap/--aiqh)")
+    ap.add_argument("--forever-data", type=Path, default=HERE / "ah-upgrades-data")
     ap.add_argument("--character")
     ap.add_argument("--item-csv", type=Path, help="Wago Item.csv, to tell gear from other items")
     ap.add_argument("--items-cache", type=Path, help="existing item cache; owned items already in it are not fetched")
-    ap.add_argument("--out", required=True, type=Path, help="folder for the fetched tooltips (outside the repository)")
+    ap.add_argument("--out", type=Path, help="folder for the fetched tooltips (outside the repository); with --dungeon-loot "
+                    "the default is the folder next-up reads")
     ap.add_argument("--dry-run", action="store_true", help="list what would be fetched, fetch nothing")
     a = ap.parse_args(argv)
+    if a.dungeon_loot:
+        out = a.out or gear_mod.resolve_req_cache(None)[0]
+        try:
+            return fetch_dungeon_loot(a.forever_data, out, a.dry_run)
+        except (OSError, KeyError, ValueError) as e:
+            print(f"owned-tooltip-cache: {e}", file=sys.stderr)
+            return 2
+    if not (a.gearsnap and a.aiqh and a.out):
+        ap.error("--gearsnap, --aiqh and --out are required (or use --dungeon-loot)")
     ah = gear_mod._ah()
     try:
         owned = owned_gear(ah, a.gearsnap, a.aiqh, a.character, a.item_csv)
