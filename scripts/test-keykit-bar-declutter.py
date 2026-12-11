@@ -53,16 +53,16 @@ local function check(c, msg) if not c then fail(msg) end end
 ------------------------------------------------------------------ fixtures
 local P = "BOTTOM,ElvUIParent,BOTTOM,"
 -- 1.26 positions for Wesso (three centered blocks, 24 px horizontal gutters, no Ctrl).
-local FULL2, COMPACT2 = P .. "-255,139", P .. "-442,4"
+local FULL2, COMPACT2 = P .. "-255,130", P .. "-442,4"
 local STANCE_FULL, STANCE_COMPACT = P .. "510,226", P .. "0,199"
 local PLAYER_MOVER, PLAYER_CAST = P .. "-136,230", P .. "-136,216"
 -- Account movers in the 059f4bb shape (20:05 PT, after Shift-Left: bar 2 and the
 -- stance bar on the compact spots), with the other bars at Wesso's 1.26 spots.
 local function liveMovers()
   return {
-    ElvAB_1 = P .. "0,139", ElvAB_3 = P .. "0,52", ElvAB_4 = P .. "255,139",
+    ElvAB_1 = P .. "0,130", ElvAB_3 = P .. "0,52", ElvAB_4 = P .. "255,130",
     ElvAB_5 = P .. "255,52", ElvAB_6 = P .. "-117,4", ElvAB_7 = P .. "234,4",
-    ElvAB_8 = P .. "-255,52", ElvAB_9 = P .. "510,139", ElvAB_10 = P .. "510,52",
+    ElvAB_8 = P .. "-255,52", ElvAB_9 = P .. "510,130", ElvAB_10 = P .. "510,52",
     ElvAB_2 = COMPACT2, ShiftAB = STANCE_COMPACT, PetAB = P .. "0,226",
     ElvUF_PlayerMover = PLAYER_MOVER, ElvUF_PlayerCastbarMover = PLAYER_CAST,
     ElvUF_TargetCastbarMover = P .. "136,216", ElvUF_PetMover = P .. "-400,230",
@@ -72,14 +72,14 @@ end
 -- 1.26 tags (layout version 8, block count in the tag).
 local function tags(kind)
   local n = kind == "full" and "3" or "2"
-  local t = { barPet = 2, bar6 = "8full", bar7 = "8full" }
-  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5" }) do t[b] = "8full" .. n end
-  t.bar2 = kind == "full" and "8full3" or "8compact"
-  t.stanceBar = t.bar2
+  local t = { barPet = 2, bar6 = "9full", bar7 = "9full" }
+  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5" }) do t[b] = "9full" .. n end
+  t.bar2 = kind == "full" and "9full3" or "9compact"
+  t.stanceBar = (kind == "full" and "8full3" or "8compact")  -- stance keeps layout version 8
   if kind == "full" then
-    t.bar8, t.bar9, t.bar10 = "8full3", "8full3", "8full3"
+    t.bar8, t.bar9, t.bar10 = "9full3", "9full3", "9full3"
   else
-    t.bar9, t.bar10 = "8full2", "8full2"
+    t.bar9, t.bar10 = "9full2", "9full2"
   end
   return t
 end
@@ -292,7 +292,7 @@ if scenario == "wesso_live" or scenario == "wesso_noclear" or scenario == "retic
   check(moverStore.ShiftAB == STANCE_FULL, "ShiftAB not healed to full: " .. tostring(moverStore.ShiftAB))
   local sp = table.concat(setPoints, ",")
   check(sp:find("ElvAB_2") and sp:find("ShiftAB"), "SetMoverPoints not called for healed movers: " .. sp)
-  check(KeyKitCharDB.barsPlaced.bar2 == "8full3" and KeyKitCharDB.barsPlaced.stanceBar == "8full3", "tags changed")
+  check(KeyKitCharDB.barsPlaced.bar2 == "9full3" and KeyKitCharDB.barsPlaced.stanceBar == "8full3", "tags changed")
   local n = 0 for _ in ipairs(moverWrites) do n = n + 1 end
   check(n == 2, "expected 2 mover writes (ElvAB_2, ShiftAB), got " .. table.concat(moverWrites, ","))
 elseif scenario == "dragged" then
@@ -306,7 +306,7 @@ elseif scenario == "shiftleft" then
   check(moverStore.ShiftAB == STANCE_COMPACT, "form class ShiftAB not healed to compact")
   check(#moverWrites == 2, "expected 2 mover writes, got " .. table.concat(moverWrites, ","))
 elseif scenario == "fresh" then
-  check(KeyKitCharDB and KeyKitCharDB.barsPlaced.bar2 == "8full3", "fresh character bar2 not placed")
+  check(KeyKitCharDB and KeyKitCharDB.barsPlaced.bar2 == "9full3", "fresh character bar2 not placed")
 end
 
 ------------------------------------------------------------------ Apply

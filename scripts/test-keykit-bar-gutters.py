@@ -5,10 +5,12 @@ Paladin (formless, no Ctrl) uses the `full` / 3-block table. After version 8:
 
 - Horizontal gutters between the three blocks are at least 24 UI px.
 - Vertical gutters (between the two 2-row bars, and above the consumable row)
-  stay 12. y stays 52 / 139. Block top is at most 214.
+  stay 12 above the utility row. KeyKit 1.41 (layout version 9): the gap between
+  the two 2-row bars of a block is 3, the slot spacing: upper y 130, lower y 52,
+  block top 205.
 - Stance and pet sit at y 226; stance and hidden Ctrl bars at x 510 (mover
   written even while the Ctrl bars are disabled). Pet stays at 0,226.
-- BAR_LAYOUT_VERSION and STANCE_LAYOUT_VERSION are 8 (tags 8full3 / 8full).
+- BAR_LAYOUT_VERSION is 9 (tags 9full3 / 9full); STANCE_LAYOUT_VERSION stays 8.
 - buttonSize 36, buttonSpacing 3, 6 buttons per row, backdrop/showGrid and
   placeholders are unchanged. ElvUF_* movers are never written.
 
@@ -36,13 +38,14 @@ BLOCK_W = 6 * 36 + 5 * 3  # 231
 BLOCK_H = 36 + 3 + 36     # 75
 UTIL_H = 36
 HGUTTER = 24
-VGUTTER = 12
-BLOCK_TOP_MAX = 214
+VGUTTER = 12      # above the utility row (unchanged)
+ROWGAP = 3        # between the two 2-row bars of a block = buttonSpacing (KeyKit 1.41)
+BLOCK_TOP_MAX = 205
 STANCE_PET_Y = 226
 STANCE_CTRL_X = 510
 CTRL_X = STANCE_CTRL_X
 WANT_SHIFT, WANT_PLAIN, WANT_ALT = -255, 0, 255
-WANT_UPPER, WANT_LOWER = 139, 52
+WANT_UPPER, WANT_LOWER = 130, 52
 
 HARNESS = r"""
 local dir = arg[1]
@@ -160,10 +163,10 @@ local util6x, util6y = xy("ElvAB_6"); local util7x, util7y = xy("ElvAB_7")
 
 check(sx == -255 and px == 0 and ax == 255,
   ("centers Shift %s Plain %s Alt %s, want -255 0 255"):format(tostring(sx), tostring(px), tostring(ax)))
-check(su == 139 and pu == 139 and au == 139, "upper bars not all at y 139")
+check(su == 130 and pu == 130 and au == 130, "upper bars not all at y 130")
 check(sl == 52 and pl == 52 and al == 52, "lower bars not all at y 52")
-check(cx == 510 and cu == 139 and cl == 52,
-  ("Ctrl bars at %s,%s / %s, want 510,139 / 52"):format(tostring(cx), tostring(cu), tostring(cl)))
+check(cx == 510 and cu == 130 and cl == 52,
+  ("Ctrl bars at %s,%s / %s, want 510,130 / 52"):format(tostring(cx), tostring(cu), tostring(cl)))
 check(E.db.actionbar.bar9.enabled == false and E.db.actionbar.bar10.enabled == false,
   "Ctrl bars must stay disabled on Paladin")
 check(stanceY == 226, "stance y = " .. tostring(stanceY) .. ", want 226")
@@ -172,7 +175,7 @@ check(petX == 0 and petY == 226, "pet at " .. tostring(store.PetAB) .. ", want "
 check(util6x == -117 and util6y == 4 and util7x == 234 and util7y == 4, "utility row moved")
 
 -- Gutters from the placed movers (buttonSize 36, spacing 3, 6 per row).
-local W, H, UH, HG, VG = 231, 75, 36, 24, 12
+local W, H, UH, HG, VG, RG = 231, 75, 36, 24, 12, 3
 local function gap(a_right, b_left) return b_left - a_right end
 local shift_right, plain_left = sx + W/2, px - W/2
 local plain_right, alt_left = px + W/2, ax - W/2
@@ -181,12 +184,12 @@ check(g_sp >= HG, "gutter Shift-Plain = " .. tostring(g_sp) .. ", want >= 24")
 check(g_pa >= HG, "gutter Plain-Alt = " .. tostring(g_pa) .. ", want >= 24")
 local lower_top, upper_bot = sl + H, su
 local g_rows = upper_bot - lower_top
-check(g_rows == VG, "gap between the two rows = " .. tostring(g_rows) .. ", want 12")
+check(g_rows == RG, "gap between the two bars of a block = " .. tostring(g_rows) .. ", want 3 (slot spacing)")
 local util_top = util6y + UH
 local g_util = sl - util_top
 check(g_util == VG, "gap above the consumable row = " .. tostring(g_util) .. ", want 12")
 local block_top = su + H
-check(block_top <= 214, "block top = " .. tostring(block_top) .. ", want <= 214")
+check(block_top <= 205, "block top = " .. tostring(block_top) .. ", want <= 205")
 
 local ab = E.db.actionbar
 for _, b in ipairs({ "bar1", "bar2", "bar3", "bar4", "bar5", "bar8" }) do
@@ -200,12 +203,12 @@ check(ab.bar7.buttonsPerRow == 6 and ab.bar7.buttonSize == 36 and ab.bar7.button
   and ab.bar7.backdrop == false and ab.bar7.showGrid == false, "bar7 shape changed")
 
 local placed = KeyKitCharDB.barsPlaced
-check(placed.bar2 == "8full3" and placed.bar1 == "8full3" and placed.bar8 == "8full3",
-  "block tags " .. tostring(placed.bar2) .. "/" .. tostring(placed.bar1) .. ", want 8full3")
-check(placed.bar6 == "8full" and placed.bar7 == "8full", "utility tags " .. tostring(placed.bar6))
-check(placed.stanceBar == "8full3", "stance tag " .. tostring(placed.stanceBar) .. ", want 8full3")
-check(placed.bar9 == "8full3" and placed.bar10 == "8full3",
-  "hidden Ctrl tags " .. tostring(placed.bar9) .. "/" .. tostring(placed.bar10) .. ", want 8full3")
+check(placed.bar2 == "9full3" and placed.bar1 == "9full3" and placed.bar8 == "9full3",
+  "block tags " .. tostring(placed.bar2) .. "/" .. tostring(placed.bar1) .. ", want 9full3")
+check(placed.bar6 == "9full" and placed.bar7 == "9full", "utility tags " .. tostring(placed.bar6))
+check(placed.stanceBar == "8full3", "stance tag " .. tostring(placed.stanceBar) .. ", want 9full3")
+check(placed.bar9 == "9full3" and placed.bar10 == "9full3",
+  "hidden Ctrl tags " .. tostring(placed.bar9) .. "/" .. tostring(placed.bar10) .. ", want 9full3")
 check(placed.barPet == 2, "pet layout version tag " .. tostring(placed.barPet) .. ", want 2")
 
 -- Second login: already on 8, no further mover writes.
@@ -257,7 +260,7 @@ def assert_source() -> None:
     if not ver or (int(ver.group(1)), int(ver.group(2))) < (1, 26):
         fail('KeyKit.toc must have "## Version: 1.26" or later')
     src = KEYKIT.read_text(encoding="utf-8")
-    for name, want in (("BAR_LAYOUT_VERSION", 8), ("STANCE_LAYOUT_VERSION", 8)):
+    for name, want in (("BAR_LAYOUT_VERSION", 9), ("STANCE_LAYOUT_VERSION", 8)):
         v = re.search(rf"^local {name} = (\d+)", src, re.M)
         if not v or int(v.group(1)) != want:
             fail(f"{name} = {v.group(1) if v else '?'}, want {want}")
@@ -288,8 +291,8 @@ def assert_source() -> None:
     if g_sp < HGUTTER or g_pa < HGUTTER:
         fail(f"source gutters Shift-Plain={g_sp}, Plain-Alt={g_pa}, want >= {HGUTTER}")
     g_rows = su - (sl + BLOCK_H)
-    if g_rows != VGUTTER:
-        fail(f"source gap between rows = {g_rows}, want {VGUTTER}")
+    if g_rows != ROWGAP:
+        fail(f"source gap between the two bars of a block = {g_rows}, want {ROWGAP}")
     g_util = sl - (4 + UTIL_H)
     if g_util != VGUTTER:
         fail(f"source gap above consumable row = {g_util}, want {VGUTTER}")
