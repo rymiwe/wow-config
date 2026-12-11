@@ -18,7 +18,9 @@ KeyKitCharDB = {
 ["pendingSlots"] = {
 },
 ["appliedProfileId"] = "forever-paladin-holy-optimal-43",
-["formsActive"] = false,
+["direct"] = {
+["ALT-H"] = true,
+},
 ["undo"] = {
 ["profile"] = "Holy Optimal paladin, level 43",
 ["set"] = 2,
@@ -39,15 +41,17 @@ KeyKitCharDB = {
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
-["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
 ["Q"] = "ACTIONBUTTON8",
-["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 ["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
+["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 },
-["char"] = "Wesso-",
+["direct"] = {
+["ALT-H"] = true,
+},
 ["slots"] = {
 {
 ["id"] = 5589,
@@ -197,7 +201,7 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[33] = {
+[94] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
@@ -217,16 +221,16 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[57] = {
-["id"] = 25780,
+[29] = {
+["id"] = 19941,
 ["kind"] = "spell",
 },
 [30] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[90] = {
-["id"] = 642,
+[47] = {
+["id"] = 2800,
 ["kind"] = "spell",
 },
 [53] = {
@@ -237,31 +241,27 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[47] = {
-["id"] = 2800,
+[90] = {
+["id"] = 642,
 ["kind"] = "spell",
 },
 [56] = {
 ["id"] = 5627,
 ["kind"] = "spell",
 },
-[29] = {
-["id"] = 19941,
+[57] = {
+["id"] = 25780,
 ["kind"] = "spell",
 },
-[94] = {
+[33] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
 },
-["direct"] = {
-["ALT-H"] = true,
-},
+["char"] = "Wesso-",
 },
 ["pendingBinds"] = {
 },
 ["formPagingSaved"] = "",
-["direct"] = {
-["ALT-H"] = true,
-},
+["formsActive"] = false,
 }
