@@ -18,9 +18,6 @@ KeyKitCharDB = {
 ["pendingSlots"] = {
 },
 ["appliedProfileId"] = "forever-paladin-holy-optimal-43",
-["direct"] = {
-["ALT-H"] = true,
-},
 ["undo"] = {
 ["profile"] = "Holy Optimal paladin, level 43",
 ["set"] = 2,
@@ -201,9 +198,9 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[94] = {
-["id"] = 4,
-["kind"] = "macro",
+[48] = {
+["id"] = 10324,
+["kind"] = "spell",
 },
 [46] = {
 ["id"] = 4,
@@ -213,9 +210,9 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[48] = {
-["id"] = 10324,
-["kind"] = "spell",
+[94] = {
+["id"] = 4,
+["kind"] = "macro",
 },
 [96] = {
 ["id"] = 4,
@@ -259,6 +256,9 @@ nil,
 },
 },
 ["char"] = "Wesso-",
+},
+["direct"] = {
+["ALT-H"] = true,
 },
 ["pendingBinds"] = {
 },
