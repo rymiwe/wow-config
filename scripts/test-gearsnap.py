@@ -246,8 +246,8 @@ def assert_quest_fallback() -> None:
 
 def assert_toc_version() -> None:
     toc = TOC.read_text(encoding="utf-8")
-    if not re.search(r"^## Version: 1\.3\s*$", toc, re.M):
-        fail("GearSnap.toc Version must be 1.3 after equipment-set snapshots")
+    if not re.search(r"^## Version: 1\.4\s*$", toc, re.M):
+        fail("GearSnap.toc Version must be 1.4 after the logout empty-read guard")
 
 
 SETS_HARNESS = r"""
@@ -370,6 +370,82 @@ def assert_missing_equipment_set_api() -> None:
         fail(f"missing C_EquipmentSet output differs:\n{out.stdout}")
 
 
+LOGOUT_HARNESS = r"""
+function CreateFrame()
+  local f = {}
+  function f:RegisterEvent() end
+  function f:SetScript(kind, fn) handler = fn end
+  return f
+end
+local loaded = true
+local worn = { [1] = "|cff1eff00|Hitem:7719:::::::::::::|h[Placeholder Helm]|h|r",
+               [16] = "|cff1eff00|Hitem:287005:::::::::::::|h[Placeholder Blade]|h|r" }
+function GetInventoryItemLink(unit, slot) if not loaded then return nil end return worn[slot] end
+function UnitName() return "Tester" end
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitRace() return "Undead", "Scourge" end
+function UnitFactionGroup() return "Horde" end
+function UnitLevel() return 43 end
+function GetRealmName() return "" end
+local now = 1797030849
+function time() return now end
+C_QuestLog = { GetAllCompletedQuestIDs = function() if not loaded then return {} end return { 2, 8, 96078 } end }
+C_EquipmentSet = {
+  GetEquipmentSetIDs = function() return { 1, 2 } end,
+  GetEquipmentSetInfo = function(id) return ({ "Holy", "Retribution" })[id] end,
+  GetItemIDs = function(id) if not loaded then return {} end return { [1] = 7719, [16] = 287005 } end,
+}
+dofile(LUA_PATH)
+local key = "Tester - Forever"
+local function summary(tag)
+  local rec = GearSnapDB[key]
+  local wornN, setN = 0, 0
+  for slot = 1, 19 do if rec.slots[slot] then wornN = wornN + 1 end end
+  for _, set in pairs(rec.sets or {}) do for slot = 1, 19 do if set[slot] then setN = setN + 1 end end end
+  print(string.format("%s worn=%d sets=%d completed=%d time=%d",
+    tag, wornN, setN, #rec.completedQuests, rec.time))
+end
+handler(nil, "PLAYER_ENTERING_WORLD")
+summary("login")
+-- Real logout: the character is already unloaded, so gear, sets and completed quests read empty.
+loaded = false
+now = 1797033586
+handler(nil, "PLAYER_LOGOUT")
+summary("logout_unloaded")
+-- Back in the world with nothing readable and no earlier data for another character: still saved.
+GearSnapDB = {}
+handler(nil, "PLAYER_ENTERING_WORLD")
+summary("fresh_empty")
+-- A real change to an empty set of gear is still recorded once data is readable again.
+loaded = true
+for k in pairs(worn) do worn[k] = nil end
+C_EquipmentSet.GetItemIDs = function() return {} end
+handler(nil, "PLAYER_EQUIPMENT_CHANGED")
+summary("unequipped_all_but_quests")
+"""
+
+
+def assert_logout_keeps_last_good() -> None:
+    lua = shutil.which("lua") or shutil.which("lua5.1") or shutil.which("luajit")
+    if not lua:
+        print("test-gearsnap: lua not found, skipping the logout check")
+        return
+    with tempfile.TemporaryDirectory() as td:
+        harness = Path(td) / "logout.lua"
+        harness.write_text(f'LUA_PATH = "{LUA.as_posix()}"\n' + LOGOUT_HARNESS, encoding="utf-8")
+        out = subprocess.run([lua, str(harness)], capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        fail(f"logout harness failed:\n{out.stdout}\n{out.stderr}")
+    want = [
+        "login worn=2 sets=4 completed=3 time=1797030849",
+        "logout_unloaded worn=2 sets=4 completed=3 time=1797030849",
+        "fresh_empty worn=0 sets=0 completed=0 time=1797033586",
+        "unequipped_all_but_quests worn=0 sets=0 completed=3 time=1797033586",
+    ]
+    if out.stdout.splitlines() != want:
+        fail("logout harness output differs:\n" + out.stdout)
+
+
 def main() -> None:
     assert_toc()
     assert_toc_version()
@@ -379,6 +455,7 @@ def main() -> None:
     assert_quest_fallback()
     assert_equipment_sets()
     assert_missing_equipment_set_api()
+    assert_logout_keeps_last_good()
     print("test-gearsnap: ok")
 
 if __name__ == "__main__":
