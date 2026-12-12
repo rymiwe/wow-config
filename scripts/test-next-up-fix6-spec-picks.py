@@ -24,6 +24,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from next_up_floor_off import constants_path as floor_off_constants
+
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "scripts" / "fixtures" / "next-up" / "fix6"
 W = FIX / "world"
@@ -39,7 +41,7 @@ def run() -> dict:
     args = [sys.executable, str(CLI), "--gearsnap", str(W / "GearSnap.lua"), "--aiqh", str(W / "AIQuestHelper.lua"),
             "--character", "Testy", "--pawn-lua", str(FIX / "pawn-ret-weights.lua"), "--forever-data", str(W / "forever-data"),
             "--prices", str(W / "tsm_AppData.lua"), "--items-cache", str(W / "items-cache"), "--item-csv", str(W / "Item.csv"),
-            "--now", str(NOW), "--top", "10", "--out", "json"]
+            "--constants", floor_off_constants(), "--now", str(NOW), "--top", "10", "--out", "json"]
     r = subprocess.run(args, capture_output=True, text=True, check=False)
     if r.returncode != 0:
         fail(f"next-up failed ({r.returncode}): {r.stderr}")

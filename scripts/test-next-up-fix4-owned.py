@@ -20,6 +20,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from next_up_floor_off import constants_path as floor_off_constants
+
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "scripts" / "fixtures" / "next-up" / "fix4"
 WORLD = FIX / "world"
@@ -37,7 +39,7 @@ def run(owned: bool) -> str:
             "--character", "Testy", "--pawn-lua", str(FIX / "pawn-ret-weights.lua"),
             "--forever-data", str(WORLD / "forever-data"), "--prices", str(WORLD / "tsm_AppData.lua"),
             "--items-cache", str(WORLD / "items-cache"), "--item-csv", str(WORLD / "Item.csv"),
-            "--now", str(NOW), "--top", "8"]
+            "--constants", floor_off_constants(), "--now", str(NOW), "--top", "8"]
     if owned:
         args += ["--owned-cache", str(FIX / "owned-cache")]
     r = subprocess.run(args, capture_output=True, text=True, check=False)

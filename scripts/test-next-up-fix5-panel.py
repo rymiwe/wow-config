@@ -29,6 +29,8 @@ from contextlib import redirect_stdout
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
+from next_up_floor_off import constants_path as floor_off_constants
+
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "scripts" / "fixtures" / "next-up"
 CLI = ROOT / "tools" / "next-up"
@@ -49,7 +51,7 @@ W4 = FIX / "fix4" / "world"
 WORLD_B = ["--gearsnap", W4 / "GearSnap.lua", "--aiqh", W4 / "AIQuestHelper.lua", "--character", "Testy",
            "--pawn-lua", FIX / "fix4" / "pawn-ret-weights.lua", "--forever-data", W4 / "forever-data",
            "--prices", W4 / "tsm_AppData.lua", "--items-cache", W4 / "items-cache", "--item-csv", W4 / "Item.csv",
-           "--now", NOW, "--top", 8]
+           "--constants", floor_off_constants(), "--now", NOW, "--top", 8]
 E = FIX / "fix5" / "empty"
 WORLD_EMPTY = ["--gearsnap", E / "GearSnap-empty.lua", "--aiqh", E / "AIQuestHelper-empty.lua", "--character", "Testy", "--now", NOW]
 
