@@ -102,6 +102,15 @@ def _row(cls, kind, title, where, why, score, detail=None, notice=None) -> dict:
             "detail": detail or {}, "notice": notice}
 
 
+def ah_pick_clears_floor(p: dict, c: dict) -> bool:
+    """An AH pick is worth a P3 line only when its gain clears ah_min_gain Pawn points and, over a worn item that scores
+    above zero, ah_min_gain_pct of that item's score. An empty or zero-score slot has only the point floor."""
+    if p["gain"] < c["ah_min_gain"]:
+        return False
+    base = p.get("baseline") or 0.0
+    return base <= 0 or p["gain"] / base >= c["ah_min_gain_pct"]
+
+
 # ---------------------------------------------------------------- quest resolution
 
 def _with_ui(row: dict, **ui) -> dict:
@@ -398,6 +407,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                 for p in sorted(g["ah"], key=lambda p: (-p["gpg"], p["price_c"], p["name"])):
                     if p.get("id") is not None and logged(f"item:{p['id']}"):
                         continue  # fix 8: you got it in game (logged by the window after this save)
+                    if not ah_pick_clears_floor(p, c):
+                        continue
                     if p["slot"] in seen_slots or spent + p["price_c"] > budget:
                         continue
                     seen_slots.add(p["slot"])
@@ -408,8 +419,6 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
             if not picks:
                 continue
             cav = []
-            if max(p["gain"] for p in picks) < 5:
-                cav.append("small gains")
             if g.get("ah_unknown_baseline"):
                 cav.append(f"{g['ah_unknown_baseline']} candidates have no known baseline and show no gain")
             pick_txt = [f"{p['name']} {money(p['price_c'])} (+{p['gain']:.2f} over {p['replaces']})" for p in picks]

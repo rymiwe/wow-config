@@ -9,6 +9,8 @@
   "p0_set_swap_min_in_bags": 2,
   "gold_reserve_c": 20000,
   "ah_top_picks": 3,
+  "ah_min_gain": 5.0,
+  "ah_min_gain_pct": 0.10,
   "travel_minutes": {
     "same_zone": 2,
     "same_continent": 8,

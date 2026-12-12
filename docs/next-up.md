@@ -74,6 +74,14 @@ Ranking changes (fix 6, 2026-12-09):
   gear inputs there is nothing to compare, so no dungeon row. Not known: dungeon quests you could still pick up (the
   Forever data does not link quests to dungeons); `not_evaluated` says so.
 
+Auction upgrade floor (2026-12-12): an auction pick gets a line only when it is a real upgrade. Its gain must be at least
+`ah_min_gain` (5.0) Pawn points and, over a worn item that scores above zero, at least `ah_min_gain_pct` (0.10, so 10%) of
+that item's score. An empty or zero-score slot has only the `ah_min_gain` floor. The floor applies before the one-pick-per-slot
+rule, so a weak pick does not block a real one in the same slot. `ah_top_picks` (3) is now a cap, not a target: a list shows
+only the picks that clear the floor, and a spec with none gets no auction row. The old `Caveat: small gains` is gone, since
+small gains no longer reach the list. Both numbers live in `tools/next-up-data/constants.json`; `tools/ah-upgrades` passes
+each pick's baseline score (`baseline`) through for the percent check.
+
 Dungeon level rule (fix 7, 2026-12-09): no lower level bound, so a low dungeon (for example Scarlet Monastery) is a candidate
 on its upgrades alone. The upper bound depends on the spec: Holy (healer) allows dungeons whose minimum level is up to your
 level + 4, Ret up to +1 (`dungeon_upper` in the constants). Only drops with required level <= your level + 1 are counted; a

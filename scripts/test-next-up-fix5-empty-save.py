@@ -23,6 +23,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+from next_up_floor_off import constants_path as floor_off_constants
+
 ROOT = Path(__file__).resolve().parent.parent
 FIXES = ROOT / "scripts" / "fixtures" / "next-up"
 W = FIXES / "fix4" / "world"
@@ -39,7 +41,8 @@ def run(gs: Path, aiqh: Path, *extra) -> subprocess.CompletedProcess:
     args = [sys.executable, str(CLI), "--gearsnap", str(gs), "--aiqh", str(aiqh), "--character", "Testy",
             "--pawn-lua", str(FIXES / "fix4" / "pawn-ret-weights.lua"), "--forever-data", str(W / "forever-data"),
             "--prices", str(W / "tsm_AppData.lua"), "--items-cache", str(W / "items-cache"),
-            "--item-csv", str(W / "Item.csv"), "--now", str(NOW), "--top", "8", "--out", "json"]
+            "--item-csv", str(W / "Item.csv"), "--constants", floor_off_constants(), "--now", str(NOW), "--top", "8",
+            "--out", "json"]
     return subprocess.run(args + [str(x) for x in extra], capture_output=True, text=True, check=False)
 
 

@@ -970,7 +970,7 @@ def run(a) -> dict:
             rows.append({
                 "id": p["item_id"], "name": rec["name"], "slot": slot_label(target), "req": rec["required_level"],
                 "target": target, "replaces": replaces_text(target, base[name], worn),
-                "price": p["min_buyout_c"], "n": p["num_auctions"], "gain": round(g, 3),
+                "price": p["min_buyout_c"], "n": p["num_auctions"], "gain": round(g, 3), "baseline": round(b, 3),
                 "gpg": round(gpg, 3), "suffix_unknown": rec["random_suffix"],
                 "proc_not_scored": bool(rec.get("chance_on_hit") or worn_proc),
             })
