@@ -5,7 +5,7 @@ Runs the real Core.lua, Profiles.lua and KeyKit.lua under a mocked WoW and
 ElvUI API (Lua 5.1) and fires ADDON_LOADED and PLAYER_LOGIN, as:
 
 - Wesso (Paladin, formless, no Ctrl profile): three blocks centered on x 0,
-  Shift -255, Plain 0, Alt 255 (upper bars y 139, lower y 52), stance 510,226,
+  Shift -255, Plain 0, Alt 255 (upper bars y 130, lower y 52 since KeyKit 1.41), stance 510,226,
   24 px horizontal gutters, vertical still 12 (KeyKit 1.26, layout version 8). The first 1.26 login places
   every bar again whatever its saved position, including a stale or dragged one.
 - A Hunter on a Ctrl profile: four blocks, Shift -351, Plain -117, Alt 117,
@@ -56,7 +56,7 @@ local PLAYER_MOVER, PLAYER_CAST = at(-136, 230), at(-136, 216)
 local UTIL6, UTIL7, PET = at(-117, 4), at(234, 4), at(0, 226)
 -- Row positions by block count: Shift upper/lower, Plain, Alt, Ctrl.
 local ROW = {
-  [3] = { shift = -255, plain = 0, alt = 255, ctrl = 510, stance = at(510, 226), uy = 139, ly = 52 },
+  [3] = { shift = -255, plain = 0, alt = 255, ctrl = 510, stance = at(510, 226), uy = 130, ly = 52 },
   [4] = { shift = -351, plain = -117, alt = 117, ctrl = 351, stance = at(351, 199), uy = 121, ly = 43 },
 }
 local function rowMovers(n)
@@ -90,15 +90,15 @@ local cfg = {
 }
 -- 1.26 tags as SetupBars writes them.
 local function tags126(n)
-  local t = { barPet = 2, bar6 = "8full", bar7 = "8full" }
-  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5", "bar2", "bar8" }) do t[b] = "8full" .. n end
-  t.bar9, t.bar10 = "8full" .. n, "8full" .. n
-  t.stanceBar = "8full" .. n
+  local t = { barPet = 2, bar6 = "9full", bar7 = "9full" }
+  for _, b in ipairs({ "bar1", "bar3", "bar4", "bar5", "bar2", "bar8" }) do t[b] = "9full" .. n end
+  t.bar9, t.bar10 = "9full" .. n, "9full" .. n
+  t.stanceBar = "8full" .. n  -- stance keeps layout version 8
   return t
 end
 local function compactTags126()
-  return { barPet = 2, bar6 = "8full", bar7 = "8full", bar1 = "8full2", bar3 = "8full2", bar4 = "8full2",
-           bar5 = "8full2", bar2 = "8compact", stanceBar = "8compact", bar9 = "8full2", bar10 = "8full2" }
+  return { barPet = 2, bar6 = "9full", bar7 = "9full", bar1 = "9full2", bar3 = "9full2", bar4 = "9full2",
+           bar5 = "9full2", bar2 = "9compact", stanceBar = "8compact", bar9 = "9full2", bar10 = "9full2" }
 end
 local function compactMovers()
   local m = baseMovers(4)          -- Plain -117 / Alt 117 are the form classes' spots
@@ -250,7 +250,7 @@ elseif cfg.expectN == 2 then
   check(store.ElvAB_1 == at(-117, 121) and store.ElvAB_4 == at(117, 121), "form class Plain/Alt moved: "
     .. tostring(store.ElvAB_1) .. " / " .. tostring(store.ElvAB_4))
   check(ab.bar8.enabled == false and ab.bar2.buttonsPerRow == 4, "form class compact Shift bar changed")
-  check(KeyKitCharDB.barsPlaced.bar2 == "8compact", "form class bar 2 tag " .. tostring(KeyKitCharDB.barsPlaced.bar2))
+  check(KeyKitCharDB.barsPlaced.bar2 == "9compact", "form class bar 2 tag " .. tostring(KeyKitCharDB.barsPlaced.bar2))
 else
   local n = cfg.expectN
   local r = ROW[n]
@@ -279,7 +279,7 @@ else
     check(d.buttons == 12 and d.buttonsPerRow == 6 and d.buttonSize == 36 and d.buttonSpacing == 3
       and d.backdrop == false and d.showGrid == false and d.point == "TOPLEFT", b .. " shape changed")
   end
-  check(KeyKitCharDB.barsPlaced.bar2 == "8full" .. n and KeyKitCharDB.barsPlaced.stanceBar == "8full" .. n,
+  check(KeyKitCharDB.barsPlaced.bar2 == "9full" .. n and KeyKitCharDB.barsPlaced.stanceBar == "8full" .. n,
     "tags " .. tostring(KeyKitCharDB.barsPlaced.bar2) .. "/" .. tostring(KeyKitCharDB.barsPlaced.stanceBar))
 end
 io.stdout:write(("%s: writes [%s]\n"):format(scenario, table.concat(writes, ",")))
@@ -305,7 +305,7 @@ def assert_source() -> int:
     if not m or (int(m.group(1)), int(m.group(2))) < (1, 21):
         fail(f"KeyKit.toc version {m.group(0) if m else '?'} < 1.21"); bad += 1
     src = KEYKIT.read_text()
-    for name, want in (("BAR_LAYOUT_VERSION", 8), ("STANCE_LAYOUT_VERSION", 8), ("PET_LAYOUT_VERSION", 2)):
+    for name, want in (("BAR_LAYOUT_VERSION", 9), ("STANCE_LAYOUT_VERSION", 8), ("PET_LAYOUT_VERSION", 2)):
         v = re.search(rf"^local {name} = (\d+)", src, re.M)
         if not v or int(v.group(1)) != want:
             fail(f"{name} = {v.group(1) if v else '?'}, want {want}"); bad += 1
