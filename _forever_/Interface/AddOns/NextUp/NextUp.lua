@@ -372,7 +372,7 @@ local function layout()
       if #v.lines > 0 then
         y = place(text, nil, nil, y, 0)
         for _, l in ipairs(v.lines) do
-          y = place("    - " .. esc(l.text), l.hint, l.entry, y, 16)
+          y = place("    - " .. esc(l.text), l.clickable and l.hint or nil, l.entry, y, 16)
         end
       else
         y = place(text, v.hint, v.entry, y, 0)

@@ -37,7 +37,28 @@
     "P1": 2,
     "P2": 1,
     "P3": 1,
-    "P4": 2
+    "P4": 2,
+    "P5": 1
+  },
+  "bags": {
+    "_note": "Bag cleanup (fix 9). min_slots / min_ah_c: the row appears only when it frees that many slots or an AH total that big. ah_min_total_c / ah_ratio: a stack goes to the AH when it is worth that much and beats the vendor price by that factor. ah_outlier_ratio: a lone minimum buyout this many times above the recent market value is ignored for the market value. potion_outdated_levels: a potion this many levels below you is outdated when a better one of its kind is in the bags. keep_consumable_count: food, drink and potions are kept up to this many of one kind. keep_item_ids: never named (the Hearthstone). class_reagents are Classic ids [Classic?], unverified on Forever.",
+    "min_slots": 3,
+    "min_ah_c": 10000,
+    "ah_min_total_c": 800,
+    "ah_ratio": 1.25,
+    "ah_outlier_ratio": 2.0,
+    "potion_outdated_levels": 20,
+    "keep_consumable_count": 20,
+    "list_max": 6,
+    "keep_item_ids": [6948],
+    "class_reagents": {
+      "PALADIN": [17033, 21177],
+      "SHAMAN": [17030],
+      "MAGE": [17020, 17031, 17032],
+      "PRIEST": [17028, 17029],
+      "ROGUE": [5140, 5530],
+      "WARLOCK": [6265]
+    }
   },
   "p4_hide_if_run_within_hours": 24,
   "guide_max_progress": 0.75,

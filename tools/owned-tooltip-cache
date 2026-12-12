@@ -16,6 +16,14 @@ repository: cached tooltips are not committed.
 
 Then give next-up --owned-cache OWNED_CACHE_DIR.
 
+Bag items (fix 9): with --bag-items the same fetcher fills the folder the bag cleanup row reads (--out, default the folder
+next-up reads: --bag-cache, else NEXTUP_BAG_CACHE, else ~/.cache/next-up/bag-tooltips). It needs only --aiqh:
+
+    python3 tools/owned-tooltip-cache --bag-items --aiqh AIQuestHelper.lua [--items-cache DIR] [--owned-cache DIR] [--out DIR] [--dry-run]
+
+Every item in the AI Quest Helper bag list (worn items too: an equipped bag decides whether a spare bag is spare) that has no
+file in --out, --items-cache, --owned-cache or the required-level folder is fetched the same way (one public GET each, no retries).
+
 Dungeon loot (fix 7b): with --dungeon-loot the same fetcher fills the required-level cache, which next-up reads by default
 from ~/.cache/next-up/req-tooltips (or NEXTUP_REQ_CACHE, or --req-cache). It needs no save files:
 
@@ -37,6 +45,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import next_up_bags as bags_mod  # noqa: E402
 import next_up_gear as gear_mod  # noqa: E402
 import next_up_parse as parse  # noqa: E402
 
@@ -117,12 +126,39 @@ def fetch_dungeon_loot(forever_data: Path, out: Path, dry_run: bool, fetcher=Non
     return 1 if failed else 0
 
 
+def fetch_bag_items(aiqh_path: Path, out: Path, folders: list, dry_run: bool, fetcher=None) -> int:
+    """Fetch the tooltip of each AI Quest Helper bag item that has no <id>.json in out or in any of the folders."""
+    fetcher = fetcher or fetch
+    bags = parse.parse_aiqh(parse.read_lua_file(aiqh_path)["AIQuestHelperDB"])["bags"]
+    have = [out] + [Path(f) for f in folders if f]
+    todo = [b for b in bags if not any((f / f"{b['id']}.json").exists() for f in have)]
+    print(f"bag items: {len(bags)}; tooltip files missing: {len(todo)}")
+    failed = 0
+    for b in todo:
+        if dry_run:
+            print(f"would fetch {b['id']}.json  ({b['name']})")
+            continue
+        try:
+            data = fetcher(b["id"], None)
+        except (OSError, urllib.error.URLError, ValueError) as e:
+            failed += 1
+            print(f"FAILED {b['id']}.json ({b['name']}): {e}")
+            continue
+        out.mkdir(parents=True, exist_ok=True)
+        (out / f"{b['id']}.json").write_bytes(data)
+        print(f"cached {b['id']}.json  ({b['name']})")
+    return 1 if failed else 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gearsnap", type=Path)
     ap.add_argument("--aiqh", type=Path)
     ap.add_argument("--dungeon-loot", action="store_true", help="fill the required-level cache with the dungeon loot tooltips "
                     "instead of owned items (needs no --gearsnap/--aiqh)")
+    ap.add_argument("--bag-items", action="store_true", help="fill the bag cleanup tooltip folder with the AI Quest Helper bag items "
+                    "(needs --aiqh only)")
+    ap.add_argument("--owned-cache", type=Path, help="with --bag-items: an owned-item folder whose files are not fetched again")
     ap.add_argument("--forever-data", type=Path, default=HERE / "ah-upgrades-data")
     ap.add_argument("--character")
     ap.add_argument("--item-csv", type=Path, help="Wago Item.csv, to tell gear from other items")
@@ -136,6 +172,15 @@ def main(argv=None) -> int:
         try:
             return fetch_dungeon_loot(a.forever_data, out, a.dry_run)
         except (OSError, KeyError, ValueError) as e:
+            print(f"owned-tooltip-cache: {e}", file=sys.stderr)
+            return 2
+    if a.bag_items:
+        if not a.aiqh:
+            ap.error("--bag-items needs --aiqh")
+        try:
+            return fetch_bag_items(a.aiqh, a.out or bags_mod.resolve_cache(None)[0],
+                                   [a.items_cache, a.owned_cache, gear_mod.resolve_req_cache(None)[0]], a.dry_run)
+        except (parse.ParseError, OSError, KeyError, ValueError) as e:
             print(f"owned-tooltip-cache: {e}", file=sys.stderr)
             return 2
     if not (a.gearsnap and a.aiqh and a.out):
