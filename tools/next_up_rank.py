@@ -10,6 +10,8 @@ Classes, fixed order (a free, instant thing is never outranked by a clever long 
   P2 next zone    the zone with the best level fit and quest volume (ready turn-ins only say where a questline starts)
   P3 shop         auction upgrades within budget
   P4 dungeon      one dungeon that clearly beats the rest in level range, or one row listing the dungeons in range
+  P5 bags         one housekeeping row: what in the bags can go to a vendor, the auction house, the bank or a turn-in (fix 9);
+                  last in order, but its place in the top list is reserved so a long list of quests never cuts it
 Inside P1, P2 and P4: score = value / cost_minutes (spec section 4.3).
 """
 from __future__ import annotations
@@ -17,7 +19,9 @@ from __future__ import annotations
 import re
 from datetime import datetime
 
-CLASS_ORDER = ["P0", "P1", "P2", "P3", "P4"]
+import next_up_bags as bags_mod
+
+CLASS_ORDER = ["P0", "P1", "P2", "P3", "P4", "P5"]
 OBJ_TURNIN = re.compile(r"\bto (?P<npc>[^.]+?)(?: at (?P<place>[^.]+?))? in (?:the )?(?P<zone>[^.]+?)\.?\s*$")
 
 
@@ -579,12 +583,25 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                                           why + ". None clearly beats the others", round(lead["score"], 4), detail),
                                      key="dungeons", lines=dlines, extra="None clearly beats the others"))
 
+    # ---- P5: bag cleanup (fix 9). Only with tooltip files for the bag items (b["bags"]) and a "bags" section in the constants.
+    bag_tri = bags_mod.triage(aiqh, gs, b["bags"], c, money) if b.get("bags") else None
+    if bag_tri:
+        notes += bag_tri["notes"]
+        if bag_tri["emit"]:
+            txt = bags_mod.row_text(bag_tri, money, c["bags"]["list_max"])
+            detail = {k: bag_tri[k] for k in ("vendor", "ah", "bank", "turnin", "slots", "ah_total_c", "kept")}
+            rows.append(_with_ui(_row("P5", "bags", txt["title"], "your bags", txt["why"], None, detail),
+                                 key="bags", lines=txt["lines"], extra=txt["extra"]))
+
     # ---- order, cut, report
     def sort_key(item):
         i, r = item
         return (CLASS_ORDER.index(r["cls"]), 0 if r["cls"] == "P0" else -(r["score"] or 0), i)
     ordered = [r for _i, r in sorted(enumerate(rows), key=sort_key)]
-    shown, hidden = ordered[:top], ordered[top:]
+    bag_rows = [r for r in ordered if r["cls"] == "P5"]
+    others = [r for r in ordered if r["cls"] != "P5"]
+    room = max(top - len(bag_rows), 1) if top >= 2 else top  # fix 9: the bags row keeps its place in the top list
+    shown, hidden = others[:room] + bag_rows, others[room:]
     for i, r in enumerate(shown, 1):
         r["rank"] = i
 

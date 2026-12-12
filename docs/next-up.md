@@ -109,6 +109,41 @@ action shows a small hint saying what one plain left-click does; any other butto
   `Note:`).
 - Needs a full game restart, not `/reload`: the addon gained a file (`NextUpCore.lua`) and a SavedVariable (`NextUpDB`).
 
+Bag cleanup (fix 9, 2026-12-12): one more row class, **P5 bags**, last in order. It names what in your bags can go to a vendor,
+the auction house, the bank or a turn-in, from the AI Quest Helper bag list and quest log, the GearSnap sets, completed quests and
+worn gear, the TSM prices, and the guide text (read in memory only). No network, nothing written. The row keeps its place in the top
+list when --top cuts the others. It shows only when it frees at least `bags.min_slots` (3) slots or `bags.min_ah_c` (1g) of auction
+items; otherwise there is no row. Example row (the window shows one line per bucket; advice only, nothing is sold or moved):
+
+    5  [P5] Free about 16 bag slots (2g 89s 9c more if you auction)
+      - Vendor or toss (4 slots, 34s 65c from vendors): Silk Cloth x20 (30s, vendor beats AH), Mana Potion x2 (2s 40c, outdated mana potion), ...
+      - Sell on the auction house (3 slots, about 2g 89s 9c): Blue Pearl x9 (14s 98c each), Moonberry Juice x19 (4s 88c each), Frost Oil (61s 55c)
+      - Bank for later (6 slots): Amulet of Spirits (Maraudon quest: The Pariah's Instructions), ...
+      - Turn in at the library (3 slots): A Web of Lies: Debunking Myths and Legends, Demons and You, Geomancy: The Stone-Cold Truth
+
+Rules (every number is in `bags` in the constants; a constants file without that section turns the row off). An item is named only when a
+rule says what to do with it; everything else stays, including an item with no tooltip file (counted in a `Note:`).
+- Never named: anything worn, anything in any GearSnap saved set (Holy, Retribution, any name), the Hearthstone, a class reagent
+  (`class_reagents`), an item an active quest uses (a guide link, or an objective with its name), current-tier food, drink and
+  potions, and gear that is in no set (the gear rows judge that).
+- Vendor or toss: a Quest Item whose every guide-linked quest is done and none is active; grey items; a potion
+  `potion_outdated_levels` below you when a better one of its kind is in the bags; a trade good whose vendor price is at least its TSM
+  minimum buyout.
+- Sell on the AH: a tradeable item (not bound, not a quest item, not gear) worth `ah_min_total_c` or more as a stack whose TSM price beats
+  the vendor price by `ah_ratio`; a lone listing more than `ah_outlier_ratio` times the recent market value is priced at the market value;
+  food, drink and potions only beyond `keep_consumable_count`.
+- Bank or turn in: a quest item whose every active quest is for a dungeon you are not at (or at the entrance of); a spare bag (needs 4
+  known equipped bags); library books.
+- Needs: Wowhead Forever tooltip files for the bag items (sell price, Quest Item, Max Stack, required level). They are read from
+  `--bag-cache`, else `NEXTUP_BAG_CACHE`, else `~/.cache/next-up/bag-tooltips`, then --owned-cache, --items-cache and the required-level
+  folder. Fill the first by hand (one public GET per missing item; the NextUp code itself opens no connection):
+
+      python3 tools/owned-tooltip-cache --bag-items --aiqh AIQuestHelper.lua [--items-cache DIR] [--dry-run]
+
+  The item-to-quest links come from `--zygor-guides` ("collect/use/get/bank Name##id" lines); without it nothing is called a completed-quest
+  leftover or a dungeon quest item. Not known: a quest item the guide does not link (for example a one-off quest item) stays in the
+  bags, and the window cannot tell when a line is done (it changes on the next run).
+
 Gear baseline (fix 1, 2026-12-09): gear gains (auction picks, dungeon and quest gains) are scored against the best
 item the target spec (`solo_set`, Retribution) can use in that slot, taken from the worn items, the bags and that
 spec's saved equipment set (`tools/next_up_baseline.py`). GearSnap stores saved sets as plain item ids, so a

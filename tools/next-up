@@ -21,6 +21,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import next_up_bags as bags_mod  # noqa: E402
 import next_up_gear as gear_mod  # noqa: E402
 import next_up_parse as parse  # noqa: E402
 import next_up_rank as rank  # noqa: E402
@@ -54,6 +55,30 @@ def _earlier_save(path, explicit, label, what, empty_time, now, load, time_of, n
     return cand, rec
 
 
+def _bag_inputs(a, aiqh, guide_text, notes):
+    """fix 9: what the bag cleanup reads: tooltip files for the bag items, TSM prices, and item-to-quest links from the guide text.
+    None (no cleanup row, no note) unless some tooltip folder holds files; a missing price file only drops the AH rules."""
+    req_dir, _how = gear_mod.resolve_req_cache(a.req_cache)
+    bag_dir, how = bags_mod.resolve_cache(a.bag_cache)
+    dirs = bags_mod.tooltip_dirs(bag_dir, a.owned_cache, a.items_cache, req_dir)
+    if not dirs:
+        if a.prices:
+            notes.append(f"bag cleanup skipped: no item tooltip files in {gear_mod.shown_path(bag_dir)} ({how}); fill it with "
+                         f"tools/owned-tooltip-cache --bag-items, or give --bag-cache DIR or set {bags_mod.CACHE_ENV}.")
+        return None
+    prices = {}
+    if a.prices:
+        try:
+            _t, records, _n = gear_mod._ah().read_prices(Path(a.prices), a.realm)
+            prices = bags_mod.price_map(records)
+        except Exception as e:  # tools/ah-upgrades raises its own UserError; the gear rows report the same file problem
+            if type(e).__name__ != "UserError":
+                raise
+            notes.append(f"bag cleanup: no prices ({e}); only the rules that need no price ran")
+    return {"tooltips": bags_mod.load_tooltips([b["id"] for b in aiqh["bags"]], dirs), "prices": prices,
+            "links": bags_mod.guide_item_links(guide_text)}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gearsnap", required=True, help="SavedVariables/GearSnap.lua")
@@ -75,6 +100,10 @@ def main(argv=None) -> int:
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--out", choices=["text", "json"], default="text")
     ap.add_argument("--tz", default="America/Los_Angeles", help="zone of the AI Quest Helper snapshot's time text")
+    ap.add_argument("--bag-cache", help="folder of Wowhead Forever tooltip files <id>.json for the items in your bags (fix 9: the "
+                    "bag cleanup row). Default: the NEXTUP_BAG_CACHE environment variable, else ~/.cache/next-up/bag-tooltips; "
+                    "--owned-cache, --items-cache and the required-level folder are read too. Fill it with tools/owned-tooltip-cache "
+                    "--bag-items. With no tooltip files anywhere there is no cleanup row")
     g = ap.add_argument_group("gear numbers (optional; from tools/ah-upgrades)")
     g.add_argument("--weights", help="a weights profile, e.g. tools/ah-upgrades-weights/zygor-ret.json")
     g.add_argument("--pawn-lua", help="Pawn's ClassicHawsJon.lua (Interface/AddOns/Pawn, read in memory): score the Paladin "
@@ -184,8 +213,9 @@ def main(argv=None) -> int:
             else:
                 save_notes.append(f"--nextup-sv {a.nextup_sv} not found; nothing was skipped (the window logs done rows there "
                                   f"after a /reload or logout)")
+        bag_inputs = _bag_inputs(a, aiqh, text if a.zygor_guides else "", save_notes)
         bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear,
-                  "nextup_done": nextup_done}
+                  "nextup_done": nextup_done, "bags": bag_inputs}
         res = rank.rank_actions(bundle, c, now, top=a.top)
         res["notes"] = save_notes + res["notes"] + [f"guide parser: {w}" for w in warnings]
     except (parse.ParseError, OSError, KeyError, ValueError) as e:
