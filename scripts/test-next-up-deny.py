@@ -48,7 +48,7 @@ def lua_files() -> list[Path]:
 
 
 def python_files() -> list[Path]:
-    files = [ROOT / "scripts" / "next-up-handoff.py"]
+    files = [ROOT / "scripts" / "next-up-handoff.py", ROOT / "scripts" / "next-up-watch.py"]
     files += sorted((ROOT / "tools").glob("next_up*.py"))
     cli = ROOT / "tools" / "next-up"
     if cli.exists():
