@@ -13,6 +13,10 @@
 .PARAMETER Cooldown
   Seconds between regenerations. Default 600 (10 minutes).
 
+.PARAMETER Account
+  Account folder name under _forever_/WTF/Account. Needed when more than one folder is there (the watcher then
+  refuses to guess). Passed to the watcher as --account.
+
 .PARAMETER Python
   python.exe to run. Default: the first python on PATH.
 
@@ -29,6 +33,7 @@
 param(
     [string]$TaskName = "wow-config-nextup-watch",
     [int]$Cooldown = 600,
+    [string]$Account,
     [string]$Python,
     [switch]$Uninstall
 )
@@ -69,9 +74,11 @@ if ($LASTEXITCODE -ne 0) { throw "$Python is older than Python 3.10" }
 
 Stop-NextUpWatcher
 
+$accountArg = ""
+if ($Account) { $accountArg = " --account `"$Account`"" }
 $action = New-ScheduledTaskAction `
     -Execute "wscript.exe" `
-    -Argument "`"$vbsPath`" `"$Python`" --cooldown $Cooldown" `
+    -Argument "`"$vbsPath`" `"$Python`" --cooldown $Cooldown$accountArg" `
     -WorkingDirectory $workDir
 
 $trigger = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"

@@ -192,7 +192,7 @@ the first launch:
 python scripts/next-up-watch.py --once --dry-run     what would it write now (writes nothing)
 python scripts/next-up-watch.py --once               regenerate now, ignoring settle and cooldown
 python scripts/next-up-watch.py                      run until stopped
-.\scripts\install-next-up-watch-task.ps1             Windows: hidden scheduled task at logon (-Uninstall removes it)
+.\scripts\install-next-up-watch-task.ps1 [-Account NAME]  Windows: hidden scheduled task at logon (-Uninstall removes it; -Account when WTF/Account has more than one folder)
 ```
 
 Tests: `scripts/test-next-up-watch.py` (fake clock: debounce, cooldown, empty skip, retry; real files: empty check, paths, atomic write).
