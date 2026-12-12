@@ -4,8 +4,8 @@ Advice only. Nothing here clicks, casts, targets, accepts or completes a quest, 
 auction house. `scripts/test-next-up-deny.py` greps every NextUp file for those names and for network, process
 and WTF-write use, and it runs in the pre-commit hook.
 
-Built so far: stages 0 to 2 (the hand-off probe, the parsers, the ranker). There is no watcher, no scheduled
-task and no panel yet.
+Built so far: stages 0 to 2 (the hand-off probe, the parsers, the ranker), the in-game window, and an optional watcher
+(see "Auto-regenerate" below).
 
 ## Stage 2: the ranker
 
@@ -90,7 +90,7 @@ so; a folder that lacks some drops gets a `Note:` with the count. A drop with no
 In-game window (fix 5): `python3 scripts/next-up-handoff.py write --addon-dir <...>/NextUp --note reload -- <the next-up
 arguments>` runs the ranker once and writes the ranked rows (class, title, where, why, notice), the notes and the save time
 into `NextUpData.lua` (schema 2 in fix 5, schema 3 since fix 8); a refused run writes the reason and no rows. After `/reload` the addon shows them in a
-text window (`/nextup` shows or hides it, Escape closes it). Still manual: no scheduled task, watcher or background job.
+text window (`/nextup` shows or hides it, Escape closes it). By hand it is still manual; the optional watcher below does it after every good save.
 
 One-click rows that hide when done (fix 8, 2026-12-10): the handoff now writes schema 3, where each row also carries `key`, `act`
 (what a click does), `done` (when the row is finished), `lines` (one clickable line per auction pick) and `extra`. Each row with an
@@ -170,3 +170,29 @@ the first launch:
    (foreground, stops after `--timeout` seconds or `--max-writes` saves), `/reload` twice in game, then
    `python3 scripts/next-up-handoff.py analyze --log ... --probe-sv ...` says per reload whether the rewrite landed in
    the same reload or one reload later.
+
+## Auto-regenerate (watcher)
+
+`scripts/next-up-watch.py` polls `GearSnap.lua` and `AIQuestHelper.lua` in the account's SavedVariables and regenerates
+`NextUpData.lua` through the same hand-off code, so the list is fresh after a `/reload` (the game writes the files on
+`/reload` and logout; the addon reads the new data file on the next `/reload`).
+
+- Debounce: waits until neither file has changed for 5 s (`--settle`), because the game writes them one after another.
+- Cooldown: at most one run per 600 s (`--cooldown`, 10 minutes). A save inside the cooldown is not dropped: it runs once, with the
+  newest save, when the cooldown ends. A string of rapid `/reload`s makes one run, not many.
+- Empty saves are skipped: the logout save is written after the character is unloaded, so it reads empty. It does not start a cooldown
+  and the old data file stays.
+- Atomic: the file is written to a temp file in the same folder, fsynced, then `os.replace`d. A refused run (no usable save) keeps the old file.
+- Reads only the saved files and the offline caches under `--cache-dir` (default `~/.cache/next-up`: `req-tooltips`, `items-cache`,
+  `owned-cache`, `Item.csv`; a missing one is left out and the ranker says so in a `Note:`). Nothing is fetched; nothing under WTF is written.
+- Log: `<cache-dir>/watch.log` (rotates at 256 KB).
+- Options after `--` go to `tools/next-up` last, for example `-- --character Wesso`.
+
+```
+python scripts/next-up-watch.py --once --dry-run     what would it write now (writes nothing)
+python scripts/next-up-watch.py --once               regenerate now, ignoring settle and cooldown
+python scripts/next-up-watch.py                      run until stopped
+.\scripts\install-next-up-watch-task.ps1             Windows: hidden scheduled task at logon (-Uninstall removes it)
+```
+
+Tests: `scripts/test-next-up-watch.py` (fake clock: debounce, cooldown, empty skip, retry; real files: empty check, paths, atomic write).

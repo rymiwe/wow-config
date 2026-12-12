@@ -127,6 +127,27 @@ local function equipment_sets()
   return out
 end
 
+-- True when a record holds any worn item, set item or completed quest.
+local function has_data(rec)
+  if type(rec) ~= "table" then return false end
+  if type(rec.completedQuests) == "table" and #rec.completedQuests > 0 then return true end
+  if type(rec.slots) == "table" then
+    for slot = FIRST_SLOT, LAST_SLOT do
+      if rec.slots[slot] then return true end
+    end
+  end
+  if type(rec.sets) == "table" then
+    for _, set in pairs(rec.sets) do
+      if type(set) == "table" then
+        for slot = FIRST_SLOT, LAST_SLOT do
+          if set[slot] then return true end
+        end
+      end
+    end
+  end
+  return false
+end
+
 local function snapshot()
   local name = UnitName("player")
   if not name or name == "" then return end
@@ -158,7 +179,14 @@ local function snapshot()
   if sets ~= nil then
     rec.sets = sets
   end
-  GearSnapDB[name .. " - " .. realm] = rec
+  local key = name .. " - " .. realm
+  -- On a real logout (not /reload) Forever fires PLAYER_LOGOUT after the character's gear,
+  -- equipment sets and completed quests are already unloaded, so every slot and quest reads
+  -- empty. Keep the last good record instead of overwriting it with that empty read.
+  if not has_data(rec) and has_data(GearSnapDB[key]) then
+    return
+  end
+  GearSnapDB[key] = rec
 end
 
 local frame = CreateFrame("Frame")

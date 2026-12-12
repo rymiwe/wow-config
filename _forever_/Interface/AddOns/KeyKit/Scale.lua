@@ -57,7 +57,7 @@ local BLOCK_BARS = {
   "ElvAB_1", "ElvAB_2", "ElvAB_3", "ElvAB_4",
   "ElvAB_5", "ElvAB_8", "ElvAB_9", "ElvAB_10",
 }
-local BLOCK_TOP_FALLBACK = 214 -- 3-block upper y 139 + 75
+local BLOCK_TOP_FALLBACK = 205 -- 3-block upper y 130 + 75 (layout version 9)
 
 local pendingScale, pendingCDM, editHooked, placing, queuedCDM
 

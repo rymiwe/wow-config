@@ -562,7 +562,12 @@ end
 --         1.26) widens only the horizontal gutters to 24 px (vertical stays
 --         12). Stride 255, 741 wide, -370.5 to 370.5. Shift -255, Plain 0,
 --         Alt 255. The hidden Ctrl bars keep the next column, 510. Lower y
---         stays 52, upper y stays 139, block top 214. This `full` table is
+--         stays 52, upper y stays 139, block top 214. Version 9 (KeyKit 1.41)
+--         drops the upper bars 9 px, to y 130, so the gap between the Q-row
+--         bar and the F-row bar is 3, the same as the spacing between slots
+--         (lower top 52 + 75 = 127, 127 + 3 = 130). Block top 205. The lower
+--         bars stay at 52, so the 12 px gap above the utility row is unchanged.
+--         This `full` table is
 --         shared by every formless class whose applied profile has no Ctrl
 --         binds (Paladin, Shaman, Priest Discipline/Holy, Mage Fire/Frost,
 --         and low-level Mage Arcane, Priest Shadow and Hunter), not only
@@ -588,9 +593,11 @@ end
 -- Version 6 (KeyKit 1.21) centered the visible blocks. Version 7 (KeyKit 1.25)
 -- set 12 px gutters on the 3-block (`full`) row. Version 8 (KeyKit 1.26)
 -- widens only the 3-block horizontal gutters to 24 px (vertical stays 12).
--- Tags name the block count ("8full3", "8full4", "8compact"), so every bar is
--- placed once again on the first 1.26 login, whatever its saved position.
-local BAR_LAYOUT_VERSION = 8       -- bump to place the bars again, once
+-- Version 9 (KeyKit 1.41) closes the 3-block gap between the two bars of each
+-- block to 3 px (upper y 139 -> 130). full4 and compact are unchanged.
+-- Tags name the block count ("9full3", "9full4", "9compact"), so every bar is
+-- placed once again on the first 1.41 login, whatever its saved position.
+local BAR_LAYOUT_VERSION = 9       -- bump to place the bars again, once
 local BAR_SETUP = {
   -- name = { mover, full = position with 3 blocks, full4 = with 4 blocks (Ctrl
   --          shown), compact = bar 2's position for form classes, row = buttons
@@ -600,20 +607,20 @@ local BAR_SETUP = {
   bar7  = { mover = "ElvAB_7",  full = "BOTTOM,ElvUIParent,BOTTOM,234,4", row = 6 },
   -- Druid Optimal only: the 6-button utility half moves here so page 7 is the cat page.
   bar14 = { mover = "ElvAB_14", full = "BOTTOM,ElvUIParent,BOTTOM,234,4", row = 6, formsDruid = true },
-  bar1  = { mover = "ElvAB_1",  full = "BOTTOM,ElvUIParent,BOTTOM,0,139",
+  bar1  = { mover = "ElvAB_1",  full = "BOTTOM,ElvUIParent,BOTTOM,0,130",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-117,121" },
   bar3  = { mover = "ElvAB_3",  full = "BOTTOM,ElvUIParent,BOTTOM,0,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-117,43" },
-  bar4  = { mover = "ElvAB_4",  full = "BOTTOM,ElvUIParent,BOTTOM,255,139",
+  bar4  = { mover = "ElvAB_4",  full = "BOTTOM,ElvUIParent,BOTTOM,255,130",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,117,121" },
   bar5  = { mover = "ElvAB_5",  full = "BOTTOM,ElvUIParent,BOTTOM,255,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,117,43" },
-  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-255,139",
+  bar2  = { mover = "ElvAB_2",  full = "BOTTOM,ElvUIParent,BOTTOM,-255,130",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-351,121",
             compact = "BOTTOM,ElvUIParent,BOTTOM,-442,4" },
   bar8  = { mover = "ElvAB_8",  full = "BOTTOM,ElvUIParent,BOTTOM,-255,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,-351,43", formless = true },
-  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,510,139",
+  bar9  = { mover = "ElvAB_9",  full = "BOTTOM,ElvUIParent,BOTTOM,510,130",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,351,121", formless = true, ctrl = true },
   bar10 = { mover = "ElvAB_10", full = "BOTTOM,ElvUIParent,BOTTOM,510,52",
             full4 = "BOTTOM,ElvUIParent,BOTTOM,351,43", formless = true, ctrl = true },
