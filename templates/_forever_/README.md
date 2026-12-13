@@ -53,7 +53,7 @@ keep compact bar2 and no bars 8/9/10.
 closes on BLD, the hidden watcher saves the layout to this repo. The Steam
 Deck and ibp only pull it down, with `scripts/sync-forever.sh`.
 
-- **Syncs:** ElvUI layout (account-wide), keybinds, and KeyKit.
+- **Syncs:** ElvUI layout (account-wide), keybinds, KeyKit, and ConfigSync.
 - **Never syncs:** graphics settings (`Config.wtf`), chat history, other addons.
 - **Every account on the machine gets it.** ibp plays Forever on a second
   Battle.net account; the account-wide files go to each account folder.
@@ -62,6 +62,21 @@ Deck and ibp only pull it down, with `scripts/sync-forever.sh`.
 
 Bars changed on the Deck or ibp get replaced at the next sync. The old copy
 is saved first in `_forever_/AddOnBackups/sync-<date-time>/`.
+
+### Other addons' settings: ConfigSync
+
+Settings for third-party addons (CheapUpgrades, AIQuestHelper, TSM, Pawn...)
+live in their own `SavedVariables`, which this repo does not sync. To change
+one on every machine, add a numbered patch to
+`_forever_/Interface/AddOns/ConfigSync/Patches.lua`. ConfigSync applies each
+patch once per account at login (the first install needs a full restart so the
+game finds the addon; later edits to `Patches.lua` need only `/reload`).
+An applied patch never runs again, so a setting changed afterwards in game stays.
+
+- `/cs status` lists the patches, and the notes for any step that was skipped.
+- `/cs run` applies pending patches now.
+- `/cs reapply <id>` runs one patch again.
+- Test: `lua scripts/test-config-sync.lua` (also run by `scripts/keykit-check.sh`).
 
 ### BLD: one-time setup
 

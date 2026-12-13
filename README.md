@@ -114,6 +114,10 @@ Refresh community addons later: `scripts/update-addons.sh --flavor _forever_` /
 the ElvUI install wizard with the X if it appears. Details and dropped CVars:
 [`templates/_forever_/README.md`](templates/_forever_/README.md).
 
+Other addons' settings (CheapUpgrades, AIQuestHelper, TSM, Pawn...) are set by our
+ConfigSync addon from numbered patches; see
+[ConfigSync](templates/_forever_/README.md#other-addons-settings-configsync).
+
 Keeping the Steam Deck and ibp in step with BLD's Forever layout:
 One-time Deck shortcut (adds a desktop icon): `curl -sL https://raw.githubusercontent.com/rymiwe/wow-config/main/scripts/deck-shortcut.sh | bash`
 [Keeping Forever in sync](templates/_forever_/README.md#keeping-forever-in-sync).

@@ -12,6 +12,7 @@
 #   WTF/Account/<ACCOUNT>/bindings-cache.wtf                  keybinds
 #   WTF/Account/<ACCOUNT>/<Realm>/<Char>/bindings-cache.wtf
 #   Interface/AddOns/KeyKit/...                               our KeyKit addon
+#   Interface/AddOns/ConfigSync/...                           our ConfigSync addon (settings patches)
 #
 # What it never touches:
 #   WTF/Config.wtf (graphics/CVars are per machine), per-character ElvUI.lua
@@ -248,10 +249,13 @@ collect_files() {
         "$SRC"/WTF/Account/*/*/*/bindings-cache.wtf; do
         [[ -f "$f" ]] && echo "${f#"$SRC"/}"
     done
-    # KeyKit addon: every file in the folder, any depth.
-    if [[ -d "$SRC/Interface/AddOns/KeyKit" ]]; then
-        (cd "$SRC" && find Interface/AddOns/KeyKit -type f | LC_ALL=C sort)
-    fi
+    # Our addons: every file in the folder, any depth.
+    local addon
+    for addon in KeyKit ConfigSync; do
+        if [[ -d "$SRC/Interface/AddOns/$addon" ]]; then
+            (cd "$SRC" && find "Interface/AddOns/$addon" -type f | LC_ALL=C sort)
+        fi
+    done
     shopt -u nullglob
 }
 
@@ -266,7 +270,7 @@ is_allowed() {
         WTF/Account/*/SavedVariables/ElvUI.lua) [[ "$rel" != WTF/Account/*/*/*/* ]] ;;
         WTF/Account/*/SavedVariables/KeyKit.lua) [[ "$rel" != WTF/Account/*/*/*/* ]] ;;
         */bindings-cache.wtf) [[ "$rel" == WTF/Account/* ]] ;;
-        Interface/AddOns/KeyKit/*) return 0 ;;
+        Interface/AddOns/KeyKit/*|Interface/AddOns/ConfigSync/*) return 0 ;;
         *) return 1 ;;
     esac
 }

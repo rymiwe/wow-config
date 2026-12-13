@@ -110,6 +110,7 @@
 #   account  bindings-cache.wtf
 #   per-char bindings-cache.wtf
 #   Interface/AddOns/KeyKit/              (our own addon)
+#   Interface/AddOns/ConfigSync/          (our own addon; its ConfigSyncDB save stays per machine)
 #
 # Never tracked: WTF/Config.wtf (machine-specific graphics/CVars), per-char
 # SavedVariables/ElvUI.lua (holds chat history), chat-cache.txt, macros, and
@@ -138,7 +139,7 @@ _forever_/WTF/Account/*/*/*/*
 _forever_/WTF/Account/*/*/*/SavedVariables/*
 !_forever_/WTF/Account/*/*/*/SavedVariables/KeyKit.lua
 
-# AddOns: only our own (KeyKit, GearSnap). Third-party addons stay untracked.
+# AddOns: only our own (KeyKit, GearSnap, NextUp, ConfigSync). Third-party addons stay untracked.
 _forever_/Interface/AddOns/*
 !_forever_/Interface/AddOns/KeyKit/
 !_forever_/Interface/AddOns/KeyKit/**
@@ -146,6 +147,8 @@ _forever_/Interface/AddOns/*
 !_forever_/Interface/AddOns/GearSnap/**
 !_forever_/Interface/AddOns/NextUp/
 !_forever_/Interface/AddOns/NextUp/**
+!_forever_/Interface/AddOns/ConfigSync/
+!_forever_/Interface/AddOns/ConfigSync/**
 
 # NextUp: the addon is ours, but NextUpData.lua is generated per machine from the player's own saves and is
 # rewritten every session (scripts/next-up-handoff.py). checkpoint.ps1 stages _forever_/Interface/AddOns, so it
