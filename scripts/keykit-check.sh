@@ -85,4 +85,12 @@ luacheck \
 echo "==> luacheck NextUp Lua"
 luacheck _forever_/Interface/AddOns/NextUp/NextUp.lua
 
+echo "==> luacheck ConfigSync Lua"
+luacheck _forever_/Interface/AddOns/ConfigSync/ConfigSync.lua \
+  _forever_/Interface/AddOns/ConfigSync/Patches.lua \
+  scripts/test-config-sync.lua
+
+echo "==> lua scripts/test-config-sync.lua"
+lua scripts/test-config-sync.lua
+
 echo "keykit-check: ok"
