@@ -93,7 +93,7 @@ def advice_fields(res: dict) -> dict:
         rows.append(row)
     return {
         "status": "ok", "character": str(res.get("character") or ""), "level": int(res.get("level") or 0),
-        "from_sv_time": int((fresh.get("aiqh") or {}).get("time") or 0),
+        "from_sv_time": int((fresh.get("snapshot") or {}).get("time") or 0),
         "prices_time": int((fresh.get("prices") or {}).get("time") or 0),
         "rows": rows, "notes": [_clip(n) for n in (res.get("notes") or [])[:MAX_NOTES]],
         "empty_message": _clip(res.get("empty_message") or "") if not rows else "",

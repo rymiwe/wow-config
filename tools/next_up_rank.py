@@ -1,28 +1,26 @@
 """NextUp ranker: turn parsed saves, guide text and optional gear numbers into a short ordered list.
 
 Pure functions over plain dicts (no files, no clock, no network). Advice only: it names what to do next;
-it never touches the game. Constants (travel minutes, weights, row caps) live in
+it never touches the game. Constants (travel minutes, weights, thresholds) live in
 tools/next-up-data/constants.json, not here.
 
 Classes, fixed order (a free, instant thing is never outranked by a clever long trip):
   P0 fix now      repair, wearing the wrong saved set
-  P1 turn-ins     ready quests whose turn-in is within one same-continent trip
-  P2 next zone    the zone with the best level fit and quest volume (ready turn-ins only say where a questline starts)
   P3 shop         auction upgrades within budget
   P4 dungeon      one dungeon that clearly beats the rest in level range, or one row listing the dungeons in range
   P5 bags         one housekeeping row: what in the bags can go to a vendor, the auction house, the bank or a turn-in (fix 9);
-                  last in order, but its place in the top list is reserved so a long list of quests never cuts it
-Inside P1, P2 and P4: score = value / cost_minutes (spec section 4.3).
+                  last in order, but its place in the top list is reserved so a long list of rows never cuts it
+P1 (quest turn-ins) and P2 (next zone) were dropped on 2026-12-13: Zygor and Questie do the questing and routing. The class
+labels keep their numbers so P3, P4 and P5 mean what they always meant; each shown row still gets a rank 1, 2, 3, ...
+Inside P4: score = value / cost_minutes (spec section 4.3).
 """
 from __future__ import annotations
 
-import re
 from datetime import datetime
 
 import next_up_bags as bags_mod
 
-CLASS_ORDER = ["P0", "P1", "P2", "P3", "P4", "P5"]
-OBJ_TURNIN = re.compile(r"\bto (?P<npc>[^.]+?)(?: at (?P<place>[^.]+?))? in (?:the )?(?P<zone>[^.]+?)\.?\s*$")
+CLASS_ORDER = ["P0", "P3", "P4", "P5"]
 
 
 # ---------------------------------------------------------------- small helpers
@@ -85,14 +83,6 @@ def money(copper: int) -> str:
     return " ".join(p for p in (f"{g}g" if g else "", f"{s}s" if s else "", f"{cc}c" if cc or not (g or s) else "") if p)
 
 
-def coords(zone, x, y, place=None) -> str:
-    if zone and x is not None and y is not None:
-        return f"{zone} {x:.1f}, {y:.1f}"
-    if zone and place:
-        return f"{zone} ({place})"
-    return zone or "location unknown"
-
-
 def plural(n: int, one: str, many: str | None = None) -> str:
     return f"{n} {one if n == 1 else (many or one + 's')}"
 
@@ -111,7 +101,7 @@ def ah_pick_clears_floor(p: dict, c: dict) -> bool:
     return base <= 0 or p["gain"] / base >= c["ah_min_gain_pct"]
 
 
-# ---------------------------------------------------------------- quest resolution
+# ---------------------------------------------------------------- row parts
 
 def _with_ui(row: dict, **ui) -> dict:
     """fix 8: what the in-game window needs to act on a row (act) and to hide it when done (done), plus its own key and,
@@ -140,63 +130,19 @@ def _guide_level_distance(g: dict | None, level: int) -> int:
     return min(abs(level - g["level_min"]), abs(level - g["level_max"]))
 
 
-def _turnin_from_text(q: dict):
-    for o in q.get("objectives") or []:
-        m = OBJ_TURNIN.search(o["text"])
-        if m:
-            return {"npc": m.group("npc").strip(), "place": (m.group("place") or "").strip() or None,
-                    "zone": m.group("zone").strip()}
-    return None
-
-
-def resolve_turnin(q: dict, index: dict, guides_by_title: dict, level: int):
-    entries = list((index.get(q["id"]) or {}).get("turnin") or [])
-    best = None
-    if entries:
-        order = {id(e): i for i, e in enumerate(entries)}
-        best = sorted(entries, key=lambda e: (e["zone"] is None, _guide_level_distance(guides_by_title.get(e["guide"]), level),
-                                              order[id(e)]))[0]
-    base = {"id": q["id"], "title": q["title"], "state": None}
-    if best and best["zone"]:
-        return {**base, "npc": best["npc"], "zone": best["zone"], "x": best["x"], "y": best["y"], "place": None,
-                "source": "guide", "guide": best["guide"], "step": best["step"]}
-    text = _turnin_from_text(q)
-    if text:
-        return {**base, "npc": text["npc"] or (best or {}).get("npc"), "zone": text["zone"], "x": None, "y": None,
-                "place": text["place"], "source": "quest log", "guide": None, "step": None}
-    if best:
-        return {**base, "npc": best["npc"], "zone": None, "x": None, "y": None, "place": None,
-                "source": "guide (no coordinates)", "guide": best["guide"], "step": best["step"]}
-    return None
-
-
 # ---------------------------------------------------------------- guides matched to the log
 
-def _guide_zone(title: str) -> str:
-    t = re.sub(r"\s*\(\d+-\d+\)\s*$", "", title)
-    return t.split("&")[0].strip()
-
-
 def match_guides(quests, guides, completed, c: dict, level: int) -> list[dict]:
+    """The guides whose quests are in your log, most matched first: what the Zygor pointer notice names."""
     log_ids = {q["id"] for q in quests}
     out = []
     for order, g in enumerate(guides):
-        ids, accepts = set(), set()
-        for step in g["steps"]:
-            for a in step["actions"]:
-                ids.add(a["quest_id"])
-                if a["kind"] == "accept" and not a["conditional"]:
-                    accepts.add(a["quest_id"])
+        ids = {a["quest_id"] for step in g["steps"] for a in step["actions"]}
         matched = ids & log_ids
-        if not matched or not ids:
+        if not matched or len(ids & completed) / len(ids) >= c["guide_max_progress"]:
             continue
-        progress = len(ids & completed) / len(ids)
-        if progress >= c["guide_max_progress"]:
-            continue
-        zone = _guide_zone(g["title"])
-        out.append({"title": g["title"], "key": g["key"], "zone": zone, "continent": zone_continent(zone, c),
-                    "matched": len(matched), "progress": round(progress, 3), "open": sorted(accepts - completed - log_ids),
-                    "dist": _guide_level_distance(g, level), "order": order})
+        out.append({"title": g["title"], "key": g["key"], "matched": len(matched), "dist": _guide_level_distance(g, level),
+                    "order": order})
     out.sort(key=lambda m: (-m["matched"], m["dist"], m["order"]))
     return out
 
@@ -204,33 +150,29 @@ def match_guides(quests, guides, completed, c: dict, level: int) -> list[dict]:
 # ---------------------------------------------------------------- the ranker
 
 def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
-    gs, aiqh = b.get("gearsnap") or {}, b["aiqh"]
-    pl = aiqh["player"]
+    gs, snap = b.get("gearsnap") or {}, b["snapshot"]
+    pl = snap["player"]
     level = pl.get("level") or gs.get("level") or 0
     zone = pl.get("zone")
     fps = set((b.get("fdj") or {}).get("flight_points") or ())
     completed = set(gs.get("completed") or ())
     guides = b.get("guides") or []
-    guides_by_title = {g["title"]: g for g in guides}
     gear = b.get("gear")
     zsv = b.get("zygor")
     # fix 8: keys the window logged as done in game (NextUpDB.done) after the save this advice is built on are left out
     done_log = b.get("nextup_done") or {}
-    done_after = aiqh.get("time") or (now - 24 * 3600)
+    done_after = snap.get("time") or (now - 24 * 3600)
 
     def logged(key: str) -> bool:
         t = done_log.get(key)
         return t is not None and t >= done_after
 
-    quests = [q for q in aiqh["quests"] if not logged(f"quest:{q['id']}")]
-    vq, vo = c["value"]["quest_cleared"], c["value"]["quest_open"]
-    step_min = c["minutes_per_quest_step"]
-    caps = c["rows_per_class"]
+    quests = [q for q in snap["quests"] if not logged(f"quest:{q['id']}")]
     suppressed, notes, notices = [], [], []
     rows: list[dict] = []
 
     # ---- P0: repair
-    worn = [g for g in aiqh["gear"] if g["id"]]
+    worn = [g for g in snap["gear"] if g["id"]]
     low = [g for g in worn if g["dur_max"] and g["dur"] is not None and g["dur"] * 100 / g["dur_max"] < c["durability_repair_below_pct"]]
     if low:
         parts = [f"{g['slot']} {g['dur']}/{g['dur_max']} ({round(g['dur'] * 100 / g['dur_max'])}%)" for g in low]
@@ -246,7 +188,7 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
         best_name = max(frac, key=lambda n: (frac[n], n))
         if best_name != solo and frac[best_name] >= c["p0_set_swap_min_worn_fraction"]:
             missing = [i for i in sets[solo] if i and i not in worn_ids]
-            bag_names = {bg["id"]: bg["name"] for bg in aiqh["bags"] if not bg["equipped"]}
+            bag_names = {bg["id"]: bg["name"] for bg in snap["bags"] if not bg["equipped"]}
             in_bags = [i for i in missing if i in bag_names]
             if len(in_bags) >= c["p0_set_swap_min_in_bags"]:
                 names = [bag_names[i] for i in in_bags]
@@ -257,140 +199,13 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                     f"wearing are in your bags ({shown}). Check first: you may have swapped on purpose.",
                     None, {"worn_set": best_name, "in_bags": in_bags, "missing": len(missing)}), key="equip-set"))
 
-    # ---- ready turn-ins
-    ready, unresolved = [], []
-    for q in quests:
-        st = "ready" if q["objectives"] and all(o["done"] for o in q["objectives"]) else (
-            "ready-inferred" if not q["objectives"] else "open")
-        if st == "open":
-            continue
-        r = resolve_turnin(q, b.get("index") or {}, guides_by_title, level)
-        if r is None:
-            unresolved.append(q["title"])
-            continue
-        r["state"] = st
-        ready.append(r)
-    if unresolved:
-        notes.append("ready but no turn-in location in the guide or the quest text: " + ", ".join(unresolved))
-
-    groups: dict = {}
-    for r in ready:
-        groups.setdefault(r["zone"], []).append(r)
-
-    # ---- P1: same-continent turn-ins, one row per zone
-    p1, leftovers = [], []
-    for z, items in groups.items():
-        tm = travel_minutes(zone, z, fps, c)
-        if z and tm <= c["p1_max_travel_minutes"]:
-            n = len(items)
-            p1.append((n * vq / (tm + step_min * n), z, items, tm))
-        else:
-            leftovers.extend(items)
-    p1.sort(key=lambda t: (-t[0], str(t[1])))
-    for score, z, items, tm in p1[:caps["P1"]]:
-        first = next((i for i in items if i["x"] is not None), items[0])
-        inferred = [i["title"] for i in items if i["state"] == "ready-inferred"]
-        where_txt = coords(z, first["x"], first["y"], first["place"])
-        why = ("same zone" if norm_zone(z) == norm_zone(zone) else "same continent") + f", about {tm:g} min"
-        if inferred:
-            why += "; the log lists no objectives for " + ", ".join(inferred) + " (inferred ready)"
-        ids = [i["id"] for i in items]
-        rows.append(_with_ui(
-            _row("P1", "turn-in", "Turn in " + ", ".join(i["title"] for i in items), where_txt, why, round(score, 4),
-                 {"quests": items, "travel_min": tm}),
-            key=f"turnin:{z}", act={"kind": "quest", "quests": ids, "label": ", ".join(i["title"] for i in items), "where": where_txt},
-            done={"quests": ids}))
-    for score, z, items, tm in p1[caps["P1"]:]:
-        suppressed.append(f"turn-ins {z}: beyond the P1 row cap ({caps['P1']})")
-
-    # ---- P2: the best zone to go to next (fix 6). A zone is ranked by the zone itself: how well its level range fits
-    # the player, and how many quests are there to do (in the log or available). Ready turn-ins are breadcrumbs: they
-    # only add a little when they start a questline in a zone that has quests, and are listed as "starts with".
-    matched = match_guides(quests, guides, completed, c, level)
-    recommended = matched[:c["guide_recommend_count"]]
-    zc = c["zone"]
-    log_open = {q["id"] for q in quests if q["id"] not in {r["id"] for r in ready}}
-    crumbs_by_zone: dict = {}
-    crumb_items: dict = {}
-    for r in ready:
-        crumbs_by_zone.setdefault(norm_zone(r["zone"]), []).append(r["title"])
-        crumb_items.setdefault(norm_zone(r["zone"]), []).append(r)
-    cands = []
-    for order, g in enumerate(guides):
-        if g.get("level_min") is None:
-            continue
-        dist = _guide_level_distance(g, level)
-        fit = max(0.0, 1.0 - dist * zc["fit_drop_per_level"])
-        if fit <= 0:
-            continue
-        ids, accepts = set(), set()
-        for step in g["steps"]:
-            for a_ in step["actions"]:
-                ids.add(a_["quest_id"])
-                if a_["kind"] == "accept" and not a_["conditional"]:
-                    accepts.add(a_["quest_id"])
-        if not ids or len(ids & completed) / len(ids) >= c["guide_max_progress"]:
-            continue
-        have = accepts & log_open
-        avail = accepts - completed - {q["id"] for q in quests}
-        volume = len(have) + len(avail)
-        if volume < zc["min_quests"]:
-            continue
-        gzone = _guide_zone(g["title"])
-        parts = [p.strip() for p in re.sub(r"\s*\(\d+-\d+\)\s*$", "", g["title"]).split("&")]
-        if any(logged(f"zone:{p_}") for p_ in parts):
-            continue  # fix 8: you arrived there (logged by the window after this save)
-        crumbs = [t for p_ in parts for t in crumbs_by_zone.get(norm_zone(p_), [])]
-        value = fit * volume * vo + (min(len(crumbs), zc["breadcrumb_cap"]) * zc["breadcrumb_value"] if avail else 0.0)
-        tm = travel_minutes(zone, gzone, fps, c)
-        name = re.sub(r"\s*\(\d+-\d+\)\s*$", "", g["title"])
-        rng = f"{g['level_min']}-{g['level_max']}"
-        if dist == 0:
-            fit_txt = f"level {level} is inside {rng}"
-        else:
-            fit_txt = f"{plural(dist, 'level')} {'below' if level < g['level_min'] else 'above'} the {rng} range"
-        # fix 8: where the zone row's click sets a waypoint: the first breadcrumb turn-in in that zone that has coordinates,
-        # else the guide's first step with coordinates inside that zone (a step elsewhere is a travel stop, not the zone),
-        # else only the map of the zone
-        act = None
-        first_crumb = next((r for p_ in parts for r in crumb_items.get(norm_zone(p_), []) if r["x"] is not None), None)
-        if first_crumb:
-            act = {"kind": "waypoint", "zone": first_crumb["zone"], "x": first_crumb["x"], "y": first_crumb["y"],
-                   "label": first_crumb["title"]}
-        else:
-            step_a = next((a_ for step in g["steps"] for a_ in step["actions"]
-                           if a_.get("x") is not None and a_.get("zone") and norm_zone(a_["zone"]) in {norm_zone(p_) for p_ in parts}),
-                          None)
-            if step_a:
-                act = {"kind": "waypoint", "zone": step_a["zone"], "x": step_a["x"], "y": step_a["y"], "label": f"start of {name}"}
-            else:
-                act = {"kind": "map", "zone": parts[0], "label": name}
-        cands.append((value / (tm + step_min * volume), name, rng, fit_txt, len(have), len(avail), crumbs, tm, gzone, g["title"],
-                      act, parts))
-    cands.sort(key=lambda t: (-t[0], t[9]))
-    notice = None
+    # ---- Zygor pointer: the guide Zygor is on does not match the quest log
+    recommended = match_guides(quests, guides, completed, c, level)[:c["guide_recommend_count"]]
     if zsv and zsv.get("current_guide") and recommended:
         if zsv.get("current_key") not in {m["key"] for m in recommended}:
             names = [f"{m['title']} ({plural(m['matched'], 'quest')})" for m in recommended]
-            notice = (f"Zygor is on {zsv['current_guide']}, which does not match your quest log; the log matches "
-                      + " and ".join(names) + ".")
-            notices.append(notice)
-    for i, (score, name, rng, fit_txt, n_have, n_avail, crumbs, tm, gzone, gtitle, zact, zparts) in enumerate(cands):
-        if i >= caps["P2"]:
-            if i < caps["P2"] + 2:
-                suppressed.append(f"zone {gtitle}: beyond the P2 row cap ({caps['P2']})")
-            elif i == caps["P2"] + 2:
-                suppressed.append(f"{len(cands) - i} more zones: beyond the P2 row cap ({caps['P2']})")
-            continue
-        why = (f"{plural(n_have + n_avail, 'quest')} there ({n_have} in your log, {n_avail} to pick up); {fit_txt}; "
-               f"about {tm:g} min to get there")
-        if crumbs:
-            why += "; starts with: " + ", ".join(crumbs[:3]) + (f" and {len(crumbs) - 3} more" if len(crumbs) > 3 else "")
-        rows.append(_with_ui(
-            _row("P2", "zone", f"Next zone: {name} ({rng})", name, why, round(score, 4),
-                 {"zone": name, "range": rng, "have": n_have, "available": n_avail, "breadcrumbs": crumbs,
-                  "travel_min": tm}, notice=notice),
-            key=f"zone:{name}", act=zact, done={"zones": zparts}))
+            notices.append(f"Zygor is on {zsv['current_guide']}, which does not match your quest log; the log matches "
+                           + " and ".join(names) + ".")
 
     # ---- P3: auction upgrades, one list per spec (fix 6). Each list was scored against that spec's own baseline.
     if gear and gear.get("ah") is not None and pl.get("money") is not None:
@@ -593,7 +408,7 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                                      key="dungeons", lines=dlines, extra="None clearly beats the others"))
 
     # ---- P5: bag cleanup (fix 9). Only with tooltip files for the bag items (b["bags"]) and a "bags" section in the constants.
-    bag_tri = bags_mod.triage(aiqh, gs, b["bags"], c, money) if b.get("bags") else None
+    bag_tri = bags_mod.triage(snap, gs, b["bags"], c, money) if b.get("bags") else None
     if bag_tri:
         notes += bag_tri["notes"]
         if bag_tri["emit"]:
@@ -625,9 +440,8 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
                  "unspent talent point (not in the saved files)", "spells to train (no spell table yet)",
                  "quest XP (skipped in v1)", "vendor and trainer costs (no data)"]
 
-    aiqh_t = aiqh.get("time")
     fresh = {}
-    for name, t in (("aiqh", aiqh_t), ("gearsnap", gs.get("time")), ("prices", (gear or {}).get("price_time"))):
+    for name, t in (("snapshot", snap.get("time")), ("gearsnap", gs.get("time")), ("prices", (gear or {}).get("price_time"))):
         if t:
             age = max(0, now - t)
             fresh[name] = {"time": t, "age_s": age, "label": age_label(age, c)}
@@ -643,9 +457,9 @@ def rank_actions(b: dict, c: dict, now: int, top: int = 5) -> dict:
     }
 
 
-def render_text(res: dict, aiqh_time_text: str | None = None) -> str:
+def render_text(res: dict) -> str:
     out = []
-    fr = res["freshness"].get("aiqh")
+    fr = res["freshness"].get("snapshot")
     head = f"Next up for {res['character']} (L{res['level']})"
     if fr:
         stamp = datetime.fromtimestamp(fr["time"]).strftime("%H:%M")

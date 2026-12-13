@@ -1,10 +1,11 @@
-"""NextUp fix 2: item stats from the AI Quest Helper "Equipped gear" text.
+"""NextUp fix 2: item stats from the worn-gear stat lines in the NextUp snapshot.
 
 BLD's item cache has no <id>_b<bonus>.json suffix files, and some ForeverDB rows (items-gear.json) carry a
 tooltip that leaves stats out (Blightleaf Rope: no armor, no health per 5; Dragonclaw Ring: no health per 5).
-The AI Quest Helper gear text lists every equipped item with its full stat line, suffix included:
-  Back | 7436 | Twilight Cape of the Bandit | ilvl ? | +23 Armor, +3 Agility, +6 Stamina, +7 Attack Power | ...
-  Waist | 273039 | Blightleaf Rope | ilvl ? | +10 Intellect, +28 Armor, +5 Health Per 5 Sec., +7 Spell Power | ...
+The NextUp snapshot (NextUpDB.snapshot.gear, written by NextUpSnapshot.lua from the game's item stats) lists every
+equipped item with its full stat line, suffix included:
+  Back  7436    Twilight Cape of the Bandit  "+23 Armor, +3 Agility, +6 Stamina, +7 Attack Power"
+  Waist 273039  Blightleaf Rope              "+10 Intellect, +28 Armor, +5 Health Per 5 Sec., +7 Spell Power"
 
 This module turns that stat line into the tool's stat keys and writes tooltip-shaped JSON files into a
 temporary items-cache that both the baseline choice (next_up_baseline) and tools/ah-upgrades read, so the
@@ -26,7 +27,7 @@ import shutil
 import re
 from pathlib import Path
 
-# AI Quest Helper summary label -> the Wowhead tooltip line that carries it, so the overlay goes through the
+# stat line label -> the Wowhead tooltip line that carries it, so the overlay goes through the
 # same tools/ah-upgrades parse_tooltip as every other tooltip.
 STAT_WORDS = {
     "strength": "STRENGTH", "agility": "AGILITY", "stamina": "STAMINA", "intellect": "INTELLECT",
@@ -112,7 +113,7 @@ def gear_text_items(gear_rows: list[dict]) -> dict[int, dict]:
     return out
 
 
-GEAR_TEXT_BONUS = 990000001  # private bonus id: "suffix stats from the AIQH gear text, real bonus id unknown"
+GEAR_TEXT_BONUS = 990000001  # private bonus id: "suffix stats from the gear text, real bonus id unknown"
 
 
 def copy_cache_files(src: Path, out_dir: Path, skip=()) -> None:
@@ -125,7 +126,7 @@ def copy_cache_files(src: Path, out_dir: Path, skip=()) -> None:
 def build_overlay_cache(items, gear_rows: list[dict], owned: dict[int, dict],
                         out_dir: Path, base_cache: Path | None,
                         kinds: tuple = ("suffix", "plain")) -> tuple[Path | None, dict, list[str]]:
-    """Temp items-cache = base cache + AIQH gear-text records where the cached record lacks listed stats.
+    """Temp items-cache = base cache + gear-text records where the cached record lacks listed stats.
 
     owned: id -> {"names": set of full owned names, "bonuses": set of bonus ids on owned links}.
     Returns (cache dir or base_cache, suffix_bonus: id -> bonus id to put on the baseline link, notes).
@@ -168,11 +169,11 @@ def build_overlay_cache(items, gear_rows: list[dict], owned: dict[int, dict],
             merged = dict(have)
             merged.update(g["stats"])
             writes[fname] = {"name": g["name"], "tooltip": _marker_html(g["name"], merged),
-                             "_source": "AI Quest Helper equipped gear text"}
+                             "_source": "NextUp snapshot worn gear stats"}
             m = re.fullmatch(r"\d+_b(\d+)\.json", fname)
             if m:
                 suffix_bonus[iid] = int(m.group(1))
-            notes.append(f"stats for {iid} {g['name']} taken from the AI Quest Helper gear text "
+            notes.append(f"stats for {iid} {g['name']} taken from the worn-gear stats in the NextUp snapshot "
                          f"(cached record{' via ' + how if how else ''} lacks {', '.join(missing)})")
     if not writes or not base_cache:
         # Without an external items-cache the AH view is off (it needs --items-cache); do not switch it on.

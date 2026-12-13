@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""NextUp watcher: regenerate NextUpData.lua after the game saves GearSnap and AI Quest Helper.
+"""NextUp watcher: regenerate NextUpData.lua after the game saves GearSnap and NextUp.
 
 Polls the two saved-variable files (stdlib only, no watchdog). The game writes them on /reload and on logout, so:
   - debounce: wait until neither file has changed for --settle seconds (the game writes its files in a burst);
-  - empty saves are skipped: the logout save is written after the character is unloaded (nothing worn, no bags, no
-    quests), and the ranker would fall back to the .bak anyway, so there is nothing new to say;
+  - empty saves are skipped: a GearSnap logout save written after the character is unloaded, or a NextUp.lua with no
+    character in NextUpDB.snapshot (the addon keeps its last good snapshot through logout, so that means it has not
+    captured one yet), and the ranker would fall back to the .bak anyway, so there is nothing new to say;
   - cooldown: at most one regeneration per --cooldown seconds (default 600 = 10 minutes). A change that arrives inside
     the cooldown is not lost: it waits and is regenerated once, with the newest save, when the cooldown ends;
   - the data file is written by next-up-handoff.py: a temp file in the same folder, fsync, then os.replace, so the game
@@ -33,7 +34,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import next_up_parse as parse  # noqa: E402
 
-WATCHED = ("GearSnap.lua", "AIQuestHelper.lua")
+WATCHED = ("GearSnap.lua", "NextUp.lua")
 LOG_LIMIT = 256 * 1024
 RETRY_SECONDS = 30  # a failed write (for example the file is open in the game) is retried after this long
 
@@ -102,12 +103,11 @@ def rank_args(game_dir: Path, account_dir: Path, cache_dir: Path, extra: list) -
     """The tools/next-up arguments, from files that exist; extra goes last so it can override."""
     sv = account_dir / "SavedVariables"
     addons = Path(game_dir) / "_forever_" / "Interface" / "AddOns"
-    args = ["--gearsnap", sv / "GearSnap.lua", "--aiqh", sv / "AIQuestHelper.lua", "--game-dir", game_dir, "--top", "8"]
+    args = ["--gearsnap", sv / "GearSnap.lua", "--nextup-sv", sv / "NextUp.lua", "--game-dir", game_dir, "--top", "8"]
     optional = [
         ("--zygor-sv", sv / "ZygorGuidesViewerForever.lua"),
         ("--zygor-guides", addons / "ZygorGuidesViewerForever" / "Guides-Forever" / "Leveling" / "ZygorLevelingHordeCLASSIC.lua"),
         ("--prices", addons / "TradeSkillMaster_AppHelper" / "AppData.lua"),
-        ("--nextup-sv", sv / "NextUp.lua"),
         ("--req-cache", cache_dir / "req-tooltips"),
         ("--items-cache", cache_dir / "items-cache"),
         ("--owned-cache", cache_dir / "owned-cache"),
@@ -132,16 +132,15 @@ def make_stat(sv: Path):
 
 
 def make_check(sv: Path):
-    """(True, "") when both saves have a character in them; (False, why) for the empty logout save or an unreadable file."""
+    """(True, "") when both saves have a character in them; (False, why) for an empty save or an unreadable file."""
     def check():
         try:
-            aiqh = parse.parse_aiqh(parse.read_lua_file(sv / "AIQuestHelper.lua")["AIQuestHelperDB"])
-            who = aiqh["player"]["name"]
-            gs = parse.parse_gearsnap(parse.read_lua_file(sv / "GearSnap.lua")["GearSnapDB"], who)
+            snap = parse.parse_nextup_snapshot(parse.read_lua_file(sv / "NextUp.lua").get("NextUpDB"))
+            if parse.snapshot_is_empty(snap):
+                return False, "NextUp save has no snapshot yet (NextUpDB.snapshot)"
+            gs = parse.parse_gearsnap(parse.read_lua_file(sv / "GearSnap.lua")["GearSnapDB"], snap["player"]["name"])
         except (parse.ParseError, OSError, KeyError, ValueError) as e:
             return False, f"unreadable ({e})"
-        if parse.aiqh_is_empty(aiqh):
-            return False, "AI Quest Helper save is empty (logout save)"
         if gs is None or parse.gearsnap_is_empty(gs):
             return False, "GearSnap save is empty (logout save)"
         return True, ""

@@ -3,7 +3,6 @@
   "_note": "Every number here is a guess (spec section 4.3) until the text output has been compared with what Ryan actually does. Edit this file, not the code. Zones and entrances marked [Classic?] come from Classic knowledge and are unverified on Forever.",
   "solo_set": "Retribution",
   "holy_set": "Holy",
-  "zone": {"fit_drop_per_level": 0.25, "breadcrumb_value": 0.5, "breadcrumb_cap": 2, "min_quests": 3},
   "durability_repair_below_pct": 25,
   "p0_set_swap_min_worn_fraction": 0.8,
   "p0_set_swap_min_in_bags": 2,
@@ -19,7 +18,6 @@
     "flight_point_bonus": 4,
     "floor": 1
   },
-  "minutes_per_quest_step": 1.5,
   "dungeon_upper": {"holy_levels_above": 4, "ret_levels_above": 1, "drop_req_levels_above": 1},
   "dungeon": {"clear_min_value": 4.0, "clear_ratio": 1.5, "list_max": 5},
   "dungeon_run_minutes": 45,
@@ -27,21 +25,11 @@
   "dungeon_max_levels_above": 0,
   "dungeon_quest_max_levels_above": 3,
   "value": {
-    "quest_cleared": 1.0,
-    "quest_open": 0.4,
     "gear_gain_divisor": 5,
     "dungeon_quest_in_log": 1.5
   },
-  "p1_max_travel_minutes": 8,
   "stale_amber_minutes": 30,
   "stale_red_hours": 24,
-  "rows_per_class": {
-    "P1": 2,
-    "P2": 1,
-    "P3": 1,
-    "P4": 2,
-    "P5": 1
-  },
   "bags": {
     "_note": "Bag cleanup (fix 9). min_slots / min_ah_c: the row appears only when it frees that many slots or an AH total that big. ah_min_total_c / ah_ratio: a stack goes to the AH when it is worth that much and beats the vendor price by that factor. ah_outlier_ratio: a lone minimum buyout this many times above the recent market value is ignored for the market value. potion_outdated_levels: a potion this many levels below you is outdated when a better one of its kind is in the bags. keep_consumable_count: food, drink and potions are kept up to this many of one kind. keep_item_ids: never named (the Hearthstone). class_reagents are Classic ids [Classic?], unverified on Forever.",
     "min_slots": 3,

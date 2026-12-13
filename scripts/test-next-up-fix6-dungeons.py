@@ -43,10 +43,10 @@ def fail(msg: str) -> None:
 
 def world(ret=None, holy=None, quest=True, gear=True):
     gs = parse.parse_gearsnap(parse.read_lua_file(FIX / "GearSnap.lua")["GearSnapDB"], "Testy")
-    aiqh = parse.parse_aiqh(parse.read_lua_file(FIX / "AIQuestHelper.lua")["AIQuestHelperDB"])
-    aiqh["gear"], aiqh["gear"] = [], []
+    snap = parse.parse_nextup_snapshot(parse.read_lua_file(FIX / "NextUp.lua")["NextUpDB"])
+    snap["gear"], snap["gear"] = [], []
     if not quest:
-        aiqh["quests"] = [q for q in aiqh["quests"] if q["zone"] != "Hollow Keep"]
+        snap["quests"] = [q for q in snap["quests"] if q["zone"] != "Hollow Keep"]
     ranges = {"Hollow Keep": (38, 48), "Old Crypt": (38, 48), "Quiet Mine": (38, 48), "Far Keep": (44, 54), "Dead Pit": (20, 30)}
 
     def rows(profile, gains):
@@ -58,7 +58,7 @@ def world(ret=None, holy=None, quest=True, gear=True):
          "price_time": None, "notes": [], "holy": {"profile": "holy", "dungeons": rows("holy", holy), "ah": None, "notes": []}}
     fdj = {"flight_points": set(), "hearth": None,
            "runs": [{"dungeon": "Old Crypt", "last_seen": NOW - 3600}]}
-    return {"gearsnap": gs, "aiqh": aiqh, "zygor": None, "fdj": fdj, "guides": [], "index": {}, "gear": g if gear else None}
+    return {"gearsnap": gs, "snapshot": snap, "zygor": None, "fdj": fdj, "guides": [], "gear": g if gear else None}
 
 
 def dungeon_rows(res):
@@ -94,7 +94,7 @@ def main() -> None:
     r5 = dungeon_rows(rank.rank_actions(world(gear=False), c, NOW, top=12))
     check(not r5, f"(d5) without gear data there is nothing to compare: {[r['title'] for r in r5]}")
     w6 = world()
-    for q in w6["aiqh"]["quests"]:
+    for q in w6["snapshot"]["quests"]:
         if q["zone"] == "Hollow Keep":
             q["level"] = 48
     r6 = dungeon_rows(rank.rank_actions(w6, c, NOW, top=12))

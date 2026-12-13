@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """next-up: rank what to do next in the game from the files the game already saved.
 
-Offline and read-only: it reads saved variables (GearSnap, AI Quest Helper, the guide addon's, the dungeon
+Offline and read-only: it reads saved variables (GearSnap, NextUp's own snapshot, the guide addon's, the dungeon
 journal), optionally the installed guide addon's guide text and gear/price caches, and prints a short ordered
 list. It never talks to the game, never writes a file, and the guide text is read in memory only.
 
-  tools/next-up --gearsnap GearSnap.lua --aiqh AIQuestHelper.lua --zygor-sv ZygorGuidesViewerForever.lua \\
+  tools/next-up --gearsnap GearSnap.lua --nextup-sv NextUp.lua --zygor-sv ZygorGuidesViewerForever.lua \\
       --zygor-guides ZygorLevelingHordeCLASSIC.lua --fdj ForeverDungeonJournal.lua --character Wesso --out text
 """
 from __future__ import annotations
@@ -35,7 +35,7 @@ def _non_empty(rec, is_empty):
     return rec
 
 
-def _earlier_save(path, explicit, label, what, empty_time, now, load, time_of, notes):
+def _earlier_save(path, explicit, label, flag, what, empty_time, now, load, time_of, notes):
     """The latest save is empty (it was written before the character was loaded), so it would give advice from nothing.
     Use the last non-empty save instead: --fallback-* if given, else the game's own <file>.bak. With none, refuse."""
     cand = Path(explicit) if explicit else Path(str(path) + ".bak")
@@ -47,7 +47,7 @@ def _earlier_save(path, explicit, label, what, empty_time, now, load, time_of, n
         raise parse.ParseError(
             f"the {stamp} {label} save in {Path(path).name} is empty ({what}), and there is no earlier non-empty save to use "
             f"({cand.name}: {why}). Advice from an empty save would be wrong, so there is none. Log in, let the game save once the "
-            f"character is in the world (or /reload), or pass --fallback-{'aiqh' if label.startswith('AI') else 'gearsnap'}.") from e
+            f"character is in the world (or /reload), or pass --fallback-{flag}.") from e
     t = time_of(rec)
     age = f"{max(0, now - t) // 60} min old" if t else "age unknown"
     notes.append(f"the {stamp} {label} save in {Path(path).name} is empty ({what}); using the earlier non-empty save "
@@ -55,7 +55,7 @@ def _earlier_save(path, explicit, label, what, empty_time, now, load, time_of, n
     return cand, rec
 
 
-def _bag_inputs(a, aiqh, guide_text, notes):
+def _bag_inputs(a, snap, guide_text, notes):
     """fix 9: what the bag cleanup reads: tooltip files for the bag items, TSM prices, and item-to-quest links from the guide text.
     None (no cleanup row, no note) unless some tooltip folder holds files; a missing price file only drops the AH rules."""
     req_dir, _how = gear_mod.resolve_req_cache(a.req_cache)
@@ -75,31 +75,30 @@ def _bag_inputs(a, aiqh, guide_text, notes):
             if type(e).__name__ != "UserError":
                 raise
             notes.append(f"bag cleanup: no prices ({e}); only the rules that need no price ran")
-    return {"tooltips": bags_mod.load_tooltips([b["id"] for b in aiqh["bags"]], dirs), "prices": prices,
+    return {"tooltips": bags_mod.load_tooltips([b["id"] for b in snap["bags"]], dirs), "prices": prices,
             "links": bags_mod.guide_item_links(guide_text)}
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gearsnap", required=True, help="SavedVariables/GearSnap.lua")
-    ap.add_argument("--aiqh", required=True, help="SavedVariables/AIQuestHelper.lua")
+    ap.add_argument("--nextup-sv", required=True, help="SavedVariables/NextUp.lua: the character snapshot the NextUp addon "
+                    "keeps while you play (NextUpDB.snapshot), and the rows the window logged as done in game (NextUpDB.done, "
+                    "fix 8), which are left out when they were logged after the snapshot")
     ap.add_argument("--fallback-gearsnap", help="an earlier GearSnap.lua to use when --gearsnap holds an empty save "
                     "(default: the game's own <--gearsnap>.bak)")
-    ap.add_argument("--fallback-aiqh", help="an earlier AIQuestHelper.lua to use when --aiqh holds an empty save "
-                    "(default: the game's own <--aiqh>.bak)")
+    ap.add_argument("--fallback-nextup-sv", help="an earlier NextUp.lua to use when --nextup-sv holds no snapshot "
+                    "(default: the game's own <--nextup-sv>.bak)")
     ap.add_argument("--zygor-sv", help="SavedVariables/ZygorGuidesViewerForever.lua")
     ap.add_argument("--zygor-guides", help="installed guide text, e.g. Guides-Forever/Leveling/ZygorLevelingHordeCLASSIC.lua "
                     "(read in memory only, never copied)")
     ap.add_argument("--fdj", help="per-character SavedVariables/ForeverDungeonJournal.lua")
-    ap.add_argument("--character", help="character name (default: the AI Quest Helper snapshot's)")
+    ap.add_argument("--character", help="character name (default: the NextUp snapshot's)")
     ap.add_argument("--zygor-char", help="key in the guide addon's saved variables (default: newest login that starts with the name)")
-    ap.add_argument("--nextup-sv", help="SavedVariables/NextUp.lua written by the NextUp window (fix 8): rows it logged as done "
-                    "in game (NextUpDB.done) after the save the advice is built on are left out")
     ap.add_argument("--constants", default=str(HERE / "next-up-data" / "constants.json"))
     ap.add_argument("--now", type=int, help="unix time for ages (default: the clock)")
     ap.add_argument("--top", type=int, default=5)
     ap.add_argument("--out", choices=["text", "json"], default="text")
-    ap.add_argument("--tz", default="America/Los_Angeles", help="zone of the AI Quest Helper snapshot's time text")
     ap.add_argument("--bag-cache", help="folder of Wowhead Forever tooltip files <id>.json for the items in your bags (fix 9: the "
                     "bag cleanup row). Default: the NEXTUP_BAG_CACHE environment variable, else ~/.cache/next-up/bag-tooltips; "
                     "--owned-cache, --items-cache and the required-level folder are read too. Fill it with tools/owned-tooltip-cache "
@@ -129,21 +128,21 @@ def main(argv=None) -> int:
         c = json.loads(Path(a.constants).read_text(encoding="utf-8"))
         now = a.now if a.now is not None else int(time.time())
         save_notes: list[str] = []
-        aiqh_path = a.aiqh
-        aiqh = parse.parse_aiqh(parse.read_lua_file(aiqh_path)["AIQuestHelperDB"], tz=a.tz)
-        if parse.aiqh_is_empty(aiqh):
-            aiqh_path, aiqh = _earlier_save(
-                aiqh_path, a.fallback_aiqh, "AI Quest Helper", "nothing worn, no bags, money 0, XP 0", aiqh["time"], now,
-                lambda p: _non_empty(parse.parse_aiqh(parse.read_lua_file(p)["AIQuestHelperDB"], tz=a.tz), parse.aiqh_is_empty),
+        nextup_db = parse.read_lua_file(a.nextup_sv).get("NextUpDB")
+        snap = parse.parse_nextup_snapshot(nextup_db)
+        if parse.snapshot_is_empty(snap):
+            _, snap = _earlier_save(
+                a.nextup_sv, a.fallback_nextup_sv, "NextUp", "nextup-sv", "no character in NextUpDB.snapshot", snap["time"], now,
+                lambda p: _non_empty(parse.parse_nextup_snapshot(parse.read_lua_file(p).get("NextUpDB")), parse.snapshot_is_empty),
                 lambda x: x["time"], save_notes)
-        who = a.character or aiqh["player"]["name"]
+        who = a.character or snap["player"]["name"]
         gs_path = a.gearsnap
         gs = parse.parse_gearsnap(parse.read_lua_file(gs_path)["GearSnapDB"], who)
         if gs is None:
             raise parse.ParseError(f"{a.gearsnap}: no single GearSnapDB record for {who!r}")
         if parse.gearsnap_is_empty(gs):
             gs_path, gs = _earlier_save(
-                gs_path, a.fallback_gearsnap, "GearSnap", "no worn or set item in any slot", gs["time"], now,
+                gs_path, a.fallback_gearsnap, "GearSnap", "gearsnap", "no worn or set item in any slot", gs["time"], now,
                 lambda p: _non_empty(parse.parse_gearsnap(parse.read_lua_file(p)["GearSnapDB"], who), parse.gearsnap_is_empty),
                 lambda x: x["time"], save_notes)
         zsv = None
@@ -154,14 +153,13 @@ def main(argv=None) -> int:
         fdj = None
         if a.fdj:
             fdj = parse.parse_dungeon_journal(parse.read_lua_file(a.fdj)["ForeverDungeonJournalCharacterDB"])
-        guides, idx, warnings = [], {}, []
+        guides, warnings = [], []
         if a.zygor_guides:
             try:
                 text = Path(a.zygor_guides).read_text(encoding="utf-8", errors="replace")
             except OSError as e:
                 raise parse.ParseError(f"{a.zygor_guides}: {e}") from e
             guides, warnings = parse.parse_guides(text)
-            idx = parse.index_guides(guides)
         gear = None
         if a.weights and a.pawn_lua:
             raise parse.ParseError("--weights and --pawn-lua are two ways to name the scale; give one")
@@ -176,7 +174,7 @@ def main(argv=None) -> int:
                 elif a.weights:
                     scale_note = f"Ret scale: {Path(a.weights).name} (--weights)"
                 else:
-                    pawn_path, looked = next_up_pawnfind.find_pawn_lua(a.game_dir, near=[a.gearsnap, a.aiqh])
+                    pawn_path, looked = next_up_pawnfind.find_pawn_lua(a.game_dir, near=[a.gearsnap, a.nextup_sv])
                     if pawn_path:
                         scale_note = f"Ret scale: Pawn Forever Retribution from {pawn_path} (found, default)"
                     else:
@@ -197,7 +195,7 @@ def main(argv=None) -> int:
                     gearsnap=Path(gs_path), character=who, set_name=c["solo_set"], weights=weights,
                     forever_data=Path(a.forever_data), now=now, prices=Path(a.prices) if a.prices else None, realm=a.realm,
                     items_cache=Path(a.items_cache) if a.items_cache else None, item_csv=Path(a.item_csv) if a.item_csv else None,
-                    bags=aiqh["bags"], gear_rows=aiqh["gear"],
+                    bags=snap["bags"], gear_rows=snap["gear"],
                     owned_cache=Path(a.owned_cache) if a.owned_cache else None,
                     holy_weights=Path(a.holy_weights) if a.holy_weights else HERE / "ah-upgrades-weights" / "zygor-holy.json",
                     holy_set=c.get("holy_set", "Holy"),
@@ -206,16 +204,9 @@ def main(argv=None) -> int:
                     gear["scale_note"] = scale_note
                     if not req_ok:
                         gear["notes"].append(gear_mod.req_cache_skip_note(req_dir, req_how))
-        nextup_done = {}
-        if a.nextup_sv:
-            if Path(a.nextup_sv).is_file():
-                nextup_done = parse.parse_nextup_done(parse.read_lua_file(a.nextup_sv).get("NextUpDB"))
-            else:
-                save_notes.append(f"--nextup-sv {a.nextup_sv} not found; nothing was skipped (the window logs done rows there "
-                                  f"after a /reload or logout)")
-        bag_inputs = _bag_inputs(a, aiqh, text if a.zygor_guides else "", save_notes)
-        bundle = {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides, "index": idx, "gear": gear,
-                  "nextup_done": nextup_done, "bags": bag_inputs}
+        bag_inputs = _bag_inputs(a, snap, text if a.zygor_guides else "", save_notes)
+        bundle = {"gearsnap": gs, "snapshot": snap, "zygor": zsv, "fdj": fdj, "guides": guides, "gear": gear,
+                  "nextup_done": parse.parse_nextup_done(nextup_db), "bags": bag_inputs}
         res = rank.rank_actions(bundle, c, now, top=a.top)
         res["notes"] = save_notes + res["notes"] + [f"guide parser: {w}" for w in warnings]
     except (parse.ParseError, OSError, KeyError, ValueError) as e:

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""NextUp fix 2, bug 2: an equipped item whose ForeverDB row is missing stats gets them from the AI Quest Helper gear text.
+"""NextUp fix 2, bug 2: an equipped item whose ForeverDB row is missing stats gets them from the worn-gear stats in the NextUp snapshot.
 
 Case modelled on Ash's 3:40 PM save (synthetic ids and names): the Waist slot wears "Cloth Test Rope" (990004).
 The ForeverDB row for it has a stripped tooltip (+10 Intellect and the "damage and healing ... up to 7" line only:
 no armor, no health per 5). The bags hold "Bag Test Belt" (plate, 10.765 for Ret). The item cache has no file for
-990004. The AI Quest Helper equipped-gear text has the full stats (+10 Intellect, +28 Armor, +5 Health Per 5 Sec.,
+990004. The NextUp snapshot's worn-gear stats have the full stats (+10 Intellect, +28 Armor, +5 Health Per 5 Sec.,
 +7 Spell Power).
 
 Checks:
@@ -32,7 +32,7 @@ def fail(msg: str) -> None:
 
 
 def run(tmp: Path) -> str:
-    args = [sys.executable, str(CLI), "--gearsnap", str(FIX / "GearSnap.lua"), "--aiqh", str(FIX / "AIQuestHelper.lua"),
+    args = [sys.executable, str(CLI), "--gearsnap", str(FIX / "GearSnap.lua"), "--nextup-sv", str(FIX / "NextUp.lua"),
             "--character", "Testy", "--weights", str(ROOT / "tools" / "ah-upgrades-weights" / "zygor-ret.json"),
             "--forever-data", str(FIX / "forever-data"), "--prices", str(FIX / "tsm_AppData.lua"),
             "--items-cache", str(FIX / "items-cache"), "--item-csv", str(FIX / "Item.csv"),
@@ -49,11 +49,11 @@ def baseline_back() -> tuple:
     import next_up_baseline as B
     import next_up_parse as P
     ah = G._ah()
-    aiqh = P.parse_aiqh(P.read_lua_file(FIX / "AIQuestHelper.lua")["AIQuestHelperDB"])
-    kw = {"gear_rows": aiqh["gear"]} if "gear_rows" in G.baseline_snapshot.__code__.co_varnames else {}
+    snap = P.parse_nextup_snapshot(P.read_lua_file(FIX / "NextUp.lua")["NextUpDB"])
+    kw = {"gear_rows": snap["gear"]} if "gear_rows" in G.baseline_snapshot.__code__.co_varnames else {}
     with tempfile.TemporaryDirectory() as tmp:
         res = G.baseline_snapshot(
-            ah, gearsnap=FIX / "GearSnap.lua", character="Testy", bags=aiqh["bags"], set_name="Retribution",
+            ah, gearsnap=FIX / "GearSnap.lua", character="Testy", bags=snap["bags"], set_name="Retribution",
             weights=ROOT / "tools" / "ah-upgrades-weights" / "zygor-ret.json", forever_data=FIX / "forever-data",
             items_cache=FIX / "items-cache", item_csv=FIX / "Item.csv", out_dir=Path(tmp), **kw)
         bpath, cache = res[0], (res[3] if len(res) > 3 else FIX / "items-cache")
@@ -80,11 +80,11 @@ def baseline_slot(slot: int) -> tuple:
     import next_up_baseline as B
     import next_up_parse as P
     ah = G._ah()
-    aiqh = P.parse_aiqh(P.read_lua_file(FIX / "AIQuestHelper.lua")["AIQuestHelperDB"])
-    kw = {"gear_rows": aiqh["gear"]} if "gear_rows" in G.baseline_snapshot.__code__.co_varnames else {}
+    snap = P.parse_nextup_snapshot(P.read_lua_file(FIX / "NextUp.lua")["NextUpDB"])
+    kw = {"gear_rows": snap["gear"]} if "gear_rows" in G.baseline_snapshot.__code__.co_varnames else {}
     with tempfile.TemporaryDirectory() as tmp:
         res = G.baseline_snapshot(
-            ah, gearsnap=FIX / "GearSnap.lua", character="Testy", bags=aiqh["bags"], set_name="Retribution",
+            ah, gearsnap=FIX / "GearSnap.lua", character="Testy", bags=snap["bags"], set_name="Retribution",
             weights=ROOT / "tools" / "ah-upgrades-weights" / "zygor-ret.json", forever_data=FIX / "forever-data",
             items_cache=FIX / "items-cache", item_csv=FIX / "Item.csv", out_dir=Path(tmp), **kw)
         bpath, cache = res[0], (res[3] if len(res) > 3 else FIX / "items-cache")
@@ -106,8 +106,8 @@ def main() -> None:
     print(f"Cloth Test Rope stats used: {rope}")
     stats = rope[0] or {}
     if stats.get("ARMOR") != 28 or stats.get("HEALTH_REGENERATION") != 5:
-        fail(f"(b1) Cloth Test Rope should carry ARMOR 28 and HEALTH_REGENERATION 5 from the AI Quest Helper gear "
-             f"text, got {stats}")
+        fail(f"(b1) Cloth Test Rope should carry ARMOR 28 and HEALTH_REGENERATION 5 from the NextUp snapshot worn-gear "
+             f"stats, got {stats}")
     print("test-next-up-fix2-waist: ok")
 
 

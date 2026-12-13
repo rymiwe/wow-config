@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Sibling of install-watch-task.ps1 (which keeps the git checkpoint watcher). This one regenerates
-  NextUpData.lua after the game saves GearSnap and AI Quest Helper (see the header of next-up-watch.py).
+  NextUpData.lua after the game saves GearSnap and NextUp (see the header of next-up-watch.py).
   Runs as the current user, at logon, hidden. Idempotent: re-registers cleanly and stops an older copy first.
 
 .PARAMETER TaskName
@@ -101,7 +101,7 @@ $task = New-ScheduledTask `
     -Trigger $trigger `
     -Settings $settings `
     -Principal $principal `
-    -Description "Regenerate NextUpData.lua when GearSnap / AI Quest Helper are saved (runs scripts/next-up-watch.py hidden)"
+    -Description "Regenerate NextUpData.lua when GearSnap / NextUp are saved (runs scripts/next-up-watch.py hidden)"
 
 Register-ScheduledTask -TaskName $TaskName -InputObject $task -Force | Out-Null
 Write-Host "Registered scheduled task: $TaskName"

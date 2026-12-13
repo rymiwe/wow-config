@@ -43,7 +43,7 @@ def baseline_snapshot(ah, *, gearsnap: Path, character: str, bags: list, set_nam
     if owned_cache and items_cache:
         items_cache = merge_owned_cache(items_cache, owned_cache, Path(out_dir) / "items-cache-owned")
     items_cache, suffix_bonus, gt_notes = apply_gear_text(
-        ah, snap, bags, gear_rows, items_cache, forever_data, item_csv, Path(out_dir) / "items-cache-aiqh")
+        ah, snap, bags, gear_rows, items_cache, forever_data, item_csv, Path(out_dir) / "items-cache-geartext")
     items = baseline.ItemSources(ah, _sources(), items_cache, forever_data, item_csv)
     items.suffix_bonus = suffix_bonus
     w = ah.read_weights([Path(weights)])[0]

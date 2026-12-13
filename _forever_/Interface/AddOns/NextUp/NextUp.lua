@@ -8,18 +8,19 @@
 -- and extra (see NextUpCore.lua).
 -- With schema 2 or 3 a window lists the rows after the first PLAYER_ENTERING_WORLD of a session; /nextup
 -- shows or hides it and Escape closes it. Each row that has an action says in small text what one plain left-click
--- does (set a map waypoint, search the auction house, track a quest, open the map). Every action runs only from
--- that click. Game events only hide rows that are done and write them to NextUpDB.done; they never act. Nothing
+-- does (search the auction house, track a dungeon quest, open the map at a dungeon entrance). Every action runs only
+-- from that click. Game events only hide rows that are done and write them to NextUpDB.done; they never act. Nothing
 -- here runs on a timer, and nothing buys, bids on or posts anything.
 -- On ADDON_LOADED this file records one line per load in NextUpProbeDB.loads:
 --   { t = time(), uptime = GetTime(), seq = ..., generated_at = ... }   (newest last, at most 50)
 -- and prints one chat line after the first PLAYER_ENTERING_WORLD of the session.
--- It reads its own data file and writes its own SavedVariables, nothing else.
+-- It reads its own data file and writes its own SavedVariables, nothing else. NextUpSnapshot.lua (loaded before this
+-- file) keeps the character snapshot in NextUpDB.snapshot; this file only uses NextUpDB.done.
 -- luacheck: globals NextUpProbeDB NextUpDB NextUpData NextUpCore SlashCmdList SLASH_NEXTUP1
--- luacheck: read globals CreateFrame time GetTime UIParent UISpecialFrames tinsert C_Map C_QuestLog C_Item C_SuperTrack
--- luacheck: read globals UiMapPoint TomTom Auctionator AuctionHouseFrame AuctionFrame BrowseName
+-- luacheck: read globals CreateFrame time GetTime UIParent UISpecialFrames tinsert C_Map C_QuestLog C_Item
+-- luacheck: read globals Auctionator AuctionHouseFrame AuctionFrame BrowseName
 -- luacheck: read globals AuctionFrameBrowse_Search
--- luacheck: read globals GetRealZoneText IsModifierKeyDown InCombatLockdown ToggleWorldMap WorldMapFrame AddQuestWatch
+-- luacheck: read globals IsModifierKeyDown InCombatLockdown ToggleWorldMap WorldMapFrame AddQuestWatch
 -- luacheck: read globals GetQuestLogIndexByID
 
 local MAX_LOADS = 50
@@ -45,7 +46,7 @@ local function record_load()
   end
 end
 
--- NextUpDB.done = { ["item:123"] = { t, reason, row }, ["quest:9"] = ..., ["zone:Name"] = ... }: what was seen done, so
+-- NextUpDB.done = { ["item:123"] = { t, reason, row }, ["quest:9"] = ... }: what was seen done, so
 -- the next scripts/next-up run (--nextup-sv) leaves it out and a /reload keeps the row hidden.
 local function done_table()
   NextUpDB = NextUpDB or {}
@@ -186,32 +187,6 @@ local env = {
       return "gone from the log"
     end
     return nil
-  end,
-  in_zone = function(name)
-    return GetRealZoneText ~= nil and NextUpCore.norm(GetRealZoneText()) == NextUpCore.norm(name)
-  end,
-  user_waypoint = function(zone, x, y)
-    local map = find_map(zone)
-    if not (map and C_Map and C_Map.SetUserWaypoint and UiMapPoint and UiMapPoint.CreateFromCoordinates) then
-      return false
-    end
-    if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(map) then
-      return false
-    end
-    if not pcall(function() C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(map, x / 100, y / 100)) end) then
-      return false
-    end
-    if C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
-      pcall(C_SuperTrack.SetSuperTrackedUserWaypoint, true)
-    end
-    return true
-  end,
-  tomtom_waypoint = function(zone, x, y, label)
-    local map = find_map(zone)
-    if not (map and TomTom and TomTom.AddWaypoint) then
-      return false
-    end
-    return pcall(function() TomTom:AddWaypoint(map, x / 100, y / 100, { title = label }) end)
   end,
   track_quest = function(id)
     if C_QuestLog and C_QuestLog.AddQuestWatch then
@@ -453,7 +428,6 @@ end
 -- Events only hide finished rows and write NextUpDB.done; the game is never acted on from here.
 local STATE_EVENTS = {
   "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED",
-  "ZONE_CHANGED_NEW_AREA",
 }
 
 local frame = CreateFrame("Frame")

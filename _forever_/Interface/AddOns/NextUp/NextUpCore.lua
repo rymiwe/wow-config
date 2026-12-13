@@ -4,18 +4,14 @@
 --
 -- Rows come from NextUpData.rows (written by scripts/next-up-handoff.py, schema 3):
 --   { rank, cls, title, where, why, notice, key, extra,
---     act  = { kind = "waypoint", zone, x, y, label }        -- zone row: map waypoint
---          | { kind = "quest", quests = {ids}, label, where } -- turn-in row: track the quest
---          | { kind = "dungeon", quests = {ids}, zone, label } -- track the quest, else open the map at the entrance
---          | { kind = "map", zone, label },
---     done = { quests = {ids} } | { zones = {names} },
+--     act  = { kind = "dungeon", quests = {ids}, zone, label } -- track the quest, else open the map at the entrance
+--     done = { quests = {ids} },
 --     lines = { { key, text, act = { kind = "auction", item, name }, done = { item } } } }  -- one clickable line each
 --
 -- env (all functions; a missing one means the game has no such thing):
 --   now(), print(msg), done_table() -> the NextUpDB.done table, since() -> time the advice is based on,
 --   item_state(id) -> "worn" | "in your bags" | nil,   quest_in_log(id) -> bool,
---   quest_state(id) -> "turned in" | "gone from the log" | nil,   in_zone(name) -> bool,
---   user_waypoint(zone, x, y, label) -> bool, tomtom_waypoint(zone, x, y, label) -> bool, track_quest(id) -> bool,
+--   quest_state(id) -> "turned in" | "gone from the log" | nil,   track_quest(id) -> bool,
 --   open_map(zone) -> bool, ah_open() -> bool, ah_search(name) -> "searched" | "filled" | nil.
 --
 -- Rules this file keeps (Ash: "one press, one cast"): an action runs only from NextUpCore.click, which the window
@@ -109,20 +105,6 @@ function methods:evaluate(spec)
     end
     return all, hits
   end
-  if spec.zones then
-    local any = false
-    for _, name in ipairs(spec.zones) do
-      local key = "zone:" .. tostring(name)
-      if env.in_zone(name) then
-        hits[#hits + 1] = { key, "arrived" }
-        any = true
-      elseif logged_after_save(self, key) then
-        hits[#hits + 1] = { key, "logged" }
-        any = true
-      end
-    end
-    return any, hits
-  end
   return false, hits
 end
 
@@ -175,14 +157,8 @@ function methods:hint(e)
     return "no click action"
   end
   local kind = act.kind
-  if kind == "waypoint" then
-    return "left-click: set a map waypoint"
-  elseif kind == "quest" then
-    return "left-click: track the quest"
-  elseif kind == "auction" then
+  if kind == "auction" then
     return "left-click: search the auction house"
-  elseif kind == "map" then
-    return "left-click: open the map"
   elseif kind == "dungeon" then
     for _, id in ipairs(list(act.quests)) do
       if self.env.quest_in_log(id) then
@@ -214,29 +190,7 @@ function methods:visible()
 end
 
 -- ---------------------------------------------------------------- clicks
-local function where_text(act)
-  if act.x and act.y then
-    return string.format("%s %.1f, %.1f", tostring(act.zone), act.x, act.y)
-  end
-  return tostring(act.zone or act.where or "?")
-end
-
 local actions = {}
-
-function actions.waypoint(self, act)
-  local env = self.env
-  local label = act.label or act.zone or "waypoint"
-  if not (act.zone and act.x and act.y) then
-    return actions.map(self, act)
-  end
-  if env.user_waypoint and env.user_waypoint(act.zone, act.x, act.y, label) then
-    env.print("NextUp: map waypoint set for " .. label .. " (" .. where_text(act) .. ")")
-  elseif env.tomtom_waypoint and env.tomtom_waypoint(act.zone, act.x, act.y, label) then
-    env.print("NextUp: TomTom waypoint set for " .. label .. " (" .. where_text(act) .. ")")
-  else
-    env.print("NextUp: " .. label .. ": " .. where_text(act) .. " (no waypoint tool here; go by hand)")
-  end
-end
 
 local function track_all(self, act)
   local tracked = 0
@@ -248,24 +202,12 @@ local function track_all(self, act)
   return tracked
 end
 
-function actions.quest(self, act)
-  local label = act.label or "the quest"
-  if track_all(self, act) > 0 then
-    self.env.print("NextUp: tracking " .. label .. (act.where and (" - turn in at " .. act.where) or ""))
-  else
-    local at = act.where and (" (" .. act.where .. ")") or ""
-    self.env.print("NextUp: " .. label .. " is not in your quest log" .. at)
-  end
-end
-
-function actions.map(self, act)
+local function open_map_at(self, zone, label)
   local env = self.env
-  local zone = act.zone
-  if zone and env.open_map and env.open_map(zone) then
-    env.print("NextUp: opened the map at " .. zone .. (act.label and (" (" .. act.label .. ")") or ""))
+  if env.open_map and env.open_map(zone) then
+    env.print("NextUp: opened the map at " .. zone .. " (" .. label .. ")")
   else
-    local what = tostring(act.label or zone or "?") .. (zone and (" is in " .. zone) or "")
-    env.print("NextUp: " .. what .. " (could not open the map)")
+    env.print("NextUp: " .. label .. " is in " .. zone .. " (could not open the map)")
   end
 end
 
@@ -274,7 +216,7 @@ function actions.dungeon(self, act)
   if track_all(self, act) > 0 then
     self.env.print("NextUp: tracking the quest for " .. label)
   elseif act.zone then
-    actions.map(self, { zone = act.zone, label = label .. " entrance" })
+    open_map_at(self, act.zone, label .. " entrance")
   else
     self.env.print("NextUp: " .. label .. " (no quest in your log and no entrance zone known)")
   end

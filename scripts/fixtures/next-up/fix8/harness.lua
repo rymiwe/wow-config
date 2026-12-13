@@ -21,8 +21,7 @@ end
 
 local function reset_world()
   W = { bags = {}, equipped = {}, log = {}, completed = {}, zone = "Elsewhere", ah = nil, mods = {}, numquests = 0,
-        maps = { [7] = "Stonemarch", [8] = "Greenvale", [9] = "Frostreach" }, tomtom = false, user_wp = true,
-        auctionator = false, old_ah = false }
+        maps = { [7] = "Stonemarch", [8] = "Greenvale", [9] = "Frostreach" }, auctionator = false, old_ah = false }
   calls, printed = {}, {}
 end
 
@@ -107,22 +106,7 @@ local function install_map_apis()
   C_Map = {
     GetMapInfo = function(id) if W.maps[id] then return { mapID = id, name = W.maps[id], mapType = 3 } end end,
     OpenWorldMap = spy("OpenWorldMap"),
-    CanSetUserWaypointOnMap = function() return true end,
   }
-  if W.user_wp then
-    C_Map.SetUserWaypoint = function(p)
-      calls[#calls + 1] = string.format("SetUserWaypoint(%s,%s,%s)", tostring(p.uiMapID), tostring(p.x), tostring(p.y))
-      return true
-    end
-    UiMapPoint = { CreateFromCoordinates = function(m, x, y) return { uiMapID = m, x = x, y = y } end }
-    C_SuperTrack = { SetSuperTrackedUserWaypoint = spy("SuperTrack") }
-  else
-    UiMapPoint, C_SuperTrack = nil, nil
-  end
-  TomTom = nil
-  if W.tomtom then
-    TomTom = { AddWaypoint = function(_, m, x, y) calls[#calls + 1] = string.format("TomTom(%s,%s,%s)", tostring(m), tostring(x), tostring(y)) end }
-  end
   Auctionator = nil
   if W.auctionator then
     Auctionator = { API = { v1 = { MultiSearch = function(_, terms) calls[#calls + 1] = "Auctionator.MultiSearch(" .. table.concat(terms, "|") .. ")" end } } }
@@ -236,13 +220,7 @@ local function data_inline()
   return { schema = 3, seq = 3, generated_at = NOW - 100, from_sv_time = NOW - 1000, character = "Testy", level = 42, status = "ok", note = "t",
     rows = {
       { rank = 1, cls = "P0", title = "Repair your gear", where = "any repair vendor", why = "Chest 10/100 (10%)", key = "repair" },
-      { rank = 2, cls = "P1", title = "Turn in Ore for the Smith", where = "Stonemarch 22.4, 71.6", why = "same continent, about 8 min",
-        key = "turnin:Stonemarch", act = { kind = "quest", quests = { 2001 }, label = "Ore for the Smith", where = "Stonemarch 22.4, 71.6" },
-        done = { quests = { 2001 } } },
-      { rank = 3, cls = "P2", title = "Next zone: Stonemarch (41-42)", where = "Stonemarch", why = "1 quest there",
-        key = "zone:Stonemarch", act = { kind = "waypoint", zone = "Stonemarch", x = 22.4, y = 71.6, label = "Ore for the Smith" },
-        done = { zones = { "Stonemarch" } } },
-      { rank = 4, cls = "P3", title = "Ret auction picks: buy 2, about 1g", where = "auction house",
+      { rank = 2, cls = "P3", title = "Ret auction picks: buy 2, about 1g", where = "auction house",
         why = "Test Chromite Pauldrons 6s (+9.11 over empty); Test Cloak 99s (+4.01 over empty). Caveat: small gains",
         key = "shop:Ret", extra = "Caveat: small gains",
         lines = {
@@ -251,31 +229,34 @@ local function data_inline()
           { key = "item:2316", text = "Test Cloak 99s (+4.01 over empty)", act = { kind = "auction", item = 2316, name = "Test Cloak" },
             done = { item = 2316 } },
         } },
-      { rank = 5, cls = "P4", title = "Run Quiet Mine", where = "Quiet Mine (entrance: Stonemarch)", why = "expected +6.7 per run",
+      { rank = 3, cls = "P4", title = "Run Quiet Mine", where = "Quiet Mine (entrance: Stonemarch)", why = "expected +6.7 per run",
         key = "dungeon:Quiet Mine", act = { kind = "dungeon", quests = {}, zone = "Stonemarch", label = "Quiet Mine" } },
-      { rank = 6, cls = "P4", title = "Run Hollow Keep", where = "Hollow Keep (entrance: Greenvale)", why = "7 of 10 Pale Shard (your log)",
+      { rank = 4, cls = "P4", title = "Run Hollow Keep", where = "Hollow Keep (entrance: Greenvale)", why = "7 of 10 Pale Shard (your log)",
         key = "dungeon:Hollow Keep", act = { kind = "dungeon", quests = { 2004 }, zone = "Greenvale", label = "Hollow Keep" },
         done = { quests = { 2004 } } },
+      { rank = 5, cls = "P4", title = "Run Old Crypt", where = "Old Crypt (entrance: Frostreach)", why = "0 of 1 Crypt Key (your log)",
+        key = "dungeon:Old Crypt", act = { kind = "dungeon", quests = { 2001 }, zone = "Frostreach", label = "Old Crypt" },
+        done = { quests = { 2001 } } },
     },
     notes = { "Ret scale: test" } }
 end
 
 -- ---------------------------------------------------------------- S1: rows, hints, header
-reset_world()
+reset_world(); W.log = { [2001] = 1, [2004] = 2 }; W.numquests = 2
 boot(data_inline(), nil)
 enter()
 local t = texts()
 emit("s1_header", has(t, "from the save 16 min ago"))
-emit("s1_has_rows", has(t, "Turn in Ore for the Smith") and has(t, "Next zone: Stonemarch") and has(t, "Run Quiet Mine") and has(t, "Ret auction picks"))
+emit("s1_has_rows", has(t, "Run Old Crypt") and has(t, "Run Hollow Keep") and has(t, "Run Quiet Mine") and has(t, "Ret auction picks"))
 emit("s1_item_lines", has(t, "Test Chromite Pauldrons 6s") and has(t, "Test Cloak 99s"))
 emit("s1_extra_shown", has(t, "Caveat: small gains"))
 emit("s1_clickables", #clickables())
 local all_hint = true
 for _, c in ipairs(clickables()) do if not has(c.text, "left-click") then all_hint = false end end
 emit("s1_every_clickable_has_hint", all_hint)
-emit("s1_hint_zone", (find_click("Next zone") or { text = "" }).text:find("left-click: set a map waypoint", 1, true) ~= nil)
 emit("s1_hint_auction", (find_click("Test Cloak") or { text = "" }).text:find("left-click: search the auction house", 1, true) ~= nil)
-emit("s1_hint_quest", (find_click("Turn in Ore") or { text = "" }).text:find("left-click: track the quest", 1, true) ~= nil)
+emit("s1_hint_quest", (find_click("Run Hollow Keep") or { text = "" }).text:find("left-click: track the quest", 1, true) ~= nil)
+emit("s1_hint_entrance", (find_click("Run Quiet Mine") or { text = "" }).text:find("left-click: open the map at the entrance", 1, true) ~= nil)
 emit("s1_nothing_to_click_row", has(t, "Repair your gear") and find_click("Repair your gear") == nil)
 emit("s1_p0_hint", has(t, "no click action"))
 emit("s1_slash", type(SlashCmdList["NEXTUP"]) == "function" and SLASH_NEXTUP1 == "/nextup")
@@ -298,33 +279,16 @@ end)())
 emit("s1_no_timers", took("TIMER") == false)
 
 -- ---------------------------------------------------------------- S2: click dispatch
--- zone row: the built-in user waypoint and supertracking
+-- only a plain left-click acts
 reset_world()
 boot(data_inline(), nil)
 enter()
-W.maps = { [7] = "Stonemarch", [8] = "Greenvale" }
 calls = {}
-click("Next zone")
-emit("s2_waypoint_calls", table.concat(calls, ";"))
-emit("s2_waypoint_chat", printed_has("waypoint"))
--- only a plain left-click acts
-calls = {}
-click("Next zone", "RightButton")
-click("Next zone", "LeftButton", { shift = true })
-click("Next zone", "LeftButton", { ctrl = true })
-click("Next zone", "LeftButton", { alt = true })
+click("Run Quiet Mine", "RightButton")
+click("Run Quiet Mine", "LeftButton", { shift = true })
+click("Run Quiet Mine", "LeftButton", { ctrl = true })
+click("Run Quiet Mine", "LeftButton", { alt = true })
 emit("s2_modified_clicks_do_nothing", #calls)
--- no user waypoint API: TomTom, only when installed
-reset_world(); W.user_wp = false; W.tomtom = true
-boot(data_inline(), nil); enter(); calls = {}
-click("Next zone")
-emit("s2_tomtom_calls", table.concat(calls, ";"))
--- neither: print the coordinates
-reset_world(); W.user_wp = false; W.tomtom = false
-boot(data_inline(), nil); enter(); calls = {}
-click("Next zone")
-emit("s2_chat_coords", printed_has("22.4") and printed_has("71.6") and printed_has("Stonemarch"))
-emit("s2_chat_calls", #calls)
 -- auction line, house closed
 reset_world(); W.ah = nil
 boot(data_inline(), nil); enter(); calls = {}
@@ -347,10 +311,10 @@ boot(data_inline(), nil); enter(); calls = {}
 click("Test Cloak")
 emit("s2_ah_old_calls", table.concat(calls, ";"))
 emit("s2_forbidden", forbidden())
--- quest rows: in the log, track it
+-- dungeon rows with a quest in the log: track it
 reset_world(); W.log = { [2001] = 1, [2004] = 2 }; W.numquests = 2
 boot(data_inline(), nil); enter(); calls = {}
-click("Turn in Ore")
+click("Run Old Crypt")
 emit("s2_quest_calls", table.concat(calls, ";"))
 calls = {}
 click("Run Hollow Keep")
@@ -370,7 +334,7 @@ local function visible_has(needle) return has(texts(), needle) end
 reset_world(); W.log = { [2001] = 1, [2004] = 2 }; W.numquests = 2
 local db = {}
 boot(data_inline(), db); enter(); calls = {}
-emit("s3_start_all_visible", visible_has("Test Chromite Pauldrons") and visible_has("Test Cloak") and visible_has("Turn in Ore"))
+emit("s3_start_all_visible", visible_has("Test Chromite Pauldrons") and visible_has("Test Cloak") and visible_has("Run Old Crypt"))
 W.bags[8144] = 1
 fire("BAG_UPDATE_DELAYED")
 emit("s3_bag_hides_item_line", (not visible_has("Test Chromite Pauldrons")) and visible_has("Test Cloak") and visible_has("Ret auction picks"))
@@ -382,16 +346,12 @@ emit("s3_equipped_hides_line_and_header", (not visible_has("Test Cloak")) and (n
 emit("s3_equipped_logged", logged("item:2316") ~= nil)
 W.completed[2001] = true; W.log[2001] = nil
 fire("QUEST_TURNED_IN", 2001)
-emit("s3_turned_in_hides_row", not visible_has("Turn in Ore for the Smith"))
+emit("s3_turned_in_hides_row", not visible_has("Run Old Crypt"))
 emit("s3_turned_in_logged", logged("quest:2001") ~= nil)
 W.log[2004] = nil
 fire("QUEST_LOG_UPDATE")
 emit("s3_gone_from_log_hides_row", not visible_has("Run Hollow Keep"))
 emit("s3_gone_logged", logged("quest:2004") ~= nil)
-W.zone = "Stonemarch"
-fire("ZONE_CHANGED_NEW_AREA")
-emit("s3_zone_arrival_hides_row", not visible_has("Next zone: Stonemarch"))
-emit("s3_zone_logged", logged("zone:Stonemarch") ~= nil)
 emit("s3_untouched_row_still_there", visible_has("Run Quiet Mine"))
 emit("s3_events_took_no_action", #calls == 0 and not took("TIMER"))
 -- an empty quest log right after login is not "every quest is gone"
@@ -399,13 +359,13 @@ reset_world(); W.log = {}; W.numquests = 0
 local db2 = {}
 boot(data_inline(), db2); enter()
 fire("QUEST_LOG_UPDATE")
-emit("s3_empty_log_hides_nothing", visible_has("Run Hollow Keep") and visible_has("Turn in Ore"))
+emit("s3_empty_log_hides_nothing", visible_has("Run Hollow Keep") and visible_has("Run Old Crypt"))
 -- reload: what was logged after the save stays hidden without any event
 reset_world(); W.log = { [2001] = 1, [2004] = 2 }; W.numquests = 2
 local db3 = { done = { ["item:8144"] = { t = NOW - 50, reason = "in your bags" }, ["quest:2001"] = { t = NOW - 5000, reason = "turned in" } } }
 boot(data_inline(), db3); enter()
 emit("s3_reload_hides_logged_after_save", (not visible_has("Test Chromite Pauldrons")) and visible_has("Test Cloak"))
-emit("s3_reload_shows_logged_before_save", visible_has("Turn in Ore"))
+emit("s3_reload_shows_logged_before_save", visible_has("Run Old Crypt"))
 emit("s3_forbidden", forbidden())
 
 -- ---------------------------------------------------------------- S4: the file the pipeline wrote

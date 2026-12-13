@@ -58,7 +58,7 @@ def run(home: Path, extra: list[str] | None = None, env_cache: Path | None = Non
     env["HOME"] = env["USERPROFILE"] = str(home)
     if env_cache:
         env["NEXTUP_REQ_CACHE"] = str(env_cache)
-    args = [sys.executable, str(CLI), "--gearsnap", str(WORLD / "GearSnap.lua"), "--aiqh", str(WORLD / "AIQuestHelper.lua"),
+    args = [sys.executable, str(CLI), "--gearsnap", str(WORLD / "GearSnap.lua"), "--nextup-sv", str(WORLD / "NextUp.lua"),
             "--character", "Testy", "--forever-data", str(WORLD / "forever-data"), "--prices", str(WORLD / "tsm_AppData.lua"),
             "--items-cache", str(WORLD / "items-cache"), "--item-csv", str(WORLD / "Item.csv"), "--now", str(NOW), "--top", "8",
             "--game-dir", str(home)] + (extra or [])

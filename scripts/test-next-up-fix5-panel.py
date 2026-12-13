@@ -9,8 +9,8 @@ it; Escape closes it) on the first PLAYER_ENTERING_WORLD of a session. It is adv
 scripts other than OnEvent, the window's drag and, since fix 8, the row clicks (checked in test-next-up-fix8-lua.py).
 
 Checks, with synthetic worlds:
-  (p1) the data file's rows equal `next-up --out json` rows for a P0/P1/P2/P4 world and for a P3 (prices) world;
-  (p2) the P3 row carries its prices; from_sv_time is the AI Quest Helper save time; the file is under 20 KB;
+  (p1) the data file's rows equal `next-up --out json` rows for a P0 world and for a P3 (prices) world;
+  (p2) the P3 row carries its prices; from_sv_time is the NextUp snapshot time; the file is under 20 KB;
   (p3) a refused run (an empty save with no fallback) writes status "refused" with the reason and no rows, so a
        reload never shows the older advice as if it were current;
   (p4) a write without `--` keeps the stage 0 file (schema 1, no rows);
@@ -44,16 +44,16 @@ def fail(msg: str) -> None:
     raise AssertionError(msg)
 
 
-WORLD_A = ["--gearsnap", FIX / "GearSnap.lua", "--aiqh", FIX / "AIQuestHelper.lua", "--zygor-sv", FIX / "ZygorGuidesViewerForever.lua",
+WORLD_A = ["--gearsnap", FIX / "GearSnap.lua", "--nextup-sv", FIX / "NextUp.lua", "--zygor-sv", FIX / "ZygorGuidesViewerForever.lua",
            "--zygor-guides", FIX / "synthetic-guides.lua", "--fdj", FIX / "ForeverDungeonJournal.lua", "--character", "Testy",
            "--constants", FIX / "constants-test.json", "--now", NOW]
 W4 = FIX / "fix4" / "world"
-WORLD_B = ["--gearsnap", W4 / "GearSnap.lua", "--aiqh", W4 / "AIQuestHelper.lua", "--character", "Testy",
+WORLD_B = ["--gearsnap", W4 / "GearSnap.lua", "--nextup-sv", W4 / "NextUp.lua", "--character", "Testy",
            "--pawn-lua", FIX / "fix4" / "pawn-ret-weights.lua", "--forever-data", W4 / "forever-data",
            "--prices", W4 / "tsm_AppData.lua", "--items-cache", W4 / "items-cache", "--item-csv", W4 / "Item.csv",
            "--constants", floor_off_constants(), "--now", NOW, "--top", 8]
 E = FIX / "fix5" / "empty"
-WORLD_EMPTY = ["--gearsnap", E / "GearSnap-empty.lua", "--aiqh", E / "AIQuestHelper-empty.lua", "--character", "Testy", "--now", NOW]
+WORLD_EMPTY = ["--gearsnap", E / "GearSnap-empty.lua", "--nextup-sv", E / "NextUp-empty.lua", "--character", "Testy", "--now", NOW]
 
 
 def cli_json(args) -> dict:
@@ -169,10 +169,10 @@ table.sort(kinds)
 emit("scripts", table.concat(kinds, ","))
 
 boot({ schema = 2, seq = 4, generated_at = 1796859900, from_sv_time = 1796859000, character = "Testy", level = 42,
-       status = "refused", message = "the 16:26 AI Quest Helper save is empty", rows = {}, notes = {} })
+       status = "refused", message = "the 16:26 NextUp save is empty", rows = {}, notes = {} })
 enter()
 text = panel_text()
-emit("refused_has_message", text ~= nil and text:find("the 16:26 AI Quest Helper save is empty", 1, true) ~= nil)
+emit("refused_has_message", text ~= nil and text:find("the 16:26 NextUp save is empty", 1, true) ~= nil)
 
 boot({ schema = 1, seq = 7, generated_at = 1796859900, from_sv_time = 0, note = "stage 0" })
 enter()
@@ -210,7 +210,7 @@ def main() -> None:
         if not ok:
             problems.append(msg)
 
-    for name, world in (("P0/P1/P2/P4 world", WORLD_A), ("P3 world", WORLD_B)):
+    for name, world in (("P0 world", WORLD_A), ("P3 world", WORLD_B)):
         want = cli_json(world)
         with tempfile.TemporaryDirectory() as td:
             addon = Path(td) / "Interface" / "AddOns" / "NextUp"
@@ -228,8 +228,8 @@ def main() -> None:
                 p3 = [r for r in lua_list(data.get("rows")) if r.get("cls") == "P3"]
                 check(bool(p3) and "99s 99c" in (p3[0].get("why") or "") + (p3[0].get("title") or ""),
                       f"(p2) the P3 row carries its prices: {p3[:1]}")
-            t = want["freshness"]["aiqh"]["time"]
-            check(data.get("from_sv_time") == t, f"(p2) {name}: from_sv_time is the AI Quest Helper save time ({data.get('from_sv_time')} vs {t})")
+            t = want["freshness"]["snapshot"]["time"]
+            check(data.get("from_sv_time") == t, f"(p2) {name}: from_sv_time is the NextUp snapshot time ({data.get('from_sv_time')} vs {t})")
             size = (addon / "NextUpData.lua").stat().st_size if (addon / "NextUpData.lua").exists() else 0
             check(0 < size < 20 * 1024, f"(p2) {name}: data file is {size} bytes (under 20480)")
     with tempfile.TemporaryDirectory() as td:

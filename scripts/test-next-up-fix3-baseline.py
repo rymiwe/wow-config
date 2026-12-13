@@ -31,7 +31,7 @@ def fail(msg: str) -> None:
 
 
 def run() -> str:
-    args = [sys.executable, str(CLI), "--gearsnap", str(WORLD / "GearSnap.lua"), "--aiqh", str(WORLD / "AIQuestHelper.lua"),
+    args = [sys.executable, str(CLI), "--gearsnap", str(WORLD / "GearSnap.lua"), "--nextup-sv", str(WORLD / "NextUp.lua"),
             "--character", "Testy", "--pawn-lua", str(FIX / "pawn-ret-weights.lua"),
             "--forever-data", str(WORLD / "forever-data"), "--prices", str(WORLD / "tsm_AppData.lua"),
             "--items-cache", str(WORLD / "items-cache"), "--item-csv", str(WORLD / "Item.csv"),
@@ -48,14 +48,14 @@ def waist_baseline() -> tuple:
     import next_up_parse as P
     import pawn_scale
     ah = G._ah()
-    aiqh = P.parse_aiqh(P.read_lua_file(WORLD / "AIQuestHelper.lua")["AIQuestHelperDB"])
+    snap = P.parse_nextup_snapshot(P.read_lua_file(WORLD / "NextUp.lua")["NextUpDB"])
     with tempfile.TemporaryDirectory() as tmp:
         wpath = Path(tmp) / "pawn-ret.json"
         pawn_scale.write_profile(FIX / "pawn-ret-weights.lua", wpath, class_id=2, spec_id=3)
         res = G.baseline_snapshot(
-            ah, gearsnap=WORLD / "GearSnap.lua", character="Testy", bags=aiqh["bags"], set_name="Retribution",
+            ah, gearsnap=WORLD / "GearSnap.lua", character="Testy", bags=snap["bags"], set_name="Retribution",
             weights=wpath, forever_data=WORLD / "forever-data", items_cache=WORLD / "items-cache",
-            item_csv=WORLD / "Item.csv", out_dir=Path(tmp), gear_rows=aiqh["gear"])
+            item_csv=WORLD / "Item.csv", out_dir=Path(tmp), gear_rows=snap["gear"])
         db = ah.LuaReader(Path(res[0]).read_text(encoding="utf-8")).parse_file()["GearSnapDB"]
         lp = B.link_parts(ah, db["Testy - Fakerealm"]["slots"][6])
         items = B.ItemSources(ah, G._sources(), res[3], WORLD / "forever-data", WORLD / "Item.csv")

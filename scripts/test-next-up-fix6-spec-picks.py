@@ -38,7 +38,7 @@ def fail(msg: str) -> None:
 
 
 def run() -> dict:
-    args = [sys.executable, str(CLI), "--gearsnap", str(W / "GearSnap.lua"), "--aiqh", str(W / "AIQuestHelper.lua"),
+    args = [sys.executable, str(CLI), "--gearsnap", str(W / "GearSnap.lua"), "--nextup-sv", str(W / "NextUp.lua"),
             "--character", "Testy", "--pawn-lua", str(FIX / "pawn-ret-weights.lua"), "--forever-data", str(W / "forever-data"),
             "--prices", str(W / "tsm_AppData.lua"), "--items-cache", str(W / "items-cache"), "--item-csv", str(W / "Item.csv"),
             "--constants", floor_off_constants(), "--now", str(NOW), "--top", "10", "--out", "json"]
