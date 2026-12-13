@@ -3,18 +3,19 @@
 
 Each ranked row gets `ui` = {key, act, done, lines, extra} (only the parts that apply); scripts/next-up-handoff.py writes them
 into NextUpData.lua (schema 3) as key, act, done, lines, extra. `tools/next-up --nextup-sv NextUp.lua` reads NextUpDB.done (what the
-window logged when a row was finished in game) and leaves those out, when they were logged after the save the advice is based on.
+window logged when a row was finished in game) and leaves those out, when they were logged after the snapshot the advice is
+based on (NextUpDB.snapshot, in the same file).
 
 Checks:
-  (r1) P0 repair: key only, no act. P1 turn-in: act quest with the quest ids and the label, done on those quests. P2 zone: act
-       waypoint at the first breadcrumb turn-in in that zone (zone, x, y, label), done when you arrive in the zone;
+  (r1) P0 repair: key only, no act. No row is a quest turn-in or a next zone (dropped 2026-12-13): no turnin:/zone: key, no
+       quest or waypoint act, no zones done rule;
   (r2) P3: one line per pick: key item:<id>, the pick's text, act auction with the item id and name, done on that item; `extra` is
        what the old why said after the picks, so why == the lines joined + extra;
   (r3) P4: a single dungeon row: act dungeon with its pending quest ids and the entrance zone; a list row: one line per dungeon;
   (r4) the data file carries them (schema 3, under 20 KB), equal to the JSON rows;
   (r5) --nextup-sv: an item logged after the save leaves the auction picks (the next best fills in), a quest logged after the save
-       leaves the turn-in row and the dungeon's pending quest, a zone logged after the save leaves the zone row; the same keys
-       logged before the save change nothing; a missing file prints a Note and skips nothing.
+       leaves the dungeon's pending quest; the same keys logged before the save change nothing; a missing file is an error that
+       names it (the snapshot lives there too).
 """
 from __future__ import annotations
 
@@ -39,11 +40,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 import next_up_rank as rank  # noqa: E402
 
 NOW = 1796859638 + 600
-WORLD_A = ["--gearsnap", FIX / "GearSnap.lua", "--aiqh", FIX / "AIQuestHelper.lua", "--zygor-sv", FIX / "ZygorGuidesViewerForever.lua",
+WORLD_A = ["--gearsnap", FIX / "GearSnap.lua", "--nextup-sv", FIX / "NextUp.lua", "--zygor-sv", FIX / "ZygorGuidesViewerForever.lua",
            "--zygor-guides", FIX / "synthetic-guides.lua", "--fdj", FIX / "ForeverDungeonJournal.lua", "--character", "Testy",
            "--constants", FIX / "constants-test.json", "--now", NOW]
 W4 = FIX / "fix4" / "world"
-WORLD_B = ["--gearsnap", W4 / "GearSnap.lua", "--aiqh", W4 / "AIQuestHelper.lua", "--character", "Testy",
+WORLD_B = ["--gearsnap", W4 / "GearSnap.lua", "--nextup-sv", W4 / "NextUp.lua", "--character", "Testy",
            "--pawn-lua", FIX / "fix4" / "pawn-ret-weights.lua", "--forever-data", W4 / "forever-data",
            "--prices", W4 / "tsm_AppData.lua", "--items-cache", W4 / "items-cache", "--item-csv", W4 / "Item.csv",
            "--constants", floor_off_constants(), "--now", NOW, "--top", 8]
@@ -72,10 +73,14 @@ def ui(row: dict) -> dict:
     return row.get("ui") or {}
 
 
-def sv_file(td: Path, done: dict) -> Path:
+def sv_file(td: Path, world: Path, done: dict) -> Path:
+    """The world's NextUp.lua (its snapshot) with NextUpDB.done added, as the window would have saved it."""
     body = ",\n".join(f'    ["{k}"] = {{ ["t"] = {t}, ["reason"] = "test" }}' for k, t in done.items())
+    base = (world / "NextUp.lua").read_text(encoding="utf-8").rstrip()
+    if not base.endswith("}"):
+        fail(f"{world / 'NextUp.lua'} does not end with the NextUpDB table")
     p = td / "NextUp.lua"
-    p.write_text("NextUpDB = {\n  [\"done\"] = {\n" + body + "\n  },\n}\n", encoding="utf-8")
+    p.write_text(base[:-1] + "[\"done\"] = {\n" + body + "\n  },\n}\n", encoding="utf-8")
     return p
 
 
@@ -101,16 +106,10 @@ def main() -> None:
     p0 = by_cls(a, "P0")
     check(bool(p0) and all(ui(r).get("key") and "act" not in ui(r) for r in p0),
           f"(r1) P0 rows have a key and no act: {[ui(r) for r in p0]}")
-    p1 = by_cls(a, "P1")
-    u1 = ui(p1[0]) if p1 else {}
-    check(u1.get("key") == "turnin:Stonemarch" and (u1.get("act") or {}).get("kind") == "quest"
-          and (u1.get("act") or {}).get("quests") == [2001] and (u1.get("act") or {}).get("label") == "Ore for the Smith"
-          and u1.get("done") == {"quests": [2001]}, f"(r1) P1 turn-in ui: {u1}")
-    p2 = by_cls(a, "P2")
-    u2 = ui(p2[0]) if p2 else {}
-    check(u2.get("key") == "zone:Stonemarch"
-          and u2.get("act") == {"kind": "waypoint", "zone": "Stonemarch", "x": 22.4, "y": 71.6, "label": "Ore for the Smith"}
-          and u2.get("done") == {"zones": ["Stonemarch"]}, f"(r1) P2 zone ui: {u2}")
+    dropped = [ui(r) for r in a["rows"] + a["hidden"]
+               if r["cls"] in ("P1", "P2") or str(ui(r).get("key", "")).startswith(("turnin:", "zone:"))
+               or (ui(r).get("act") or {}).get("kind") in ("quest", "waypoint", "map") or "zones" in (ui(r).get("done") or {})]
+    check(not dropped, f"(r1) no turn-in or next-zone row in a world with a ready turn-in and a zone to go to: {dropped}")
 
     b = cli_json(WORLD_B)
     p3 = by_cls(b, "P3")
@@ -173,30 +172,24 @@ def main() -> None:
 
 
 def skip_checks(a, b, f6, c) -> None:
-    t_b = b["freshness"]["aiqh"]["time"]
+    t_b = b["freshness"]["snapshot"]["time"]
     picks0 = [pk.get("id") for r in by_cls(b, "P3") for pk in r["detail"]["picks"]]
     first = picks0[0]
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
-        after = cli_json(WORLD_B, ["--nextup-sv", sv_file(td, {f"item:{first}": t_b + 60})])
+        after = cli_json(WORLD_B, ["--nextup-sv", sv_file(td, W4, {f"item:{first}": t_b + 60})])
         ids = [pk.get("id") for r in by_cls(after, "P3") for pk in r["detail"]["picks"]]
         check(first not in ids and bool(ids) or (first not in ids and not by_cls(after, "P3")),
               f"(r5) an item logged after the save leaves the auction picks: before {picks0}, after {ids}")
-        before = cli_json(WORLD_B, ["--nextup-sv", sv_file(td, {f"item:{first}": t_b - 60})])
+        before = cli_json(WORLD_B, ["--nextup-sv", sv_file(td, W4, {f"item:{first}": t_b - 60})])
         ids = [pk.get("id") for r in by_cls(before, "P3") for pk in r["detail"]["picks"]]
         check(ids == picks0, f"(r5) an item logged before the save changes nothing: {ids}")
-        t_a = a["freshness"]["aiqh"]["time"]
-        qa = cli_json(WORLD_A, ["--nextup-sv", sv_file(td, {"quest:2001": t_a + 60, "zone:Stonemarch": t_a + 60})])
-        check(not by_cls(qa, "P1") and not [r for r in by_cls(qa, "P2") if ui(r).get("key") == "zone:Stonemarch"],
-              f"(r5) a quest and a zone logged after the save leave their rows: {[(r['cls'], r['title']) for r in qa['rows']]}")
-        old = cli_json(WORLD_A, ["--nextup-sv", sv_file(td, {"quest:2001": t_a - 60, "zone:Stonemarch": t_a - 60})])
-        check([r["title"] for r in old["rows"]] == [r["title"] for r in a["rows"]],
-              "(r5) the same keys logged before the save change nothing")
-        gone = cli_json(WORLD_A, ["--nextup-sv", td / "nope" / "NextUp.lua"])
-        check([r["title"] for r in gone["rows"]] == [r["title"] for r in a["rows"]] and any("not found" in n for n in gone["notes"]),
-              f"(r5) a missing --nextup-sv file skips nothing and says so: {gone['notes']}")
+        gone = subprocess.run([sys.executable, str(CLI)] + [str(x) for x in WORLD_A + ["--nextup-sv", td / "nope" / "NextUp.lua"]],
+                              capture_output=True, text=True, check=False)
+        check(gone.returncode == 2 and "nope" in gone.stderr and not gone.stdout,
+              f"(r5) a missing --nextup-sv file is an error that names it: rc {gone.returncode}, {gone.stderr.strip()[:160]!r}")
         w = f6.world(ret={"Hollow Keep": 28.0})
-        w["nextup_done"] = {"quest:2004": w["aiqh"]["time"] + 60}
+        w["nextup_done"] = {"quest:2004": w["snapshot"]["time"] + 60}
         lst2 = [r for r in rank.rank_actions(w, c, f6.NOW, top=12)["rows"] if r["cls"] == "P4"]
         check(bool(lst2) and "1 quest in your log" not in lst2[0]["why"],
               f"(r5) a dungeon quest logged after the save is no longer pending: {lst2[0]['why'] if lst2 else None}")

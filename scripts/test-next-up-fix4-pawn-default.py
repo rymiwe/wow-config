@@ -30,7 +30,7 @@ def fail(msg: str) -> None:
 
 
 def run(extra: list[str]) -> str:
-    args = [sys.executable, str(CLI), "--gearsnap", str(WORLD / "GearSnap.lua"), "--aiqh", str(WORLD / "AIQuestHelper.lua"),
+    args = [sys.executable, str(CLI), "--gearsnap", str(WORLD / "GearSnap.lua"), "--nextup-sv", str(WORLD / "NextUp.lua"),
             "--character", "Testy", "--forever-data", str(WORLD / "forever-data"), "--prices", str(WORLD / "tsm_AppData.lua"),
             "--items-cache", str(WORLD / "items-cache"), "--item-csv", str(WORLD / "Item.csv"), "--now", str(NOW), "--top", "8"]
     r = subprocess.run(args + extra, capture_output=True, text=True, check=False)

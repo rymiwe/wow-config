@@ -10,11 +10,14 @@ Checks:
   (w3) an empty logout save is skipped and does not start a cooldown; a good save waiting out the cooldown survives an
        empty save that arrives meanwhile;
   (w4) a failed write is retried after 30 s and does not stop the watcher; saves newer than the data file at start run once;
-  (w5) the empty-save check on real files: good, empty AI Quest Helper, empty GearSnap, unreadable;
+  (w5) the empty-save check on real files: good, a NextUp.lua with no snapshot, empty GearSnap, unreadable;
   (w6) paths: rank_args finds the files under a game folder, skips what is missing, puts extra arguments last;
   (w7) end to end on the fix 6 world: --once writes a valid NextUpData.lua (seq 1, rows, level), --dry-run writes nothing,
        a second run bumps seq, a refused run keeps the old file, and the write is a temp file in the same folder followed by
-       os.replace (the old content is still there when the replace happens; no temp file is left behind).
+       os.replace (the old content is still there when the replace happens; no temp file is left behind);
+  (w8) the watched pair is GearSnap.lua and NextUp.lua: with no AIQuestHelper.lua anywhere, a new NextUp.lua snapshot
+       alone triggers one run on the real stat and check, a missing NextUp.lua is waited for, and rank_args passes
+       --nextup-sv.
 """
 from __future__ import annotations
 
@@ -127,17 +130,17 @@ def test_check() -> None:
         sv = Path(td)
         chk = WATCH.make_check(sv)
 
-        def put(gs: Path, aiqh: Path) -> None:
+        def put(gs: Path, nextup: Path) -> None:
             shutil.copy(gs, sv / "GearSnap.lua")
-            shutil.copy(aiqh, sv / "AIQuestHelper.lua")
+            shutil.copy(nextup, sv / "NextUp.lua")
 
         empty = FIX / "fix5" / "empty"
-        put(W6 / "GearSnap.lua", W6 / "AIQuestHelper.lua")
+        put(W6 / "GearSnap.lua", W6 / "NextUp.lua")
         check(chk()[0], f"(w5) a good pair passes: {chk()}")
-        put(W6 / "GearSnap.lua", empty / "AIQuestHelper-empty.lua")
+        put(W6 / "GearSnap.lua", empty / "NextUp-empty.lua")
         ok, why = chk()
-        check(not ok and "AI Quest Helper" in why, f"(w5) empty AI Quest Helper is skipped: {ok} {why}")
-        put(empty / "GearSnap-empty.lua", W6 / "AIQuestHelper.lua")
+        check(not ok and "NextUp" in why and "snapshot" in why, f"(w5) a NextUp.lua with no snapshot is skipped: {ok} {why}")
+        put(empty / "GearSnap-empty.lua", W6 / "NextUp.lua")
         ok, why = chk()
         check(not ok and "GearSnap" in why, f"(w5) empty GearSnap is skipped: {ok} {why}")
         (sv / "GearSnap.lua").write_text("GearSnapDB = {", encoding="utf-8")
@@ -152,7 +155,7 @@ def make_game(td: Path) -> tuple[Path, Path, Path]:
     for d in (sv, addons / "NextUp", addons / "TradeSkillMaster_AppHelper", td / "cache"):
         d.mkdir(parents=True)
     shutil.copy(W6 / "GearSnap.lua", sv / "GearSnap.lua")
-    shutil.copy(W6 / "AIQuestHelper.lua", sv / "AIQuestHelper.lua")
+    shutil.copy(W6 / "NextUp.lua", sv / "NextUp.lua")
     shutil.copy(W6 / "tsm_AppData.lua", addons / "TradeSkillMaster_AppHelper" / "AppData.lua")
     shutil.copytree(W6 / "items-cache", td / "cache" / "items-cache")
     shutil.copy(W6 / "Item.csv", td / "cache" / "Item.csv")
@@ -217,20 +220,48 @@ def test_paths_and_end_to_end() -> None:
         check((td / "watch.log").read_text(encoding="utf-8").count("wrote seq=") == 3, "(w7) the log has one line per run")
 
         keep = data.read_text(encoding="utf-8")
-        (sv / "AIQuestHelper.lua").write_text("AIQuestHelperDB = {}\n", encoding="utf-8")
+        (sv / "NextUp.lua").write_text("NextUpDB = {}\n", encoding="utf-8")
         rc, out = run_main(base + ["--"] + EXTRA)
         check(data.read_text(encoding="utf-8") == keep and "nothing to do" in out, f"(w7) an empty save under --once leaves the file alone: {out.strip()!r}")
-        shutil.copy(W6 / "AIQuestHelper.lua", sv / "AIQuestHelper.lua")
+        shutil.copy(W6 / "NextUp.lua", sv / "NextUp.lua")
         rc, out = run_main(base + ["--", "--gearsnap", str(td / "missing.lua")] + EXTRA)
         check(data.read_text(encoding="utf-8") == keep and "kept the old file" in out, f"(w7) a refused run keeps the old file: {out.strip()!r}")
-        wtf = [p for p in td.rglob("*") if p.is_file() and "WTF" in p.parts and p.name not in ("GearSnap.lua", "AIQuestHelper.lua")]
+        wtf = [p for p in td.rglob("*") if p.is_file() and "WTF" in p.parts and p.name not in ("GearSnap.lua", "NextUp.lua")]
         check(not wtf, f"(w7) nothing else was written under WTF: {wtf}")
+
+
+def test_watched_pair() -> None:
+    check(WATCH.WATCHED == ("GearSnap.lua", "NextUp.lua"), f"(w8) the watched files: {WATCH.WATCHED}")
+    with tempfile.TemporaryDirectory() as t:
+        acc = Path(t) / "ACC"
+        sv = acc / "SavedVariables"
+        sv.mkdir(parents=True)
+        shutil.copy(W6 / "GearSnap.lua", sv / "GearSnap.lua")
+        stat = WATCH.make_stat(sv)
+        check(stat() is None, "(w8) no NextUp.lua yet: the watcher waits instead of judging half a pair")
+        (sv / "NextUp.lua").write_text("NextUpDB = {}\n", encoding="utf-8")
+        runs: list = []
+        w = WATCH.Watch(stat=stat, check=WATCH.make_check(sv), regen=runs.append, log=lambda m: None, cooldown=600, settle=5)
+        for now in range(0, 20):
+            w.step(now)
+        check(runs == [], f"(w8) an unchanged NextUp.lua runs nothing: {runs}")
+        shutil.copy(W6 / "NextUp.lua", sv / "NextUp.lua")
+        os.utime(sv / "NextUp.lua", ns=(10**18, 10**18))
+        for now in range(20, 40):
+            w.step(now)
+        names = sorted(p.name for p in sv.iterdir())
+        check(runs == [25] and names == ["GearSnap.lua", "NextUp.lua"],
+              f"(w8) a new NextUp.lua snapshot alone runs once, 5 s later, with no AIQuestHelper.lua present: {runs} {names}")
+        args = WATCH.rank_args(Path(t), acc, Path(t) / "cache", [])
+        check(args[args.index("--nextup-sv") + 1].endswith("NextUp.lua") and not any("AIQuestHelper" in a or a == "--aiqh" for a in args),
+              f"(w8) rank_args passes --nextup-sv and nothing from AI Quest Helper: {args[:4]}")
 
 
 def main() -> None:
     test_watch()
     test_check()
     test_paths_and_end_to_end()
+    test_watched_pair()
     if problems:
         fail("\n".join(problems))
     print("test-next-up-watch: ok")

@@ -1,7 +1,7 @@
 """NextUp bag cleanup (fix 9): what in your bags can go to a vendor, the auction house, the bank or a turn-in.
 
 Pure functions over plain dicts plus one small file reader; no network, no clock, no writes. Advice only: it names items, it
-never moves, sells, destroys or posts anything. It reads only what NextUp already has: the AI Quest Helper bag list and quest
+never moves, sells, destroys or posts anything. It reads only what NextUp already has: the NextUp snapshot's bag list and quest
 log, the GearSnap sets, completed quests and worn gear, the TSM prices, the guide text (in memory) and Wowhead Forever tooltip
 files <id>.json that a person fetched earlier (tools/owned-tooltip-cache --bag-items). Its numbers are in constants.json under
 "bags"; with no "bags" section the cleanup is off.
@@ -181,17 +181,17 @@ def ah_unit(rec, cfg: dict) -> int:
     return mv if mv and mb > cfg["ah_outlier_ratio"] * mv else mb
 
 
-def triage(aiqh: dict, gs: dict, inputs: dict, c: dict, fmt) -> dict | None:
+def triage(snap: dict, gs: dict, inputs: dict, c: dict, fmt) -> dict | None:
     """The cleanup for one save. inputs = {tooltips, prices, links}; fmt turns copper into text. None when constants have no
     "bags" section. Returns the four buckets (vendor, ah, bank, turnin), slot counts, what was kept and why, and "emit"."""
     cfg = c.get("bags")
     if not cfg:
         return None
     tips, prices, links = inputs["tooltips"], inputs.get("prices") or {}, inputs.get("links") or {}
-    pl = aiqh["player"]
+    pl = snap["player"]
     level, klass, zone = pl.get("level") or 0, pl.get("class"), pl.get("zone")
     completed = set((gs or {}).get("completed") or ())
-    quests = aiqh["quests"]
+    quests = snap["quests"]
     active = {q["id"]: q for q in quests}
 
     keep: dict = {}  # item id -> why it is never named
@@ -200,10 +200,10 @@ def triage(aiqh: dict, gs: dict, inputs: dict, c: dict, fmt) -> dict | None:
         if iid:
             keep.setdefault(iid, why)
 
-    for b in aiqh["bags"]:
+    for b in snap["bags"]:
         if b["equipped"]:
             protect(b["id"], "worn")
-    for g in aiqh["gear"]:
+    for g in snap["gear"]:
         protect(g.get("id"), "worn")
     for iid in ((gs or {}).get("slot_item_ids") or {}).values():
         protect(iid, "worn")
@@ -228,7 +228,7 @@ def triage(aiqh: dict, gs: dict, inputs: dict, c: dict, fmt) -> dict | None:
 
     # the best potion of each kind in the bags decides which are outdated
     best: dict = {}
-    for b in aiqh["bags"]:
+    for b in snap["bags"]:
         info = tips.get(b["id"])
         if info and info["potion"] and not b["equipped"]:
             best[info["potion"]["kind"]] = max(best.get(info["potion"]["kind"], 0), info["potion"]["avg"])
@@ -238,14 +238,14 @@ def triage(aiqh: dict, gs: dict, inputs: dict, c: dict, fmt) -> dict | None:
     kept: dict = {}
     unjudged: list = []
     unsorted_gear = 0
-    equipped_bags = sorted(tips[b["id"]]["bag_slots"] for b in aiqh["bags"] if b["equipped"] and tips.get(b["id"], {}).get("bag_slots"))
+    equipped_bags = sorted(tips[b["id"]]["bag_slots"] for b in snap["bags"] if b["equipped"] and tips.get(b["id"], {}).get("bag_slots"))
 
     def add(bucket, b, info, why, count=None, unit=None, action=None):
         n = b["count"] if count is None else count
         out[bucket].append({"id": b["id"], "name": b["name"], "count": n, "slots": _slots(n, info), "why": why,
                             "unit_c": unit, "total_c": unit * n if unit is not None else None, "action": action})
 
-    for b in aiqh["bags"]:
+    for b in snap["bags"]:
         if b["equipped"]:
             continue
         iid = b["id"]
@@ -321,7 +321,7 @@ def triage(aiqh: dict, gs: dict, inputs: dict, c: dict, fmt) -> dict | None:
     vendor_total = sum(e["total_c"] or 0 for e in out["vendor"])
     notes = []
     if unjudged:
-        notes.append(f"bag cleanup left {len(unjudged)} of {len(aiqh['bags'])} bag items alone: no tooltip file "
+        notes.append(f"bag cleanup left {len(unjudged)} of {len(snap['bags'])} bag items alone: no tooltip file "
                      f"(tools/owned-tooltip-cache --bag-items fetches them)")
     return {**out, "slots": slots, "ah_total_c": ah_total, "vendor_total_c": vendor_total, "kept": kept, "unjudged": unjudged,
             "gear_not_in_a_set": unsorted_gear, "notes": notes,

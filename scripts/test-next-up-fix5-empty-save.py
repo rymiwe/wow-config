@@ -4,15 +4,17 @@
 At 4:26 PM Ash's GearSnap and AI Quest Helper saves held no character data (every slot false or "(empty)", money and
 XP 0, no bags) and next-up answered "Run Uldaman +268.1" from an empty baseline. The game also keeps the previous
 save of each file as <file>.bak. The chosen behavior:
-  - an empty save is detected (GearSnap: no slot or set item; AI Quest Helper: nothing worn, no bags, money 0, XP 0);
-  - the last non-empty save is used instead when there is one (--fallback-gearsnap / --fallback-aiqh, else the
+  - an empty save is detected (GearSnap: no slot or set item; NextUp.lua: no character in NextUpDB.snapshot, which since
+    2026-12-13 means the addon has not captured one yet: it never replaces a snapshot with an empty one);
+  - the last non-empty save is used instead when there is one (--fallback-gearsnap / --fallback-nextup-sv, else the
     file's own .bak), with a note that names the file and the age of the save used;
   - otherwise next-up refuses (exit 2, no advice) and says why.
 
-Synthetic world: fix 4 world = a good save; scripts/fixtures/next-up/fix5/empty = an empty save of the same character.
+Synthetic world: fix 4 world = a good save; scripts/fixtures/next-up/fix5/empty = an empty GearSnap save of the same
+character and a NextUp.lua with no snapshot.
 Checks: (e1) refuse without a fallback; (e2) fall back to the .bak and give the good save's advice, with a note;
 (e3) explicit --fallback-* works with no .bak; (e4) an empty .bak is refused too; (e5) a good save prints no such
-note; (e6) only the AI Quest Helper file empty: only that file falls back.
+note; (e6) only the NextUp file empty: only that file falls back.
 """
 from __future__ import annotations
 
@@ -37,8 +39,8 @@ def fail(msg: str) -> None:
     raise AssertionError(msg)
 
 
-def run(gs: Path, aiqh: Path, *extra) -> subprocess.CompletedProcess:
-    args = [sys.executable, str(CLI), "--gearsnap", str(gs), "--aiqh", str(aiqh), "--character", "Testy",
+def run(gs: Path, nextup: Path, *extra) -> subprocess.CompletedProcess:
+    args = [sys.executable, str(CLI), "--gearsnap", str(gs), "--nextup-sv", str(nextup), "--character", "Testy",
             "--pawn-lua", str(FIXES / "fix4" / "pawn-ret-weights.lua"), "--forever-data", str(W / "forever-data"),
             "--prices", str(W / "tsm_AppData.lua"), "--items-cache", str(W / "items-cache"),
             "--item-csv", str(W / "Item.csv"), "--constants", floor_off_constants(), "--now", str(NOW), "--top", "8",
@@ -58,7 +60,7 @@ def main() -> None:
         if not ok:
             problems.append(msg)
 
-    good = run(W / "GearSnap.lua", W / "AIQuestHelper.lua")
+    good = run(W / "GearSnap.lua", W / "NextUp.lua")
     if good.returncode != 0 or not rows(good):
         fail(f"the good save must give advice:\n{good.stderr}\n{good.stdout}")
     good_json = json.loads(good.stdout)
@@ -70,8 +72,8 @@ def main() -> None:
         d1 = tmp / "e1"
         d1.mkdir()
         shutil.copy(E / "GearSnap-empty.lua", d1 / "GearSnap.lua")
-        shutil.copy(E / "AIQuestHelper-empty.lua", d1 / "AIQuestHelper.lua")
-        p = run(d1 / "GearSnap.lua", d1 / "AIQuestHelper.lua")
+        shutil.copy(E / "NextUp-empty.lua", d1 / "NextUp.lua")
+        p = run(d1 / "GearSnap.lua", d1 / "NextUp.lua")
         check(p.returncode == 2 and not p.stdout.strip() and "empty" in p.stderr.lower() and "not found" in p.stderr,
               f"(e1) empty save and no fallback: refused with exit 2 and a reason (rc {p.returncode}, stdout {p.stdout.strip()[:60]!r}, "
               f"stderr {p.stderr.strip()[:120]!r})")
@@ -79,49 +81,50 @@ def main() -> None:
         d2 = tmp / "e2"
         d2.mkdir()
         shutil.copy(E / "GearSnap-empty.lua", d2 / "GearSnap.lua")
-        shutil.copy(E / "AIQuestHelper-empty.lua", d2 / "AIQuestHelper.lua")
+        shutil.copy(E / "NextUp-empty.lua", d2 / "NextUp.lua")
         shutil.copy(W / "GearSnap.lua", d2 / "GearSnap.lua.bak")
-        shutil.copy(W / "AIQuestHelper.lua", d2 / "AIQuestHelper.lua.bak")
-        p = run(d2 / "GearSnap.lua", d2 / "AIQuestHelper.lua")
+        shutil.copy(W / "NextUp.lua", d2 / "NextUp.lua.bak")
+        p = run(d2 / "GearSnap.lua", d2 / "NextUp.lua")
         if p.returncode != 0:
             check(False, f"(e2) fallback to .bak failed (rc {p.returncode}): {p.stderr.strip()[:200]}")
         else:
             j = json.loads(p.stdout)
             check(rows(p) == rows(good), "(e2) advice from the .bak equals the advice from the good save")
             check(any("empty" in n.lower() and "GearSnap.lua.bak" in n for n in j["notes"])
-                  and any("empty" in n.lower() and "AIQuestHelper.lua.bak" in n for n in j["notes"]),
+                  and any("empty" in n.lower() and "NextUp.lua.bak" in n for n in j["notes"]),
                   f"(e2) notes name both empty files and the .bak used: {j['notes']}")
-            check(j["freshness"]["aiqh"]["age_s"] == good_json["freshness"]["aiqh"]["age_s"],
-                  "(e2) the AI Quest Helper age is the good save's, not the empty one's")
+            check(j["freshness"]["snapshot"]["age_s"] == good_json["freshness"]["snapshot"]["age_s"],
+                  "(e2) the snapshot age is the good save's, not the empty one's")
         # (e3) explicit fallback files, no .bak
         d3 = tmp / "e3"
         d3.mkdir()
         shutil.copy(E / "GearSnap-empty.lua", d3 / "GearSnap.lua")
-        shutil.copy(E / "AIQuestHelper-empty.lua", d3 / "AIQuestHelper.lua")
-        p = run(d3 / "GearSnap.lua", d3 / "AIQuestHelper.lua", "--fallback-gearsnap", W / "GearSnap.lua",
-                "--fallback-aiqh", W / "AIQuestHelper.lua")
-        check(p.returncode == 0 and rows(p) == rows(good), f"(e3) explicit --fallback-gearsnap/--fallback-aiqh give the good advice (rc {p.returncode})")
+        shutil.copy(E / "NextUp-empty.lua", d3 / "NextUp.lua")
+        p = run(d3 / "GearSnap.lua", d3 / "NextUp.lua", "--fallback-gearsnap", W / "GearSnap.lua",
+                "--fallback-nextup-sv", W / "NextUp.lua")
+        check(p.returncode == 0 and rows(p) == rows(good),
+              f"(e3) explicit --fallback-gearsnap/--fallback-nextup-sv give the good advice (rc {p.returncode})")
         # (e4) the .bak is empty too
         d4 = tmp / "e4"
         d4.mkdir()
-        for n in ("GearSnap", "AIQuestHelper"):
+        for n in ("GearSnap", "NextUp"):
             src = E / (n + "-empty.lua")
             shutil.copy(src, d4 / (n + ".lua"))
             shutil.copy(src, d4 / (n + ".lua.bak"))
-        p = run(d4 / "GearSnap.lua", d4 / "AIQuestHelper.lua")
+        p = run(d4 / "GearSnap.lua", d4 / "NextUp.lua")
         check(p.returncode == 2 and not p.stdout.strip(), f"(e4) an empty .bak is not a fallback: refused (rc {p.returncode})")
-        # (e6) only the AI Quest Helper file is empty
+        # (e6) only the NextUp file is empty
         d6 = tmp / "e6"
         d6.mkdir()
         shutil.copy(W / "GearSnap.lua", d6 / "GearSnap.lua")
-        shutil.copy(E / "AIQuestHelper-empty.lua", d6 / "AIQuestHelper.lua")
-        shutil.copy(W / "AIQuestHelper.lua", d6 / "AIQuestHelper.lua.bak")
-        p = run(d6 / "GearSnap.lua", d6 / "AIQuestHelper.lua")
+        shutil.copy(E / "NextUp-empty.lua", d6 / "NextUp.lua")
+        shutil.copy(W / "NextUp.lua", d6 / "NextUp.lua.bak")
+        p = run(d6 / "GearSnap.lua", d6 / "NextUp.lua")
         if p.returncode != 0:
-            check(False, f"(e6) only AI Quest Helper empty: failed (rc {p.returncode}): {p.stderr.strip()[:200]}")
+            check(False, f"(e6) only NextUp empty: failed (rc {p.returncode}): {p.stderr.strip()[:200]}")
         else:
             j = json.loads(p.stdout)
-            check(any("AIQuestHelper.lua.bak" in n for n in j["notes"]) and not any("GearSnap" in n and "empty" in n.lower() for n in j["notes"]),
+            check(any("NextUp.lua.bak" in n for n in j["notes"]) and not any("GearSnap" in n and "empty" in n.lower() for n in j["notes"]),
                   f"(e6) only the empty file falls back: {j['notes']}")
     if problems:
         fail("\n".join(problems))

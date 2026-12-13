@@ -44,7 +44,7 @@ import next_up_bags as bags  # noqa: E402
 import next_up_rank as rank  # noqa: E402
 
 NOW = 1796859638 + 600
-SAVE_TIME = "2026-12-09 15:40:38"
+SAVE_TIME = 1796859638  # 2026-12-09, epoch seconds
 PROBLEMS: list[str] = []
 
 
@@ -136,21 +136,23 @@ def lua_str(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def aiqh_text(items, quests, zone="Stonemarch") -> str:
-    bag = "Bag + gear for Testy (level 42)\nFormat: itemID | name | count\n" + "\n".join(
-        f"{i} | {n} | {c}" + ("  (equipped)" if eq else "") for i, (n, c, eq, _t) in items.items())
-    log = "## Quest log\nFormat: questID | title | quest level, objectives indented ([x] = done)\n\n"
-    last = None
-    for z, qid, title, lvl, objs in quests:
-        if z != last:
-            log += z + "\n"
-            last = z
-        log += f"{qid} | {title} | {lvl}\n" + "".join(f"    - {o}\n" for o in objs)
-    return ("AIQuestHelperDB = {\n[\"snapshot\"] = {\n[\"player\"] = {\n[\"money\"] = 500000,\n[\"class\"] = \"PALADIN\",\n"
-            f"[\"name\"] = \"Testy\",\n[\"level\"] = 42,\n[\"zone\"] = {lua_str(zone)},\n}},\n[\"time\"] = \"{SAVE_TIME}\",\n"
-            f"[\"bagsAndGear\"] = {lua_str(bag)},\n"
-            f"[\"gear\"] = {lua_str('Equipped gear for Testy (level 42 Paladin)' + chr(10) + 'Format: slot | itemID | name' + chr(10) + 'Feet | 9004 | Test Worn Boots | ilvl ? | +1 Stamina | no enchant | - | - | 70/70')},\n"
-            f"[\"questLog\"] = {lua_str(log)},\n}},\n}}\n")
+def snapshot_text(items, quests, zone="Stonemarch") -> str:
+    """A NextUp.lua whose NextUpDB.snapshot holds these bag items and quests."""
+    def bag(i, n, c, eq):
+        return f"{{\n[\"id\"] = {i},\n[\"name\"] = {lua_str(n)},\n[\"count\"] = {c},\n" + ("[\"equipped\"] = true,\n" if eq else "") + "},\n"
+
+    def quest(z, qid, title, lvl, objs):
+        rows = "".join(f"{{\n[\"text\"] = {lua_str(o[4:])},\n[\"done\"] = {'true' if o.startswith('[x]') else 'false'},\n}},\n" for o in objs)
+        return (f"{{\n[\"id\"] = {qid},\n[\"title\"] = {lua_str(title)},\n[\"level\"] = {lvl},\n[\"zone\"] = {lua_str(z)},\n"
+                f"[\"objectives\"] = {{\n{rows}}},\n}},\n")
+    return ("NextUpDB = {\n[\"snapshot\"] = {\n"
+            f"[\"time\"] = {SAVE_TIME},\n"
+            "[\"player\"] = {\n[\"name\"] = \"Testy\",\n[\"level\"] = 42,\n[\"class\"] = \"PALADIN\",\n"
+            f"[\"zone\"] = {lua_str(zone)},\n[\"money\"] = 500000,\n}},\n"
+            "[\"bags\"] = {\n" + "".join(bag(i, n, c, eq) for i, (n, c, eq, _t) in items.items()) + "},\n"
+            "[\"gear\"] = {\n{\n[\"slot\"] = 8,\n[\"id\"] = 9004,\n[\"name\"] = \"Test Worn Boots\",\n"
+            "[\"stats\"] = \"+1 Stamina\",\n[\"dur\"] = 70,\n[\"durMax\"] = 70,\n},\n},\n"
+            "[\"quests\"] = {\n" + "".join(quest(*q) for q in quests) + "},\n},\n}\n")
 
 
 def gearsnap_text(sets: dict, completed) -> str:
@@ -183,24 +185,24 @@ def world(td: Path, items=None, quests=None, prices=None, zone="Stonemarch", set
     for i, (_n, _c, _e, t) in items.items():
         if t is not None:
             (tips / f"{i}.json").write_text(json.dumps(t), encoding="utf-8")
-    (td / "AIQuestHelper.lua").write_text(aiqh_text(items, quests, zone), encoding="utf-8")
+    (td / "NextUp.lua").write_text(snapshot_text(items, quests, zone), encoding="utf-8")
     (td / "GearSnap.lua").write_text(gearsnap_text(sets or {"Holy": HOLY_SET, "Retribution": RET_SET}, COMPLETED), encoding="utf-8")
     (td / "AppData.lua").write_text(prices_text(PRICES if prices is None else prices), encoding="utf-8")
     (td / "guides.lua").write_text(guide, encoding="utf-8")
-    return {"dir": td, "tips": tips, "args": ["--gearsnap", td / "GearSnap.lua", "--aiqh", td / "AIQuestHelper.lua", "--character", "Testy",
+    return {"dir": td, "tips": tips, "args": ["--gearsnap", td / "GearSnap.lua", "--nextup-sv", td / "NextUp.lua", "--character", "Testy",
                                               "--zygor-guides", td / "guides.lua", "--bag-cache", tips, "--prices", td / "AppData.lua",
                                               "--constants", CONSTANTS, "--now", NOW, "--top", 8]}
 
 
 def triage_inputs(w: dict, c: dict, with_prices=True) -> dict:
     parse = SourceFileLoader("next_up_parse", str(ROOT / "tools" / "next_up_parse.py")).load_module()
-    aiqh = parse.parse_aiqh(parse.read_lua_file(w["dir"] / "AIQuestHelper.lua")["AIQuestHelperDB"])
+    snap = parse.parse_nextup_snapshot(parse.read_lua_file(w["dir"] / "NextUp.lua")["NextUpDB"])
     gs = parse.parse_gearsnap(parse.read_lua_file(w["dir"] / "GearSnap.lua")["GearSnapDB"], "Testy")
     recs = [{"item_id": i, "min_buyout_c": mb, "market_c": mv, "num_auctions": 1} for i, (mb, mv) in PRICES.items()]
-    inputs = {"tooltips": bags.load_tooltips([b["id"] for b in aiqh["bags"]], [w["tips"]]),
+    inputs = {"tooltips": bags.load_tooltips([b["id"] for b in snap["bags"]], [w["tips"]]),
               "prices": bags.price_map(recs) if with_prices else {},
               "links": bags.guide_item_links(Path(w["dir"] / "guides.lua").read_text(encoding="utf-8"))}
-    return {"aiqh": aiqh, "gs": gs, "inputs": inputs}
+    return {"snapshot": snap, "gs": gs, "inputs": inputs}
 
 
 def names(t: dict, bucket: str) -> set:
@@ -226,7 +228,7 @@ def main() -> None:
         td = Path(tmp)
         w = world(td / "w")
         ti = triage_inputs(w, c)
-        t = bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money)
+        t = bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money)
         every = names(t, "vendor") | names(t, "ah") | names(t, "bank") | names(t, "turnin")
         print("     vendor:", sorted(names(t, "vendor")), "\n     ah:", sorted(names(t, "ah")), "\n     bank:", sorted(names(t, "bank")),
               "\n     turnin:", sorted(names(t, "turnin")), "\n     kept:", t["kept"], "unjudged:", t["unjudged"])
@@ -239,12 +241,12 @@ def main() -> None:
         for sets in ({"Holy": HOLY_SET, "Retribution": RET_SET}, {"Fancy Name": HOLY_SET + RET_SET}):
             w2 = world(td / f"set-{len(sets)}", sets=sets)
             ti = triage_inputs(w2, c)
-            t2 = bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money)
+            t2 = bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money)
             seen = names(t2, "vendor") | names(t2, "ah") | names(t2, "bank") | names(t2, "turnin")
             check(not (seen & {ITEMS[i][0] for i in HOLY_SET + RET_SET}), f"(b1) set pieces (even one with no slot line and a big AH price) stay with the set called {list(sets)}")
         w3 = world(td / "no-set", sets={"Other": [9999]})
         ti = triage_inputs(w3, c)
-        t3 = bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money)
+        t3 = bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money)
         check("Test Holy Mask" not in names(t3, "ah") | names(t3, "vendor") and "Test Spare Cloak" not in names(t3, "ah") | names(t3, "vendor"),
               "(b1) gear is left for the gear rows even when it is in no set")
 
@@ -257,11 +259,11 @@ def main() -> None:
         check(names(t, "bank") == {"Test Amulet"} and "Maraudon" in t["bank"][0]["why"], f"(b2) an active dungeon quest item goes to the bank: {t['bank']}")
         inside = world(td / "inside", zone="Maraudon")
         ti = triage_inputs(inside, c)
-        ti_t = bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money)
+        ti_t = bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money)
         check("Test Amulet" not in names(ti_t, "bank"), "(b2) standing in the dungeon, the quest item stays in the bags")
         entrance = world(td / "entrance", zone="Desolace")
         ti = triage_inputs(entrance, c)
-        check("Test Amulet" not in names(bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money), "bank"),
+        check("Test Amulet" not in names(bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money), "bank"),
               "(b2) standing at the dungeon's entrance zone, the quest item stays in the bags")
 
         # (b3) vendor, AH, grey, potions, food, books
@@ -287,23 +289,23 @@ def main() -> None:
         quiet_items = {i: ITEMS[i] for i in (9003, 9004, 6948, 9013, 9016)}
         wq = world(td / "quiet", items=quiet_items)
         ti = triage_inputs(wq, c)
-        tq = bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money)
+        tq = bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money)
         check(tq["slots"]["total"] == 0 and not tq["emit"], "(b4) nothing actionable: no row")
         few = {i: ITEMS[i] for i in (9003, 9004, 9018, 9015, 9016)}
         wf = world(td / "few", items=few)
         ti = triage_inputs(wf, c)
-        tf = bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money)
+        tf = bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money)
         check(tf["slots"]["total"] == 2 and not tf["emit"], f"(b4) two slots and no AH gold is under the bar: {tf['slots']}")
         gold = {i: ITEMS[i] for i in (9003, 9004, 9011)}
         gold[9011] = ("Test Pearl", 9, False, ITEMS[9011][3])
         wg = world(td / "gold", items=gold, prices={9011: (12000, 12000)})
         ti = triage_inputs(wg, c)
-        tg = bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], c, money)
+        tg = bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], c, money)
         check(tg["slots"]["total"] == 1 and tg["ah_total_c"] >= 10000 and tg["emit"], "(b4) one slot but over 1g on the AH: the row appears")
         no_bags = {k: v for k, v in c.items() if k != "bags"}
         ti = triage_inputs(w, c)
-        check(bags.triage(ti["aiqh"], ti["gs"], ti["inputs"], no_bags, money) is None, "(b4) constants without a bags section: cleanup is off")
-        res_off = rank.rank_actions({"gearsnap": ti["gs"], "aiqh": ti["aiqh"], "zygor": None, "fdj": None, "guides": [], "index": {}, "gear": None,
+        check(bags.triage(ti["snapshot"], ti["gs"], ti["inputs"], no_bags, money) is None, "(b4) constants without a bags section: cleanup is off")
+        res_off = rank.rank_actions({"gearsnap": ti["gs"], "snapshot": ti["snapshot"], "zygor": None, "fdj": None, "guides": [], "gear": None,
                                      "nextup_done": {}, "bags": None}, c, NOW, top=8)
         check(not [r for r in res_off["rows"] if r["cls"] == "P5"], "(b4) no bag inputs: no P5 row")
         (td / "empty-folder").mkdir()
@@ -362,14 +364,14 @@ def main() -> None:
         have.mkdir()
         (have / "9010.json").write_text("{}", encoding="utf-8")
         with redirect_stdout(io.StringIO()):
-            rc = fetch.fetch_bag_items(w["dir"] / "AIQuestHelper.lua", out, [have], False, fetcher=fake)
+            rc = fetch.fetch_bag_items(w["dir"] / "NextUp.lua", out, [have], False, fetcher=fake)
         have_ids = {int(p.stem) for p in w["tips"].glob("*.json")}
         want = sorted(i for i in ITEMS if i not in {9010} and True)
         check(rc == 0 and sorted(asked) == want and sorted(int(p.stem) for p in out.glob("*.json")) == want,
               f"(b6) every bag item with no file in --out or the other folders is fetched once ({len(asked)} of {len(ITEMS)}; {len(have_ids)} tooltips were in the bag folder)")
         asked.clear()
         with redirect_stdout(io.StringIO()):
-            rc2 = fetch.fetch_bag_items(w["dir"] / "AIQuestHelper.lua", out, [have], False, fetcher=fake)
+            rc2 = fetch.fetch_bag_items(w["dir"] / "NextUp.lua", out, [have], False, fetcher=fake)
         check(rc2 == 0 and not asked, "(b6) a second run fetches nothing")
 
     if PROBLEMS:

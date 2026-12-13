@@ -28,7 +28,7 @@ def fail(msg: str) -> None:
 
 
 def run(extra: list[str]) -> str:
-    args = [sys.executable, str(CLI), "--gearsnap", str(FIX / "GearSnap.lua"), "--aiqh", str(FIX / "AIQuestHelper.lua"),
+    args = [sys.executable, str(CLI), "--gearsnap", str(FIX / "GearSnap.lua"), "--nextup-sv", str(FIX / "NextUp.lua"),
             "--character", "Testy", "--weights", str(ROOT / "tools" / "ah-upgrades-weights" / "zygor-ret.json"),
             "--forever-data", str(FIX / "forever-data"), "--prices", str(FIX / "tsm_AppData.lua"),
             "--constants", floor_off_constants(), "--now", str(NOW), "--top", "8"] + extra

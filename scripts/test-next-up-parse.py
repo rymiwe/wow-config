@@ -50,43 +50,44 @@ def test_gearsnap(p) -> None:
     eq(p.parse_gearsnap(db, None), None, "ambiguous record")
 
 
-def test_aiqh(p) -> None:
-    db = p.read_lua_file(FIX / "AIQuestHelper.lua")["AIQuestHelperDB"]
-    snap = p.parse_aiqh(db, tz="America/Los_Angeles")
-    eq(snap["time_text"], "2026-12-09 14:21:05", "time text")
-    eq(snap["time"], 1796854865, "time epoch (14:21:05 PST = 22:21:05 UTC)")
+def test_snapshot(p) -> None:
+    """NextUpDB.snapshot, the structured snapshot the NextUp addon keeps (NextUpSnapshot.lua)."""
+    db = p.read_lua_file(FIX / "NextUp.lua")["NextUpDB"]
+    snap = p.parse_nextup_snapshot(db)
+    eq(snap["time"], 1796854865, "unix time as saved")
     pl = snap["player"]
-    eq((pl["name"], pl["level"], pl["zone"], pl["subzone"], pl["money"], pl["xp"], pl["xp_max"], pl["rested"]),
-       ("Testy", 42, "The Fenlands", "Test Road", 123583, 16805, 101000, 7570), "player")
-    eq((pl["x"], pl["y"], pl["map"], pl["class"]), (47, 59.5, 1413, "PALADIN"), "player position")
+    eq((pl["name"], pl["level"], pl["class"], pl["race"], pl["zone"], pl["subzone"], pl["money"], pl["xp"], pl["xp_max"]),
+       ("Testy", 42, "PALADIN", "Scourge", "The Fenlands", "Test Road", 123583, 16805, 101000), "player")
+    eq(pl["realm"], None, "no realm in this save")
     qs = {q["id"]: q for q in snap["quests"]}
     eq(sorted(qs), [2001, 2002, 2003, 2004, 2007], "quest ids")
     eq((qs[2001]["title"], qs[2001]["level"], qs[2001]["zone"]), ("Ore for the Smith", 41, "Stonemarch"), "quest 2001")
     eq(qs[2001]["objectives"], [{"done": True, "text": "6/6 Iron Nugget", "have": 6, "need": 6, "name": "Iron Nugget"}],
        "objective with counts")
-    eq(qs[2002]["objectives"], [], "no objective lines")
+    eq(qs[2002]["objectives"], [], "no objectives")
     eq([(o["done"], o["text"]) for o in qs[2003]["objectives"]],
        [(False, "0/1 Rusty Lantern"), (True, "Speak with the keeper")], "mixed objectives")
     eq(qs[2003]["objectives"][1]["have"], None, "an objective without a count has no count")
     eq((qs[2004]["zone"], qs[2004]["objectives"][0]["have"], qs[2004]["objectives"][0]["need"]),
        ("Hollow Keep", 7, 10), "dungeon quest progress")
-    eq(qs[2007]["objectives"][0]["done"], True, "delivery objective done")
-    eq(p.quest_state(qs[2001]), "ready", "all objectives done")
-    eq(p.quest_state(qs[2002]), "ready-inferred", "no objective lines")
-    eq(p.quest_state(qs[2003]), "open", "an open objective")
-    eq(p.quest_state(qs[2004]), "open", "7/10 is open")
     bags = {b["id"]: b for b in snap["bags"]}
     eq(bags[1710]["count"], 6, "bag count")
     eq(bags[4197]["equipped"], True, "equipped marker")
     eq(bags[14821]["equipped"], False, "bag item not equipped")
     eq(sorted(snap["equipped_ids"]), [4197, 8201], "equipped ids from the bag list")
     gear = {g["slot"]: g for g in snap["gear"]}
-    eq((gear["Chest"]["id"], gear["Chest"]["dur"], gear["Chest"]["dur_max"]), (8200, 12, 85), "worn durability")
+    eq((gear["Chest"]["id"], gear["Chest"]["dur"], gear["Chest"]["dur_max"]), (8200, 12, 85), "worn durability, slot 5 is Chest")
     eq(gear["Neck"]["dur"], None, "no durability")
-    eq(gear["Ranged"]["id"], None, "empty slot")
-    eq(gear["Main hand"]["id"], 279886, "main hand id")
-    # a snapshot with no questLog text must not crash
-    eq(p.parse_aiqh({"snapshot": {"player": {"name": "X"}, "time": "2026-12-09 01:00:00"}})["quests"], [], "no quest log")
+    eq("Ranged" in gear, False, "an empty slot is not saved")
+    eq((gear["Main hand"]["id"], gear["Main hand"]["stats"]), (279886, "+48 Spell Power"), "main hand id and stat line")
+    eq(p.snapshot_is_empty(snap), False, "a character is not empty")
+    # no snapshot yet (the addon has not captured one), a snapshot of nobody, junk: empty, never a crash
+    for db_ in (None, {}, {"done": {}}, {"snapshot": {}}, {"snapshot": "x"}, {"snapshot": {"player": {"name": "X"}}},
+                {"snapshot": {"player": {"level": 42, "money": 5}, "bags": {1: {"id": 6948, "name": "Hearthstone"}}}}):
+        s2 = p.parse_nextup_snapshot(db_)
+        eq((s2["quests"], s2["gear"], p.snapshot_is_empty(s2)), ([], [], True), f"empty snapshot {db_!r}")
+    eq(p.parse_nextup_snapshot({"snapshot": {"bags": {1: {"id": "x"}, 2: {"id": 5, "count": 2}}}})["bags"],
+       [{"id": 5, "name": "?", "count": 2, "equipped": False}], "a bag entry without a numeric id is dropped")
 
 
 def test_zygor_sv(p) -> None:
@@ -145,13 +146,6 @@ def test_guides(p) -> None:
        [("turnin", 2001, "Stonemarch", 22.4, 71.6), ("accept", 2005, "Stonemarch", 22.4, 71.6)],
        "a standalone goto line gives the step's actions their coordinates; an action's own goto wins")
     eq(st[0]["npc"], "Smith Torvin", "npc through a tip line")
-    # index
-    idx = p.index_guides(guides)
-    eq(sorted(idx), [2001, 2002, 2003, 2004, 2005, 2007, 2008], "indexed quest ids")
-    eq([(e["guide"], e["step"]) for e in idx[2005]["accept"]], [("Greenvale (40-41)", 2), ("Stonemarch (41-42)", 1)],
-       "an id can be accepted in two guides, in file order")
-    eq([(e["guide"], e["step"]) for e in idx[2005]["turnin"]], [("Stonemarch (41-42)", 2)], "turnin entry")
-    eq(idx[2007]["turnin"][0]["x"], None, "unresolved turn-in kept, not guessed")
     # guide keys line up between the guide file and the saved variables
     eq(p.guide_key("LEVELING\\Greenvale (40-41)"), p.guide_key("Leveling Guides\\Greenvale (40-41)"), "guide key")
     eq(p.guide_key("DUNGEONS\\Dungeon Quests\\The Drowned City Quests"), "dungeons|the drowned city quests", "dungeon key")
@@ -180,7 +174,7 @@ def main() -> None:
     p = load()
     test_lua_errors(p)
     test_gearsnap(p)
-    test_aiqh(p)
+    test_snapshot(p)
     test_zygor_sv(p)
     test_dungeon_journal(p)
     test_guides(p)

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Cache Wowhead Forever tooltips for owned items that have no file in the item cache (run by hand).
 
-Owned = worn slots, saved equipment sets and the AI Quest Helper bag list. Only equippable gear is fetched
+Owned = worn slots, saved equipment sets and the NextUp snapshot bag list. Only equippable gear is fetched
 (Item.csv InventoryType is a gear slot); food, potions, quest items and such are skipped.
 
-    python3 tools/owned-tooltip-cache --gearsnap GearSnap.lua --aiqh AIQuestHelper.lua --character Wesso \\
+    python3 tools/owned-tooltip-cache --gearsnap GearSnap.lua --nextup-sv NextUp.lua --character Wesso \\
         --item-csv Item.csv --items-cache DIR --out OWNED_CACHE_DIR [--dry-run]
 
 Writes OWNED_CACHE_DIR/<id>.json (or <id>_b<bonus>.json for a random-suffix item whose owned link carries the
@@ -17,11 +17,11 @@ repository: cached tooltips are not committed.
 Then give next-up --owned-cache OWNED_CACHE_DIR.
 
 Bag items (fix 9): with --bag-items the same fetcher fills the folder the bag cleanup row reads (--out, default the folder
-next-up reads: --bag-cache, else NEXTUP_BAG_CACHE, else ~/.cache/next-up/bag-tooltips). It needs only --aiqh:
+next-up reads: --bag-cache, else NEXTUP_BAG_CACHE, else ~/.cache/next-up/bag-tooltips). It needs only --nextup-sv:
 
-    python3 tools/owned-tooltip-cache --bag-items --aiqh AIQuestHelper.lua [--items-cache DIR] [--owned-cache DIR] [--out DIR] [--dry-run]
+    python3 tools/owned-tooltip-cache --bag-items --nextup-sv NextUp.lua [--items-cache DIR] [--owned-cache DIR] [--out DIR] [--dry-run]
 
-Every item in the AI Quest Helper bag list (worn items too: an equipped bag decides whether a spare bag is spare) that has no
+Every item in the NextUp snapshot bag list (worn items too: an equipped bag decides whether a spare bag is spare) that has no
 file in --out, --items-cache, --owned-cache or the required-level folder is fetched the same way (one public GET each, no retries).
 
 Dungeon loot (fix 7b): with --dungeon-loot the same fetcher fills the required-level cache, which next-up reads by default
@@ -53,10 +53,14 @@ TOOLTIP_URL = "https://nether.wowhead.com/forever/tooltip/item/{id}"
 GEAR_INV = {1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 20, 21, 22, 23}  # INV_SLOTS keys; trinkets and ranged are not scored
 
 
-def owned_gear(ah, gearsnap: Path, aiqh_path: Path, character: str | None, item_csv: Path | None) -> dict:
+def _snapshot(nextup_sv: Path) -> dict:
+    return parse.parse_nextup_snapshot(parse.read_lua_file(nextup_sv).get("NextUpDB"))
+
+
+def owned_gear(ah, gearsnap: Path, nextup_sv: Path, character: str | None, item_csv: Path | None) -> dict:
     """id -> {"names", "bonuses"} for owned gear only."""
-    aiqh = parse.parse_aiqh(parse.read_lua_file(aiqh_path)["AIQuestHelperDB"])
-    who = character or aiqh["player"]["name"]
+    snap = _snapshot(nextup_sv)
+    who = character or snap["player"]["name"]
     db = ah.LuaReader(gearsnap.read_text(encoding="utf-8", errors="replace")).parse_file().get("GearSnapDB") or {}
     key = who if who in db else None
     if key is None:
@@ -64,7 +68,7 @@ def owned_gear(ah, gearsnap: Path, aiqh_path: Path, character: str | None, item_
         key = hits[0] if len(hits) == 1 else None
     if key is None:
         raise parse.ParseError(f"{gearsnap}: no single GearSnapDB record for {who!r}")
-    owned = gear_mod.owned_items(ah, db[key], aiqh["bags"])
+    owned = gear_mod.owned_items(ah, db[key], snap["bags"])
     csv = ah.read_item_csv(item_csv) if item_csv else {}
     return {iid: o for iid, o in owned.items() if (csv.get(iid) or (0, 0, 0))[2] in GEAR_INV}
 
@@ -126,10 +130,10 @@ def fetch_dungeon_loot(forever_data: Path, out: Path, dry_run: bool, fetcher=Non
     return 1 if failed else 0
 
 
-def fetch_bag_items(aiqh_path: Path, out: Path, folders: list, dry_run: bool, fetcher=None) -> int:
-    """Fetch the tooltip of each AI Quest Helper bag item that has no <id>.json in out or in any of the folders."""
+def fetch_bag_items(nextup_sv: Path, out: Path, folders: list, dry_run: bool, fetcher=None) -> int:
+    """Fetch the tooltip of each NextUp snapshot bag item that has no <id>.json in out or in any of the folders."""
     fetcher = fetcher or fetch
-    bags = parse.parse_aiqh(parse.read_lua_file(aiqh_path)["AIQuestHelperDB"])["bags"]
+    bags = _snapshot(nextup_sv)["bags"]
     have = [out] + [Path(f) for f in folders if f]
     todo = [b for b in bags if not any((f / f"{b['id']}.json").exists() for f in have)]
     print(f"bag items: {len(bags)}; tooltip files missing: {len(todo)}")
@@ -153,11 +157,11 @@ def fetch_bag_items(aiqh_path: Path, out: Path, folders: list, dry_run: bool, fe
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gearsnap", type=Path)
-    ap.add_argument("--aiqh", type=Path)
+    ap.add_argument("--nextup-sv", type=Path, help="SavedVariables/NextUp.lua (its NextUpDB.snapshot)")
     ap.add_argument("--dungeon-loot", action="store_true", help="fill the required-level cache with the dungeon loot tooltips "
-                    "instead of owned items (needs no --gearsnap/--aiqh)")
-    ap.add_argument("--bag-items", action="store_true", help="fill the bag cleanup tooltip folder with the AI Quest Helper bag items "
-                    "(needs --aiqh only)")
+                    "instead of owned items (needs no --gearsnap/--nextup-sv)")
+    ap.add_argument("--bag-items", action="store_true", help="fill the bag cleanup tooltip folder with the NextUp snapshot bag items "
+                    "(needs --nextup-sv only)")
     ap.add_argument("--owned-cache", type=Path, help="with --bag-items: an owned-item folder whose files are not fetched again")
     ap.add_argument("--forever-data", type=Path, default=HERE / "ah-upgrades-data")
     ap.add_argument("--character")
@@ -175,19 +179,19 @@ def main(argv=None) -> int:
             print(f"owned-tooltip-cache: {e}", file=sys.stderr)
             return 2
     if a.bag_items:
-        if not a.aiqh:
-            ap.error("--bag-items needs --aiqh")
+        if not a.nextup_sv:
+            ap.error("--bag-items needs --nextup-sv")
         try:
-            return fetch_bag_items(a.aiqh, a.out or bags_mod.resolve_cache(None)[0],
+            return fetch_bag_items(a.nextup_sv, a.out or bags_mod.resolve_cache(None)[0],
                                    [a.items_cache, a.owned_cache, gear_mod.resolve_req_cache(None)[0]], a.dry_run)
         except (parse.ParseError, OSError, KeyError, ValueError) as e:
             print(f"owned-tooltip-cache: {e}", file=sys.stderr)
             return 2
-    if not (a.gearsnap and a.aiqh and a.out):
-        ap.error("--gearsnap, --aiqh and --out are required (or use --dungeon-loot)")
+    if not (a.gearsnap and a.nextup_sv and a.out):
+        ap.error("--gearsnap, --nextup-sv and --out are required (or use --dungeon-loot)")
     ah = gear_mod._ah()
     try:
-        owned = owned_gear(ah, a.gearsnap, a.aiqh, a.character, a.item_csv)
+        owned = owned_gear(ah, a.gearsnap, a.nextup_sv, a.character, a.item_csv)
     except (parse.ParseError, OSError, KeyError) as e:
         print(f"owned-tooltip-cache: {e}", file=sys.stderr)
         return 2

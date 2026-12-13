@@ -1,7 +1,7 @@
 """NextUp baseline: the best item the target spec can use in each slot, from worn items, bags and that spec's set.
 
 GearSnap stores the saved equipment sets as plain item ids, so a random-suffix item in a set (for example
-"Twilight Cape of the Bandit") loses its suffix. The AI Quest Helper bag list keeps the full name, and the
+"Twilight Cape of the Bandit") loses its suffix. The NextUp snapshot bag list keeps the full name, and the
 tooltip cache has one file per suffix variant (<id>_b<bonus>.json). When the bag name equals a variant's
 tooltip title, that variant is used.
 
@@ -37,7 +37,7 @@ class ItemSources:
         self.cache = ah.ItemCache(Path(items_cache)) if items_cache else None
         self.store = sources.ForeverItemStore(Path(forever_data), self.cache, ah.parse_tooltip)
         self.csv = ah.read_item_csv(Path(item_csv)) if item_csv else {}
-        self.suffix_bonus: dict[int, int] = {}  # fix 2: id -> bonus id of the AIQH gear-text suffix record
+        self.suffix_bonus: dict[int, int] = {}  # fix 2: id -> bonus id of the gear-text suffix record
         self.variants: dict[int, list[int]] = {}
         if items_cache:
             for p in Path(items_cache).glob("*_b*.json"):

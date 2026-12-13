@@ -9,10 +9,8 @@ Lua parsing reuses LuaReader from tools/ah-upgrades.
 from __future__ import annotations
 
 import re
-from datetime import datetime
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 _AH = None
 
@@ -106,12 +104,9 @@ def gearsnap_is_empty(gs: dict) -> bool:
     return not any(gs["slot_item_ids"].values()) and not any(i for ids in gs["sets"].values() for i in ids)
 
 
-# ---------------------------------------------------------------- AI Quest Helper
+# ---------------------------------------------------------------- NextUp snapshot
 
-_QUEST_LINE = re.compile(r"^(\d+) \| (.+) \| (\d+)\s*$")
-_OBJ_LINE = re.compile(r"^\s+- \[( |x)\] (.*?)\s*$")
 _COUNT = re.compile(r"^(\d+)/(\d+) (.+)$")
-_BAG_LINE = re.compile(r"^(?:- )?(\d+) \| (.+?) \| (\d+)\s*(\(equipped\))?\s*$")
 
 
 def _parse_objective(done: bool, text: str) -> dict:
@@ -121,94 +116,60 @@ def _parse_objective(done: bool, text: str) -> dict:
     return {"done": done, "text": text, "have": None, "need": None, "name": text}
 
 
-def parse_quest_log(text: str) -> list[dict]:
-    quests, zone, cur, active = [], None, None, False
-    for raw in (text or "").splitlines():
-        line = raw.rstrip()
-        if line.startswith("## "):
-            active = line.strip() == "## Quest log"
-            continue
-        if not active or not line.strip() or line.startswith("Format:"):
-            continue
-        if re.match(r"^\(\d+ quests?\)$", line.strip()):
-            continue
-        m = _QUEST_LINE.match(line)
-        if m:
-            cur = {"id": int(m.group(1)), "title": m.group(2), "level": int(m.group(3)), "zone": zone, "objectives": []}
-            quests.append(cur)
-            continue
-        m = _OBJ_LINE.match(line)
-        if m and cur is not None:
-            cur["objectives"].append(_parse_objective(m.group(1) == "x", m.group(2)))
-            continue
-        if not line.startswith(" "):
-            zone, cur = line.strip(), None
-    return quests
+SLOT_NAMES = {1: "Head", 2: "Neck", 3: "Shoulder", 4: "Shirt", 5: "Chest", 6: "Waist", 7: "Legs", 8: "Feet", 9: "Wrist",
+              10: "Hands", 11: "Finger 1", 12: "Finger 2", 13: "Trinket 1", 14: "Trinket 2", 15: "Back", 16: "Main hand",
+              17: "Off hand", 18: "Ranged", 19: "Tabard"}
 
 
-def quest_state(q: dict) -> str:
-    objs = q.get("objectives") or []
-    if not objs:
-        return "ready-inferred"
-    return "ready" if all(o["done"] for o in objs) else "open"
+def _int_or_none(v):
+    return int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
-def parse_bags(text: str) -> list[dict]:
-    out = []
-    for line in (text or "").splitlines():
-        m = _BAG_LINE.match(line.strip())
-        if m:
-            out.append({"id": int(m.group(1)), "name": m.group(2), "count": int(m.group(3)), "equipped": bool(m.group(4))})
-    return out
-
-
-def parse_gear(text: str) -> list[dict]:
-    out = []
-    for line in (text or "").splitlines():
-        parts = [p.strip() for p in line.split(" | ")]
-        if len(parts) == 2 and parts[1] == "(empty)":
-            out.append({"slot": parts[0], "id": None, "name": None, "dur": None, "dur_max": None})
-            continue
-        if len(parts) >= 9 and parts[1].isdigit():
-            m = re.fullmatch(r"(\d+)/(\d+)", parts[-1])
-            out.append({"slot": parts[0], "id": int(parts[1]), "name": parts[2],
-                        "stats": parts[4], "equip": parts[7],
-                        "dur": int(m.group(1)) if m else None, "dur_max": int(m.group(2)) if m else None})
-    return out
-
-
-def parse_aiqh(db: dict, tz: str = "America/Los_Angeles") -> dict:
-    snap = (db or {}).get("snapshot") or {}
-    pl = snap.get("player") or {}
-    time_text = snap.get("time")
-    epoch = None
-    if isinstance(time_text, str):
-        try:
-            epoch = int(datetime.strptime(time_text, "%Y-%m-%d %H:%M:%S").replace(tzinfo=ZoneInfo(tz)).timestamp())
-        except ValueError:
-            epoch = None
-    bags = parse_bags(snap.get("bagsAndGear") or "")
+def parse_nextup_snapshot(db) -> dict:
+    """NextUpDB.snapshot, written by the NextUp addon (NextUpSnapshot.lua) while you play: who you are, what you wear and
+    carry, and your quest log. Returns the shape the ranker reads; a file without a snapshot gives an empty one."""
+    snap = (db or {}).get("snapshot") if isinstance(db, dict) else None
+    snap = snap if isinstance(snap, dict) else {}
+    pl = snap.get("player") if isinstance(snap.get("player"), dict) else {}
+    bags = []
+    for b in _seq(snap.get("bags")):
+        iid = _item_id(b.get("id")) if isinstance(b, dict) else None
+        if iid:
+            bags.append({"id": iid, "name": str(b.get("name") or "?"), "count": _int_or_none(b.get("count")) or 1,
+                         "equipped": b.get("equipped") is True})
+    gear = []
+    for g in _seq(snap.get("gear")):
+        iid = _item_id(g.get("id")) if isinstance(g, dict) else None
+        if iid:
+            slot = _int_or_none(g.get("slot"))
+            gear.append({"slot": SLOT_NAMES.get(slot, str(g.get("slot"))), "id": iid, "name": g.get("name"),
+                         "stats": g.get("stats") or "", "dur": _int_or_none(g.get("dur")), "dur_max": _int_or_none(g.get("durMax"))})
+    quests = []
+    for q in _seq(snap.get("quests")):
+        qid = _int_or_none(q.get("id")) if isinstance(q, dict) else None
+        if qid:
+            objs = [_parse_objective(o.get("done") is True, str(o.get("text") or "").strip())
+                    for o in _seq(q.get("objectives")) if isinstance(o, dict)]
+            quests.append({"id": qid, "title": str(q.get("title") or "?"), "level": _int_or_none(q.get("level")) or 0,
+                           "zone": q.get("zone"), "objectives": objs})
     return {
-        "time_text": time_text,
-        "time": epoch,
+        "time": _int_or_none(snap.get("time")),
         "player": {
-            "name": pl.get("name"), "level": pl.get("level"), "class": pl.get("class"), "race": pl.get("race"),
-            "zone": pl.get("zone"), "subzone": pl.get("subzone"), "map": pl.get("map"), "x": pl.get("x"),
-            "y": pl.get("y"), "money": pl.get("money"), "xp": pl.get("xp"), "xp_max": pl.get("xpMax"),
-            "rested": pl.get("restedXp"),
+            "name": pl.get("name"), "realm": pl.get("realm"), "level": pl.get("level"), "class": pl.get("class"),
+            "race": pl.get("race"), "zone": pl.get("zone"), "subzone": pl.get("subzone"), "money": pl.get("money"),
+            "xp": pl.get("xp"), "xp_max": pl.get("xpMax"),
         },
-        "quests": parse_quest_log(snap.get("questLog") or ""),
+        "quests": quests,
         "bags": bags,
         "equipped_ids": [b["id"] for b in bags if b["equipped"]],
-        "gear": parse_gear(snap.get("gear") or ""),
+        "gear": gear,
     }
 
 
-def aiqh_is_empty(aiqh: dict) -> bool:
-    """An AI Quest Helper snapshot of nobody: nothing worn, no bags, no money and no XP."""
-    pl = aiqh["player"]
-    return (not any(g.get("id") for g in aiqh["gear"]) and not aiqh["bags"]
-            and not pl.get("money") and not pl.get("xp") and not pl.get("xp_max"))
+def snapshot_is_empty(snap: dict) -> bool:
+    """No character in it: no name, or nothing worn, no bags, no money and no XP (an addon that has not saved one yet)."""
+    pl = snap["player"]
+    return not pl.get("name") or (not snap["gear"] and not snap["bags"] and not pl.get("money") and not pl.get("xp"))
 
 
 # ---------------------------------------------------------------- Zygor saved variables
@@ -382,23 +343,9 @@ def parse_guides(text: str) -> tuple[list[dict], list[str]]:
     return guides, warnings
 
 
-def index_guides(guides: list[dict]) -> dict[int, dict]:
-    idx: dict[int, dict] = {}
-    for g in guides:
-        for step in g["steps"]:
-            for a in step["actions"]:
-                entry = idx.setdefault(a["quest_id"], {"accept": [], "turnin": []})
-                entry[a["kind"]].append({
-                    "guide": g["title"], "guide_name": g["name"], "step": step["n"], "title": a["title"],
-                    "npc": a["npc"], "npc_id": a["npc_id"], "zone": a["zone"], "x": a["x"], "y": a["y"],
-                    "conditional": a["conditional"],
-                })
-    return idx
-
-
 def parse_nextup_done(db) -> dict:
-    """fix 8: NextUp's own saved variables. NextUpDB.done maps a key ("item:8144", "quest:2001", "zone:Desolace") to
-    {t, reason}: a row the window hid in game because the game said it was done. Returns {key: unix time}."""
+    """fix 8: NextUp's own saved variables. NextUpDB.done maps a key ("item:8144", "quest:2001") to {t, reason}: a row the
+    window hid in game because the game said it was done. Returns {key: unix time}."""
     done = (db or {}).get("done") if isinstance(db, dict) else None
     out = {}
     for key, rec in (done or {}).items():

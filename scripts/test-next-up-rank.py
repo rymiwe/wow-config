@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""NextUp stage 2: the ranker (P0..P4) and the tools/next-up text/json command, on synthetic fixtures.
+"""NextUp stage 2: the ranker (P0, P3, P4) and the tools/next-up text/json command, on synthetic fixtures.
+
+The quest turn-in (P1) and next-zone (P2) rows were dropped on 2026-12-13 (Zygor and Questie do the questing): the fixture
+world still has a ready turn-in (Ore for the Smith) and a zone with quests to do (Stonemarch), and neither may become a row.
 
 Expected to FAIL before tools/next_up_rank.py and tools/next-up exist and PASS after.
 """
@@ -37,7 +40,7 @@ def load(name: str, file: str):
 
 def bundle(parse):
     gs = parse.parse_gearsnap(parse.read_lua_file(FIX / "GearSnap.lua")["GearSnapDB"], "Testy")
-    aiqh = parse.parse_aiqh(parse.read_lua_file(FIX / "AIQuestHelper.lua")["AIQuestHelperDB"])
+    snap = parse.parse_nextup_snapshot(parse.read_lua_file(FIX / "NextUp.lua")["NextUpDB"])
     zsv = parse.parse_zygor_sv(
         parse.read_lua_file(FIX / "ZygorGuidesViewerForever.lua")["ZygorGuidesViewerClassicSettings"], "Testy")
     guides, _ = parse.parse_guides((FIX / "synthetic-guides.lua").read_text(encoding="utf-8"))
@@ -62,8 +65,7 @@ def bundle(parse):
         "price_time": 1796853208,
         "notes": ["baseline note"],
     }
-    return {"gearsnap": gs, "aiqh": aiqh, "zygor": zsv, "fdj": fdj, "guides": guides,
-            "index": parse.index_guides(guides), "gear": gear}
+    return {"gearsnap": gs, "snapshot": snap, "zygor": zsv, "fdj": fdj, "guides": guides, "gear": gear}
 
 
 def test_travel(rank, c) -> None:
@@ -87,9 +89,14 @@ def test_rank(rank, parse, c) -> None:
     b = bundle(parse)
     res = rank.rank_actions(b, c, NOW, top=8)
     kinds = [(r["cls"], r["kind"]) for r in res["rows"]]
-    eq(kinds, [("P0", "repair"), ("P0", "equip-set"), ("P1", "turn-in"), ("P2", "zone"), ("P3", "shop"),
-               ("P4", "dungeons")], "row classes in fixed class order")
-    eq([r["rank"] for r in res["rows"]], [1, 2, 3, 4, 5, 6], "ranks")
+    eq(kinds, [("P0", "repair"), ("P0", "equip-set"), ("P3", "shop"), ("P4", "dungeons")], "row classes in fixed class order")
+    eq([r["rank"] for r in res["rows"]], [1, 2, 3, 4], "ranks are 1, 2, 3, ... with no gap where P1 and P2 were")
+    every = res["rows"] + res["hidden"]
+    eq([r for r in every if r["cls"] in ("P1", "P2") or r["kind"] in ("turn-in", "zone")
+        or str((r.get("ui") or {}).get("key", "")).startswith(("turnin:", "zone:"))], [],
+       "no quest turn-in or next-zone row, shown or hidden")
+    eq([r["title"] for r in every if "Ore for the Smith" in r["title"] or r["title"].startswith("Next zone")], [],
+       "the ready turn-in and the zone with quests are not rows")
     rows = {r["kind"]: r for r in res["rows"]}
     rep = rows["repair"]
     if "Chest" not in rep["why"] or "14%" not in rep["why"]:
@@ -98,16 +105,9 @@ def test_rank(rank, parse, c) -> None:
     eq(sw["title"], "Equip your Retribution set", "swap title")
     if "wearing Holy" not in sw["why"] or "3 of" not in sw["why"] or "swapped on purpose" not in sw["why"]:
         fail(f"swap why must say what is worn, how many pieces are in bags, and ask for a sanity check: {sw['why']}")
-    t1 = rows["turn-in"]
-    if "Ore for the Smith" not in t1["title"] or t1["where"] != "Stonemarch 22.4, 71.6":
-        fail(f"P1 row: {t1}")
-    eq(t1["detail"]["quests"][0]["npc"], "Smith Torvin", "turn-in npc")
-    eq(t1["detail"]["quests"][0]["source"], "guide", "turn-in source")
-    cl = rows["zone"]
-    eq((cl["title"], cl["detail"]["breadcrumbs"]), ("Next zone: Stonemarch (41-42)", ["Ore for the Smith"]),
-       "P2 is the zone with quests to do; the ready turn-in is only its breadcrumb")
-    eq(cl["notice"], "Zygor is on LEVELING\\Cozy Corner, which does not match your quest log; the log matches "
-                    "Greenvale (40-41) (4 quests) and Stonemarch (41-42) (1 quest).", "zygor pointer notice")
+    eq(res["notices"], ["Zygor is on LEVELING\\Cozy Corner, which does not match your quest log; the log matches "
+                        "Greenvale (40-41) (4 quests) and Stonemarch (41-42) (1 quest)."], "zygor pointer notice")
+    eq([r["notice"] for r in res["rows"]], [None, None, None, None], "the notice is not on a row")
     sh = rows["shop"]
     eq([p["name"] for p in sh["detail"]["picks"]], ["Cheap Cloak"], "one pick per slot, over-budget dropped")
     eq(sh["detail"]["budget_c"], 103583, "budget = gold minus the reserve")
@@ -116,20 +116,18 @@ def test_rank(rank, parse, c) -> None:
     if "Hollow Keep (38-48): 1 quest in your log" not in dg["why"]:
         fail(f"dungeon list must note the quest count: {dg['why']}")
     for r in res["rows"]:
-        if r["cls"] in ("P1", "P2", "P4") and not (r["score"] and r["score"] > 0):
+        if r["cls"] == "P4" and not (r["score"] and r["score"] > 0):
             fail(f"{r['kind']} needs a positive score")
-    # top 5 cuts the list, and says what was cut
-    top5 = rank.rank_actions(b, c, NOW, top=5)
-    eq([r["kind"] for r in top5["rows"]], ["repair", "equip-set", "turn-in", "zone", "shop"], "top 5")
-    eq([r["kind"] for r in top5["hidden"]], ["dungeons"], "hidden rows")
-    # the other P2 cluster, Old Crypt (ran 1 h ago) and Quiet Mine (below the best quest chain) are not rows
-    eq(sorted(res["suppressed"]), ["dungeon Old Crypt: ran within the last 24 h and no pending quest",
-                                   "zone Greenvale (40-41): beyond the P2 row cap (1)"],
-       "suppressed list")
+    # top 3 cuts the list, and says what was cut
+    top3 = rank.rank_actions(b, c, NOW, top=3)
+    eq([r["kind"] for r in top3["rows"]], ["repair", "equip-set", "shop"], "top 3")
+    eq([r["kind"] for r in top3["hidden"]], ["dungeons"], "hidden rows")
+    # Old Crypt (ran 1 h ago) is not a row
+    eq(sorted(res["suppressed"]), ["dungeon Old Crypt: ran within the last 24 h and no pending quest"], "suppressed list")
     eq(res["character"], "Testy", "character")
     eq(res["level"], 42, "level")
-    eq(res["freshness"]["aiqh"]["age_s"], 180, "snapshot age")
-    eq(res["freshness"]["aiqh"]["label"], "fresh", "fresh label")
+    eq(res["freshness"]["snapshot"]["age_s"], 180, "snapshot age")
+    eq(res["freshness"]["snapshot"]["label"], "fresh", "fresh label")
     eq(res["freshness"]["prices"]["age_s"], NOW - 1796853208, "price age")
     json.dumps(res)  # must be plain JSON
     # ages and labels
@@ -145,7 +143,7 @@ def test_degraded(rank, parse, c) -> None:
     b["fdj"] = None
     res = rank.rank_actions(b, c, NOW, top=8)
     kinds = [r["kind"] for r in res["rows"]]
-    eq(kinds, ["repair", "equip-set", "turn-in", "zone"], "rows without gear, zygor or journal data: no dungeon row, nothing to compare")
+    eq(kinds, ["repair", "equip-set"], "rows without gear, zygor or journal data: no dungeon row, nothing to compare")
     joined = " | ".join(res["not_evaluated"])
     for want in ("AH picks", "dungeon", "Zygor", "talent", "spell", "quest XP"):
         if want not in joined:
@@ -153,10 +151,10 @@ def test_degraded(rank, parse, c) -> None:
     eq(res["notices"], [], "no zygor notice without the saved variables")
     # a broken-down world: nothing urgent
     b2 = bundle(parse)
-    b2["aiqh"]["quests"] = []
-    b2["aiqh"]["gear"] = []
+    b2["snapshot"]["quests"] = []
+    b2["snapshot"]["gear"] = []
     b2["gear"] = None
-    b2["guides"], b2["index"] = [], {}
+    b2["guides"] = []
     res2 = rank.rank_actions(b2, c, NOW, top=5)
     eq(res2["rows"], [], "empty state has no rows")
     eq(res2["empty_message"], "Nothing urgent. Keep following Zygor.", "empty message")
@@ -186,7 +184,7 @@ def test_cli() -> None:
     cli = TOOLS / "next-up"
     if not cli.exists():
         fail(f"{cli} is missing")
-    args = [sys.executable, str(cli), "--gearsnap", str(FIX / "GearSnap.lua"), "--aiqh", str(FIX / "AIQuestHelper.lua"),
+    args = [sys.executable, str(cli), "--gearsnap", str(FIX / "GearSnap.lua"), "--nextup-sv", str(FIX / "NextUp.lua"),
             "--zygor-sv", str(FIX / "ZygorGuidesViewerForever.lua"), "--zygor-guides", str(FIX / "synthetic-guides.lua"),
             "--fdj", str(FIX / "ForeverDungeonJournal.lua"), "--character", "Testy",
             "--constants", str(FIX / "constants-test.json"), "--now", str(NOW)]
@@ -196,18 +194,21 @@ def test_cli() -> None:
         fail(f"next-up text failed:\n{txt.stdout}\n{txt.stderr}")
     out = txt.stdout
     for want in ("Next up for Testy (L42)", "advice from the 14:21 save, 3 min old", "Equip your Retribution set",
-                 "Ore for the Smith", "Not evaluated in v1:", "quest XP"):
+                 "Notice: Zygor is on LEVELING", "Not evaluated in v1:", "quest XP"):
         if want not in out:
             fail(f"text output lacks {want!r}:\n{out}")
+    for unwanted in ("[P1]", "[P2]", "Turn in ", "Next zone"):
+        if unwanted in out:
+            fail(f"text output has a dropped row ({unwanted!r}):\n{out}")
     js = subprocess.run(args + ["--out", "json"], capture_output=True, text=True, check=False)
     if js.returncode != 0:
         fail(f"next-up json failed:\n{js.stdout}\n{js.stderr}")
     doc = json.loads(js.stdout)
     eq(doc["schema"], 1, "json schema")
-    eq(len(doc["rows"]), 4, "json rows are the top 5 by default (4 exist: no gear inputs, so no dungeon or shop row)")
+    eq([r["kind"] for r in doc["rows"]], ["repair", "equip-set"], "json rows: no gear inputs, so no dungeon or shop row")
     bad = subprocess.run(args + ["--out", "html"], capture_output=True, text=True, check=False)
     eq(bad.returncode, 2, "bad --out exit code")
-    miss = subprocess.run([a if a != str(FIX / "AIQuestHelper.lua") else str(FIX / "nope.lua") for a in args],
+    miss = subprocess.run([a if a != str(FIX / "NextUp.lua") else str(FIX / "nope.lua") for a in args],
                           capture_output=True, text=True, check=False)
     eq(miss.returncode, 2, "missing input exit code")
     if "nope.lua" not in miss.stderr:

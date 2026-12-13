@@ -28,7 +28,7 @@ def fail(msg: str) -> None:
 
 
 def run(tmp: Path) -> str:
-    args = [sys.executable, str(CLI), "--gearsnap", str(FIX / "GearSnap.lua"), "--aiqh", str(FIX / "AIQuestHelper.lua"),
+    args = [sys.executable, str(CLI), "--gearsnap", str(FIX / "GearSnap.lua"), "--nextup-sv", str(FIX / "NextUp.lua"),
             "--character", "Testy", "--weights", str(ROOT / "tools" / "ah-upgrades-weights" / "zygor-ret.json"),
             "--forever-data", str(FIX / "forever-data"), "--prices", str(FIX / "tsm_AppData.lua"),
             "--items-cache", str(FIX / "items-cache"), "--item-csv", str(FIX / "Item.csv"),
@@ -45,11 +45,11 @@ def baseline_back() -> tuple:
     import next_up_baseline as B
     import next_up_parse as P
     ah = G._ah()
-    aiqh = P.parse_aiqh(P.read_lua_file(FIX / "AIQuestHelper.lua")["AIQuestHelperDB"])
-    kw = {"gear_rows": aiqh["gear"]} if "gear_rows" in G.baseline_snapshot.__code__.co_varnames else {}
+    snap = P.parse_nextup_snapshot(P.read_lua_file(FIX / "NextUp.lua")["NextUpDB"])
+    kw = {"gear_rows": snap["gear"]} if "gear_rows" in G.baseline_snapshot.__code__.co_varnames else {}
     with tempfile.TemporaryDirectory() as tmp:
         res = G.baseline_snapshot(
-            ah, gearsnap=FIX / "GearSnap.lua", character="Testy", bags=aiqh["bags"], set_name="Retribution",
+            ah, gearsnap=FIX / "GearSnap.lua", character="Testy", bags=snap["bags"], set_name="Retribution",
             weights=ROOT / "tools" / "ah-upgrades-weights" / "zygor-ret.json", forever_data=FIX / "forever-data",
             items_cache=FIX / "items-cache", item_csv=FIX / "Item.csv", out_dir=Path(tmp), **kw)
         bpath, cache = res[0], (res[3] if len(res) > 3 else FIX / "items-cache")

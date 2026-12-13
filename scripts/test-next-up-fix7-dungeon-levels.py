@@ -57,9 +57,9 @@ DUNGEONS = {
 
 def world(ret_mid=10):
     gs = parse.parse_gearsnap(parse.read_lua_file(FIX / "GearSnap.lua")["GearSnapDB"], "Testy")
-    aiqh = parse.parse_aiqh(parse.read_lua_file(FIX / "AIQuestHelper.lua")["AIQuestHelperDB"])
-    aiqh["gear"] = []
-    aiqh["quests"] = [q for q in aiqh["quests"] if q["zone"] not in DUNGEONS and q["zone"] != "Hollow Keep"]
+    snap = parse.parse_nextup_snapshot(parse.read_lua_file(FIX / "NextUp.lua")["NextUpDB"])
+    snap["gear"] = []
+    snap["quests"] = [q for q in snap["quests"] if q["zone"] not in DUNGEONS and q["zone"] != "Hollow Keep"]
 
     def rows(profile, idx):
         out = []
@@ -76,8 +76,8 @@ def world(ret_mid=10):
     g = {"profile": "ret", "dungeons": rows("ret", 0), "best_quest_gain": 0.0, "ah": None, "ah_unknown_baseline": 0,
          "price_time": None, "notes": [],
          "holy": {"profile": "holy", "dungeons": rows("holy", 1), "ah": None, "notes": []}}
-    return {"gearsnap": gs, "aiqh": aiqh, "zygor": None, "fdj": {"flight_points": set(), "hearth": None, "runs": []},
-            "guides": [], "index": {}, "gear": g}
+    return {"gearsnap": gs, "snapshot": snap, "zygor": None, "fdj": {"flight_points": set(), "hearth": None, "runs": []},
+            "guides": [], "gear": g}
 
 
 def main() -> None:
