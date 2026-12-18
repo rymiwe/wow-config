@@ -861,26 +861,61 @@ local function ActiveGroup()
   return tonumber(si and Try(si.GetActiveSpecGroup)) or 1
 end
 
--- Display name of the tab with the most points, or nil: no points, a tie, or
--- the trait API missing or failing. A tab with nothing spent can be missing
--- from GetGroupCurrencyInfo, so missing counts as 0.
+-- Points spent per tab group (groupID -> n), or nil. Forever 1.60 counts them
+-- from the tree's nodes, as ForeverDungeonJournal's CharacterSnapshot does: a
+-- visible node's purchased (else active) rank goes to the first of its groups
+-- that is a tab, once. GetGroupCurrencyInfo is the fallback for a client
+-- without the node API; a tab with nothing spent can be missing from it.
+local function TabPoints(tr, configID, treeID, tabs)
+  local isTab, ids = {}, {}
+  for _, t in ipairs(tabs) do
+    isTab[t.groupID] = true
+    ids[#ids + 1] = t.groupID
+  end
+  local nodeIDs = type(tr.GetNodeInfo) == "function" and Try(tr.GetTreeNodes, treeID)
+  if type(nodeIDs) == "table" then
+    local spent, any = {}, false
+    for _, nodeID in ipairs(nodeIDs) do
+      local node = Try(tr.GetNodeInfo, configID, nodeID)
+      if type(node) == "table" then
+        any = true
+        local rank = tonumber(node.ranksPurchased) or 0
+        if rank <= 0 then rank = tonumber(node.activeRank) or 0 end
+        if node.isVisible ~= false and rank > 0 and type(node.groupIDs) == "table" then
+          for _, groupID in ipairs(node.groupIDs) do
+            if isTab[groupID] then
+              spent[groupID] = (spent[groupID] or 0) + rank
+              break
+            end
+          end
+        end
+      end
+    end
+    if any then return spent end
+  end
+  local currency = Try(tr.GetGroupCurrencyInfo, configID, ids)
+  if type(currency) ~= "table" then return nil end
+  local spent = {}
+  for _, c in pairs(currency) do
+    local id = type(c) == "table" and (c.traitNodeGroupID or c.groupID)
+    if id then spent[id] = tonumber(c.spent or c.quantity or c.amount) or 0 end
+  end
+  return spent
+end
+
+-- Display name of the tab with the most points, or nil and why: "no trait
+-- data" (the trait API missing or failing), "no talent points" or "tie".
 local function TopTalentTab(g)
   local tr, ct, si = C_Traits, C_ClassTalents, C_SpecializationInfo
-  if not tr then return nil end
+  if not tr then return nil, "no trait data" end
   local configID = ct and Try(ct.GetActiveConfigID)
   if not configID and si then configID = Try(si.GetCombatConfigIDForSpecGroup, g) end
   local info = configID and Try(tr.GetConfigInfo, configID)
   local treeID = info and info.treeIDs and info.treeIDs[1]
   local tabs = treeID and Try(tr.GetGroupDisplayInfoByTreeID, treeID)
-  if type(tabs) ~= "table" then return nil end
-  local ids = {}
-  for _, t in ipairs(tabs) do ids[#ids + 1] = t.groupID end
-  local currency = Try(tr.GetGroupCurrencyInfo, configID, ids)
-  if type(currency) ~= "table" then return nil end
-  local spent = {}
-  for _, c in pairs(currency) do
-    if type(c) == "table" and c.traitNodeGroupID then spent[c.traitNodeGroupID] = tonumber(c.spent) or 0 end
-  end
+  if type(tabs) ~= "table" then return nil, "no trait data" end
+  local spent = TabPoints(tr, configID, treeID, tabs)
+  if not spent then return nil, "no trait data" end
   local best, top, tie = nil, 0, false
   for _, t in ipairs(tabs) do
     local n = spent[t.groupID] or 0
@@ -890,7 +925,8 @@ local function TopTalentTab(g)
       tie = true
     end
   end
-  if tie then return nil end
+  if tie then return nil, "tie" end
+  if not best then return nil, "no talent points" end
   return best
 end
 
@@ -982,6 +1018,21 @@ local function Changed(snap)
     if (t or "") ~= before.kind or id ~= before.id then return true end
   end
   return false
+end
+
+-- 1.44: which of a row's spells (and Cleanse, for Mouse 5) this character
+-- knows, as one sorted string. Login and /reload fire SPELLS_CHANGED with
+-- nothing learned; auto-apply compares this with the last check or Apply of
+-- the row to tell. Memory only: a /reload starts it empty.
+local knownSig = {}
+local function KnownSignature(p)
+  local parts = {}
+  for _, b in ipairs(WithRacials(p)) do
+    if b.kind == "spell" then parts[#parts + 1] = b.value .. "=" .. tostring(KnownSpell(b.value) or 0) end
+  end
+  table.sort(parts)
+  parts[#parts + 1] = "Cleanse=" .. tostring(KnowsCleanse())
+  return table.concat(parts, ";")
 end
 
 -- opts.auto: no window access, the window's default binding set, and no chat
@@ -1236,6 +1287,7 @@ local function ApplyProfile(p, opts)
   end
   char.undo = snap
   char.appliedProfileId = p.id
+  knownSig[p.id] = KnownSignature(p)
   -- The junk drawer follows the applied profile's keys (Rings.lua, 1.22).
   if ns.RebuildJunk then ns.RebuildJunk() end
   -- Forms ring: create or refresh on Druid Optimal; remove otherwise.
@@ -1263,7 +1315,8 @@ local function ApplyProfile(p, opts)
 end
 
 -- The Apply button. 4.7: applying another family than the talents pick makes
--- it this group's auto-apply family; applying the picked family clears that.
+-- it this group's auto-apply family, also when talents pick nothing (a tie,
+-- no points yet); applying the picked family clears that.
 local function Apply()
   if not selected then return end
   if not ApplyProfile(selected, { auto = false }) then return end
@@ -1275,7 +1328,7 @@ local function Apply()
   char.autoFamily = char.autoFamily or {}
   if family == picked then
     char.autoFamily[g] = nil
-  elseif picked or char.autoFamily[g] then
+  else
     char.autoFamily[g] = family
   end
 end
@@ -1359,8 +1412,18 @@ local function RunAutoCheck()
     if char.autoHold[g] == target.id then return end
     char.autoHold[g] = nil
   end
-  -- A talent change or a learn can change slots or Mouse 5 within one row.
-  if target.id == char.appliedProfileId and not talent and not learn then return end
+  -- A talent change or a learn can change slots or Mouse 5 within one row. A
+  -- learn counts only when the row's known spells changed since the last
+  -- check or Apply: login and /reload fire SPELLS_CHANGED too, and a same-row
+  -- Apply with Clear bars on would wipe hand-placed buttons.
+  if target.id == char.appliedProfileId and not talent then
+    if not learn then return end
+    local sig = KnownSignature(target)
+    if knownSig[target.id] == nil or knownSig[target.id] == sig then
+      knownSig[target.id] = sig
+      return
+    end
+  end
   local before = char.undo
   local snap = ApplyProfile(target, { auto = true })
   if not snap then return end
@@ -1451,9 +1514,17 @@ local function AutoStatus()
     if char.autoFamily and char.autoFamily[g] then msg = msg .. " (picked by your last Apply)" end
     if char.autoHold and char.autoHold[g] == target.id then msg = msg .. ", held after Undo" end
   else
-    msg = msg .. "nothing to apply (no talent points, a tie, or no profile for the top tab)"
+    local family = AutoFamily(g)
+    local why
+    if family then
+      why = ("no profile for \"%s\" at level %d"):format(family, UnitLevel("player") or 0)
+    else
+      local tab, reason = TopTalentTab(g)
+      why = tab and ("no profile for \"%s\""):format(tab) or reason
+    end
+    msg = msg .. "nothing to apply (" .. why .. ")"
   end
-  Print(msg .. ". /kk auto on|off|reset")
+  Print(msg .. ". /kk auto on / off / reset")
 end
 
 local function ExportCurrent()
