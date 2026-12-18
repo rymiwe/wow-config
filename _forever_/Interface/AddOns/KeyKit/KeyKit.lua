@@ -1,6 +1,8 @@
 -- KeyKit: pick a keybind profile, preview it on a keyboard, apply it on click.
--- Bindings only change when the player presses Apply or Undo. Nothing runs on
--- its own (Blizzard ToS: no automation).
+-- Bindings change when the player presses Apply or Undo, or by auto-apply when
+-- the player turned it on (1.42; on by default for a character that applied an
+-- Optimal profile). Auto-apply only sets the player's own keybinds and bars to
+-- the profile for the active talents and level; it never casts or targets.
 local ADDON, ns = ...
 
 local ACCOUNT, CHARACTER = 1, 2
@@ -11,6 +13,7 @@ local db                         -- KeyKitDB (SavedVariables, account-wide)
 local char                       -- KeyKitCharDB (per-character: undo, direct, barsPlaced)
 local frame, importFrame
 local selected, layer = nil, "none"
+local applying                   -- the profile ApplyProfile is applying, else nil
 local keyFrames = {}             -- base key -> key widget
 local listButtons = {}
 
@@ -193,7 +196,7 @@ local function EnsurePad()
 end
 
 -- Paladin Mouse 5 (1.29): a plain macro, one cast per press. Bound only from
--- Apply (not login: bindings only change on Apply or Undo). Body is
+-- ApplyProfile (the Apply button or auto-apply), never at login. Body is
 -- /cast [@mouseover,help,nodead][@player] Purify, or Cleanse once this
 -- character knows Cleanse (spell 4987). A profile that lists Cleanse on a
 -- later level row must not pick Cleanse while the spell is unknown (Wesso
@@ -278,8 +281,9 @@ local function WantCtrlBlock()
   if not Formless() then return false end
   local _, class = UnitClass("player")
   local cls = class and class:lower()
-  if selected and selected.class == cls then
-    return ProfileHasCtrl(selected)
+  local cur = applying or selected
+  if cur and cur.class == cls then
+    return ProfileHasCtrl(cur)
   end
   -- At login nothing is selected: use the profile this character last applied,
   -- so the block count (and the bar positions that follow it) stays the same
@@ -296,12 +300,14 @@ local function WantCtrlBlock()
   return false
 end
 
--- Selected profile first (Apply calls SetupBars before appliedProfileId is set),
--- else the last applied profile. Used by form paging and the bar 7 -> 14 move.
+-- The profile being applied, else the selected one (Apply calls SetupBars before
+-- appliedProfileId is set), else the last applied profile. Used by form paging
+-- and the bar 7 -> 14 move.
 local function FormsProfile()
   local _, class = UnitClass("player")
   local cls = class and class:lower()
-  if selected and selected.class == cls then return selected end
+  local cur = applying or selected
+  if cur and cur.class == cls then return cur end
   local applied = char and char.appliedProfileId
   if applied then
     for _, p in ipairs(ns.PROFILES or {}) do
@@ -829,13 +835,165 @@ local function SetupBars(saveSlot)
   end
 end
 
-local function Apply()
-  if not selected then return end
-  if InCombat("Apply again") then return end
+---------------------------------------------------------------------------
+-- Auto-apply (1.42): the active talent group's top tab picks the profile
+-- family, the level picks its row. Forever keeps talent points in C_Traits:
+-- one CamelotCombat config per spec group, one trait group per tab.
+---------------------------------------------------------------------------
+local function PlayerClass()
+  local _, token = UnitClass("player")
+  return token and token:lower()
+end
+
+-- ListRows' "your level" test, shared with auto-apply.
+local function IsHere(p, cls, lvl)
+  return p.class == cls and p.minLevel ~= nil and lvl >= p.minLevel and lvl <= (p.maxLevel or p.minLevel)
+end
+
+local function Try(fn, ...)
+  if type(fn) ~= "function" then return nil end
+  local ok, v = pcall(fn, ...)
+  if ok then return v end
+end
+
+local function ActiveGroup()
+  local si = C_SpecializationInfo
+  return tonumber(si and Try(si.GetActiveSpecGroup)) or 1
+end
+
+-- Display name of the tab with the most points, or nil: no points, a tie, or
+-- the trait API missing or failing. A tab with nothing spent can be missing
+-- from GetGroupCurrencyInfo, so missing counts as 0.
+local function TopTalentTab(g)
+  local tr, ct, si = C_Traits, C_ClassTalents, C_SpecializationInfo
+  if not tr then return nil end
+  local configID = ct and Try(ct.GetActiveConfigID)
+  if not configID and si then configID = Try(si.GetCombatConfigIDForSpecGroup, g) end
+  local info = configID and Try(tr.GetConfigInfo, configID)
+  local treeID = info and info.treeIDs and info.treeIDs[1]
+  local tabs = treeID and Try(tr.GetGroupDisplayInfoByTreeID, treeID)
+  if type(tabs) ~= "table" then return nil end
+  local ids = {}
+  for _, t in ipairs(tabs) do ids[#ids + 1] = t.groupID end
+  local currency = Try(tr.GetGroupCurrencyInfo, configID, ids)
+  if type(currency) ~= "table" then return nil end
+  local spent = {}
+  for _, c in pairs(currency) do
+    if type(c) == "table" and c.traitNodeGroupID then spent[c.traitNodeGroupID] = tonumber(c.spent) or 0 end
+  end
+  local best, top, tie = nil, 0, false
+  for _, t in ipairs(tabs) do
+    local n = spent[t.groupID] or 0
+    if n > top then
+      best, top, tie = t.displayName, n, false
+    elseif n > 0 and n == top then
+      tie = true
+    end
+  end
+  if tie then return nil end
+  return best
+end
+
+local function IsOptimal(spec) return spec ~= nil and spec:find(" Optimal$") ~= nil end
+
+-- 2 when the names are equal, 1 when one starts the other at a word break
+-- ("Feral" and "Feral Combat"), else 0. Case is ignored.
+local function NameMatch(a, b)
+  a, b = a:lower(), b:lower()
+  if a == b then return 2 end
+  if a:sub(1, #b + 1) == b .. " " or b:sub(1, #a + 1) == a .. " " then return 1 end
+  return 0
+end
+
+-- Tab name -> this class's family: "<name> Optimal" when it exists, else the
+-- plain family. An equal name wins over a prefix, which counts only when it is
+-- the one match.
+local function FamilyForTab(name)
+  if not name then return nil end
+  local cls, fams, seen = PlayerClass(), {}, {}
+  for _, p in ipairs(ns.PROFILES or {}) do
+    if p.class == cls and p.spec and not seen[p.spec] then
+      seen[p.spec] = true
+      fams[#fams + 1] = p.spec
+    end
+  end
+  for _, optimal in ipairs({ true, false }) do
+    for _, want in ipairs({ 2, 1 }) do
+      local hit, n = nil, 0
+      for _, f in ipairs(fams) do
+        if IsOptimal(f) == optimal and NameMatch(name, (f:gsub(" Optimal$", ""))) == want then
+          hit, n = f, n + 1
+        end
+      end
+      if n == 1 then return hit end
+    end
+  end
+end
+
+-- An override (a spec name, or a personal profile id) or the talent pick.
+local function AutoFamily(g)
+  local override = char.autoFamily and char.autoFamily[g]
+  return override or FamilyForTab(TopTalentTab(g))
+end
+
+-- A personal profile has no level rows: it is its own target.
+local function AutoTarget(g)
+  local family = AutoFamily(g)
+  if not family then return nil end
+  for _, p in ipairs(db.personal or {}) do
+    if p.id == family then return p end
+  end
+  local cls, lvl = PlayerClass(), UnitLevel("player") or 0
+  for _, p in ipairs(ns.PROFILES or {}) do
+    if p.spec == family and IsHere(p, cls, lvl) then return p end
+  end
+end
+
+-- 4.1: off until set, except that a character whose applied profile is an
+-- Optimal profile of its class turns it on (stored, so a later auto-apply of a
+-- plain family does not turn it off again).
+local function AutoEnabled()
+  if char.autoApply == nil and char.appliedProfileId then
+    local cls = PlayerClass()
+    for _, p in ipairs(ns.PROFILES or {}) do
+      if p.id == char.appliedProfileId then
+        if p.class == cls and IsOptimal(p.spec) then char.autoApply = true end
+        break
+      end
+    end
+  end
+  return char.autoApply == true
+end
+
+local function AutoLabel(p)
+  if p.personal or not p.spec then return p.title or p.id end
+  return (p.spec:gsub("^Retribution", "Ret")) .. " " .. tostring(p.minLevel)
+end
+
+-- True when a key or slot Apply recorded in snap differs from its saved value.
+-- Apply saves every key and slot before it writes one, so this is the
+-- before/after fingerprint of everything it can touch.
+local function Changed(snap)
+  for key, before in pairs(snap.keys) do
+    if (GetBindingAction(key) or "") ~= before then return true end
+  end
+  for slot, before in pairs(snap.slots) do
+    local t, id = GetActionInfo(slot)
+    if (t or "") ~= before.kind or id ~= before.id then return true end
+  end
+  return false
+end
+
+-- opts.auto: no window access, the window's default binding set, and no chat
+-- (the caller prints its one line). Returns the undo snapshot, or nil.
+local function ApplyProfile(p, opts)
+  if InCombat("Apply again") then return nil end
+  local auto = opts and opts.auto
+  applying = p
   -- Snapshot every key and bar slot this touches, so Undo can put them back.
   local snap = {
-    set = GetCurrentBindingSet(), keys = {}, slots = {}, profile = selected.title,
-    direct = {}, char = CharId(),
+    set = GetCurrentBindingSet(), keys = {}, slots = {}, profile = p.title,
+    direct = {}, char = CharId(), appliedProfileId = char.appliedProfileId or false,
   }
   for k in pairs(char.direct) do snap.direct[k] = true end
   local function SaveKey(key)
@@ -850,11 +1008,11 @@ local function Apply()
   -- Rebuild the reserved-unlearned list for this Apply (Undo clears it).
   char.pendingBinds = {}
   char.pendingSlots = {}
-  char.formsActive = IsDruidFormsProfile(selected)
+  char.formsActive = IsDruidFormsProfile(p)
   SetupBars(SaveSlot)
   -- Macros must exist before PickUp places them on a bar button.
   if ns.Macros and ns.Macros.Ensure then
-    ns.Macros.Ensure(selected, SaveKey)
+    ns.Macros.Ensure(p, SaveKey)
   end
 
   -- 0. Make the bars keyboard-shaped. For each bar the profile uses, every
@@ -862,7 +1020,7 @@ local function Apply()
   --    a button on that bar (mouse buttons, stray Shift binds) is unbound,
   --    unless the profile binds that key itself.
   local profileKeys, useBars = {}, {}
-  for _, b in ipairs(WithRacials(selected)) do
+  for _, b in ipairs(WithRacials(p)) do
     if b.kind then
       profileKeys[b.key] = true
       local cmd = BarKeys()[b.key]
@@ -909,7 +1067,7 @@ local function Apply()
 
   -- 1. Plan: which keys put their spell on a bar button, which bind directly.
   local order = {}
-  for _, b in ipairs(WithRacials(selected)) do
+  for _, b in ipairs(WithRacials(p)) do
     if b.kind then order[#order + 1] = b end
   end
   table.sort(order, function(x, y)
@@ -1058,11 +1216,17 @@ local function Apply()
 
   -- Paladin M5 macro (1.29). SaveKey first so Undo can restore the previous bind.
   local m5
-  if selected.class == "paladin" then
-    m5 = BindPaladinM5(selected, SaveKey)
+  if p.class == "paladin" then
+    m5 = BindPaladinM5(p, SaveKey)
   end
 
-  local which = frame.charOnly:GetChecked() and CHARACTER or ACCOUNT
+  local which
+  if auto or not frame then
+    -- The window's OnShow default.
+    which = (GetCurrentBindingSet() == CHARACTER or Formless()) and CHARACTER or ACCOUNT
+  else
+    which = frame.charOnly:GetChecked() and CHARACTER or ACCOUNT
+  end
   -- Reserved-key clears are character bindings so the account template
   -- (SHIFT-` = ACTIONBUTTON1, etc.) is left alone for other characters.
   if char.formsActive then which = CHARACTER end
@@ -1071,16 +1235,18 @@ local function Apply()
     Print("SaveBindings failed.")
   end
   char.undo = snap
-  char.appliedProfileId = selected.id
+  char.appliedProfileId = p.id
   -- The junk drawer follows the applied profile's keys (Rings.lua, 1.22).
   if ns.RebuildJunk then ns.RebuildJunk() end
   -- Forms ring: create or refresh on Druid Optimal; remove otherwise.
   if ns.RefreshDruidForms then
-    ns.RefreshDruidForms(char.formsActive and selected or nil)
+    ns.RefreshDruidForms(char.formsActive and p or nil)
   end
-  frame.undo:Enable()
+  applying = nil
+  if frame then frame.undo:Enable() end
+  if auto then return snap end
   local msg = ("Applied %s: placed %d on bars, %d placeholders, %d keys bound, saved for %s."):format(
-    selected.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")
+    p.title, placed, pads, bound, which == CHARACTER and "this character" or "all characters")
   if cleared > 0 then msg = msg .. (" Cleared %d bar buttons first."):format(cleared) end
   if padsFull then msg = msg .. " Macro slots are full, so no placeholders." end
   if m5 == "full" then msg = msg .. " Macro slots are full, so Mouse 5 was not bound." end
@@ -1093,6 +1259,25 @@ local function Apply()
   end
   SetStatus(msg)
   Print(msg)
+  return snap
+end
+
+-- The Apply button. 4.7: applying another family than the talents pick makes
+-- it this group's auto-apply family; applying the picked family clears that.
+local function Apply()
+  if not selected then return end
+  if not ApplyProfile(selected, { auto = false }) then return end
+  char.autoHold = {}
+  local family = selected.personal and selected.id or (selected.class == PlayerClass() and selected.spec)
+  if not family then return end
+  local g = ActiveGroup()
+  local picked = FamilyForTab(TopTalentTab(g))
+  char.autoFamily = char.autoFamily or {}
+  if family == picked then
+    char.autoFamily[g] = nil
+  elseif picked or char.autoFamily[g] then
+    char.autoFamily[g] = family
+  end
 end
 
 local function Undo()
@@ -1119,11 +1304,156 @@ local function Undo()
   char.formsActive = false
   char.pendingBinds = nil
   char.pendingSlots = nil
+  -- 4.7: auto-apply leaves the undone row alone for this group until its
+  -- target changes. Snapshots from before 1.42 have no appliedProfileId.
+  char.autoHold = char.autoHold or {}
+  char.autoHold[ActiveGroup()] = char.appliedProfileId
+  if snap.appliedProfileId ~= nil then char.appliedProfileId = snap.appliedProfileId or nil end
   if ns.RefreshDruidForms then ns.RefreshDruidForms(nil) end
-  frame.undo:Disable()
+  if frame then frame.undo:Disable() end
   local msg = "Put back the keys and bar buttons from before " .. (snap.profile or "the last Apply") .. "."
   SetStatus(msg)
   Print(msg)
+end
+
+-- Run a click handler; if it fails, say so in the window and chat.
+local function Safe(what, fn)
+  local ok, err = xpcall(fn, function(e) return tostring(e) .. "\n" .. (debugstack and debugstack(2, 3, 0) or "") end)
+  if not ok then
+    ClearCursor()
+    applying = nil
+    SetStatus("|cffff6060" .. what .. " failed. The error is in chat; please send it to Ryan's addon helper.|r")
+    Print(what .. " failed: " .. err)
+  end
+end
+
+-- 4.4-4.6: check after talent, level, learn and zone events. A talent event
+-- waits for 2 s with no further talent event or SPELLS_CHANGED (the post-swap
+-- burst re-learns spells; Dual Spec Action Bars restores 1.5 s after it, so
+-- KeyKit lands last). Other events wait 0.5 s. No wait runs past 6 s from the
+-- first event, and none before 3 s after the first PLAYER_ENTERING_WORLD.
+local autoTalent, autoLearn, autoWaitCombat = false, false, false
+local autoToken, autoFirstAt, autoNotBefore, autoReady = 0, nil, 0, false
+local ScheduleAuto
+
+local function RunAutoCheck()
+  if not (char and AutoEnabled()) then
+    autoTalent, autoLearn = false, false
+    return
+  end
+  if InCombatLockdown() then
+    autoWaitCombat = true
+    return
+  end
+  if GetCursorInfo() then          -- the player is dragging something
+    C_Timer.After(1, function() ScheduleAuto() end)
+    return
+  end
+  local talent, learn = autoTalent, autoLearn
+  autoTalent, autoLearn = false, false
+  local g = ActiveGroup()
+  local target = AutoTarget(g)
+  if not target then return end
+  char.autoHold = char.autoHold or {}
+  if char.autoHold[g] then
+    if char.autoHold[g] == target.id then return end
+    char.autoHold[g] = nil
+  end
+  -- A talent change or a learn can change slots or Mouse 5 within one row.
+  if target.id == char.appliedProfileId and not talent and not learn then return end
+  local before = char.undo
+  local snap = ApplyProfile(target, { auto = true })
+  if not snap then return end
+  if not Changed(snap) then
+    char.undo = before
+    return
+  end
+  Print(AutoLabel(target) .. " applied.")
+end
+
+ScheduleAuto = function(kind)
+  if not char then return end
+  if kind == "talent" then autoTalent = true elseif kind == "learn" then autoLearn = true end
+  local now = GetTime and GetTime() or 0
+  if kind == "login" then
+    autoReady = true
+    autoNotBefore = now + 3        -- after SetupBars (1 s) and DSAB's login restore (3 s)
+  end
+  if not autoReady then return end
+  autoFirstAt = autoFirstAt or now
+  local wait = math.min(autoTalent and 2 or 0.5, math.max(0, autoFirstAt + 6 - now))
+  wait = math.max(wait, autoNotBefore - now)
+  autoToken = autoToken + 1
+  local token = autoToken
+  C_Timer.After(wait, function()
+    if token ~= autoToken then return end
+    autoFirstAt = nil
+    Safe("Auto-apply", RunAutoCheck)
+  end)
+end
+
+local AUTO_EVENTS = {
+  PLAYER_ENTERING_WORLD = "world", PLAYER_LEVEL_UP = "level",
+  SPELLS_CHANGED = "learn", LEARNED_SPELL_IN_TAB = "learn",
+  ACTIVE_TALENT_GROUP_CHANGED = "talent", ACTIVE_COMBAT_CONFIG_CHANGED = "talent",
+  PLAYER_TALENT_UPDATE = "talent", TRAIT_CONFIG_UPDATED = "talent", CHARACTER_POINTS_CHANGED = "talent",
+}
+
+-- One event path: Druid Optimal pending binds (1.34) and auto-apply (1.42).
+local function RegisterEvents()
+  local events = CreateFrame("Frame")
+  for ev in pairs(AUTO_EVENTS) do pcall(events.RegisterEvent, events, ev) end
+  pcall(events.RegisterEvent, events, "PLAYER_REGEN_ENABLED")
+  local sawWorld = false
+  events:SetScript("OnEvent", function(_, ev)
+    if ev == "PLAYER_REGEN_ENABLED" then
+      if pendingWaitCombat then
+        pendingWaitCombat = false
+        FlushPendingBinds()
+        if ns.RefreshDruidForms then
+          ns.RefreshDruidForms(char.formsActive and FormsProfile() or nil)
+        end
+      end
+      if autoWaitCombat then
+        autoWaitCombat = false
+        Safe("Auto-apply", RunAutoCheck)
+      end
+      return
+    end
+    local kind = AUTO_EVENTS[ev]
+    -- Rebind reserved keys as spells are learned (Druid Optimal only).
+    -- SPELLS_CHANGED can fire in bursts: SchedulePendingBinds throttles to 0.5s.
+    -- In combat it waits for PLAYER_REGEN_ENABLED (SetBinding is protected).
+    if kind == "learn" then SchedulePendingBinds() end
+    if kind == "world" and not sawWorld then
+      sawWorld = true
+      kind = "login"
+    end
+    ScheduleAuto(kind)
+  end)
+end
+
+local function SetAuto(on)
+  char.autoApply = on and true or false
+  if on then
+    char.autoHold = {}
+    ScheduleAuto("manual")
+  end
+  if frame then frame.auto:SetChecked(char.autoApply) end
+end
+
+local function AutoStatus()
+  local g = ActiveGroup()
+  local target = AutoTarget(g)
+  local msg = "auto-apply " .. (AutoEnabled() and "on" or "off") .. ". Talent group " .. g .. ": "
+  if target then
+    msg = msg .. AutoLabel(target)
+    if char.autoFamily and char.autoFamily[g] then msg = msg .. " (picked by your last Apply)" end
+    if char.autoHold and char.autoHold[g] == target.id then msg = msg .. ", held after Undo" end
+  else
+    msg = msg .. "nothing to apply (no talent points, a tie, or no profile for the top tab)"
+  end
+  Print(msg .. ". /kk auto on|off|reset")
 end
 
 local function ExportCurrent()
@@ -1181,11 +1511,6 @@ end
 
 local function Cap(s) return (s or ""):gsub("^%l", string.upper) end
 
-local function PlayerClass()
-  local _, token = UnitClass("player")
-  return token and token:lower()
-end
-
 -- Rows for the list: headers ("Retribution") and profiles. Your class only,
 -- unless "Show all classes" is ticked.
 local function ListRows()
@@ -1207,8 +1532,7 @@ local function ListRows()
         rows[#rows + 1] = { header = Cap(g) }
         group = g
       end
-      local here = p.minLevel and lvl >= p.minLevel and lvl <= (p.maxLevel or p.minLevel)
-      rows[#rows + 1] = { profile = p, here = here and (p.class == cls) }
+      rows[#rows + 1] = { profile = p, here = IsHere(p, cls, lvl) }
     end
   end
   return rows
@@ -1369,16 +1693,6 @@ local function MakeKey(parent, base, cap, x, y, w)
   return k
 end
 
--- Run a click handler; if it fails, say so in the window and chat.
-local function Safe(what, fn)
-  local ok, err = xpcall(fn, function(e) return tostring(e) .. "\n" .. (debugstack and debugstack(2, 3, 0) or "") end)
-  if not ok then
-    ClearCursor()
-    SetStatus("|cffff6060" .. what .. " failed. The error is in chat; please send it to Ryan's addon helper.|r")
-    Print(what .. " failed: " .. err)
-  end
-end
-
 local function Button(parent, text, w, onClick)
   local b = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(w, 24)
@@ -1501,6 +1815,12 @@ local function BuildFrame()
   local cl = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
   cl:SetPoint("LEFT", f.charOnly, "RIGHT", 2, 0)
   cl:SetText("Only this character")
+  f.auto = CreateFrame("CheckButton", nil, f, "UICheckButtonTemplate")
+  f.auto:SetPoint("LEFT", f.charOnly, "RIGHT", 130, 0)
+  f.auto:SetScript("OnClick", function(self) SetAuto(self:GetChecked()) end)
+  local al = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  al:SetPoint("LEFT", f.auto, "RIGHT", 2, 0)
+  al:SetText("Auto-apply spec and level")
   f.import = Button(f, "Import...", 90, function() ShowTextWindow("import") end)
   f.import:SetPoint("BOTTOMRIGHT", -112, 44)
   f.export = Button(f, "Export", 90, function() ShowTextWindow("export") end)
@@ -1526,6 +1846,7 @@ local function BuildFrame()
     f.clearBars:SetChecked(db.clearBars)
     f.placeholders:SetChecked(db.placeholders)
     f.showAll:SetChecked(db.showAll)
+    f.auto:SetChecked(AutoEnabled())
     if UndoUsable() then f.undo:Enable() else f.undo:Disable() end
     RefreshList()
     RefreshPreview()
@@ -1569,26 +1890,7 @@ loader:SetScript("OnEvent", function(self, event, name)
   KeyKitCharDB.pendingSlots = KeyKitCharDB.pendingSlots or {}
   char = KeyKitCharDB
   self:UnregisterEvent("ADDON_LOADED")
-  -- Rebind reserved keys as spells are learned (Druid Optimal only).
-  -- SPELLS_CHANGED can fire in bursts: SchedulePendingBinds throttles to 0.5s.
-  -- In combat we wait for PLAYER_REGEN_ENABLED (SetBinding is protected).
-  local learn = CreateFrame("Frame")
-  for _, ev in ipairs({ "SPELLS_CHANGED", "LEARNED_SPELL_IN_TAB", "PLAYER_REGEN_ENABLED" }) do
-    pcall(learn.RegisterEvent, learn, ev)
-  end
-  learn:SetScript("OnEvent", function(_, ev)
-    if ev == "PLAYER_REGEN_ENABLED" then
-      if pendingWaitCombat then
-        pendingWaitCombat = false
-        FlushPendingBinds()
-        if ns.RefreshDruidForms then
-          ns.RefreshDruidForms(char.formsActive and FormsProfile() or nil)
-        end
-      end
-      return
-    end
-    SchedulePendingBinds()
-  end)
+  RegisterEvents()
 end)
 
 SLASH_KEYKIT1 = "/keykit"
@@ -1602,6 +1904,17 @@ SlashCmdList.KEYKIT = function(msg)
   end
   if cmd == "cdm" then
     if ns.HandleCDMSlash then ns.HandleCDMSlash(rest) end
+    return
+  end
+  if cmd == "auto" and char then
+    if rest == "on" then
+      SetAuto(true)
+    elseif rest == "off" then
+      SetAuto(false)
+    elseif rest == "reset" then
+      char.autoFamily, char.autoHold = {}, {}
+    end
+    AutoStatus()
     return
   end
   if ns.Macros and ns.Macros.HandleSlash and cmd and ns.Macros.HandleSlash(cmd, rest) then

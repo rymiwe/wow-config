@@ -73,7 +73,8 @@ def assert_keykit_macro() -> None:
         fail("PaladinM5Spell must check IsPlayerSpell(4987)")
     if re.search(r'b\.value == "Cleanse"|b\.label == "Cleanse"', src):
         fail("Paladin M5 must not choose Cleanse from a profile bind")
-    # Bindings only change on Apply/Undo, not on login (ToS: no automation).
+    # Login itself never binds Mouse 5. Since 1.42 auto-apply can, but only
+    # through ApplyProfile from its own event dispatcher, after the login delay.
     login = re.search(
         r'if event == "PLAYER_LOGIN" then\n(.*?)\n\s*end',
         src,
@@ -84,10 +85,11 @@ def assert_keykit_macro() -> None:
     tmpl = re.search(r"local BIND_TEMPLATE_DENY = \{([^}]*)\}", src, re.S)
     if not tmpl or "BUTTON5" not in tmpl.group(1):
         fail("BIND_TEMPLATE_DENY must keep BUTTON5")
-    # Apply must invoke the Paladin M5 bind (SaveKey so Undo can restore).
-    apply = re.search(r"local function Apply\(\)(.*?)\nend\n", src, re.S)
+    # ApplyProfile (the Apply button and auto-apply) must invoke the Paladin M5
+    # bind (SaveKey so Undo can restore).
+    apply = re.search(r"local function ApplyProfile\(p, opts\)(.*?)\nend\n", src, re.S)
     if not apply or "BindPaladinM5" not in apply.group(1):
-        fail("Apply() must call BindPaladinM5 for the Paladin M5 macro")
+        fail("ApplyProfile() must call BindPaladinM5 for the Paladin M5 macro")
 
 
 def assert_preview_and_yaml() -> None:

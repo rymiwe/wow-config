@@ -62,6 +62,9 @@ globals = {
   "C_Item",
   "C_SpellBook",
   "C_Timer",
+  "C_SpecializationInfo",
+  "C_ClassTalents",
+  "C_Traits",
   "Enum",
   "ElvUI",
   -- OPie (OptionalDeps; Rings.lua)
