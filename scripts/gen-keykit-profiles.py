@@ -72,6 +72,7 @@ OPT_IN_SPECS = {
     ("mage", "Arcane Optimal"),
     ("warlock", "Affliction Optimal"),
     ("paladin", "Retribution Optimal"),
+    ("paladin", "Protection Optimal"),
 }
 # Druid Shift keys Apply binds straight to the spell (KeyKit.lua, MOD_BAR).
 DIRECT_SHIFT = frozenset({"`", "3", "C", "V", "B"})
