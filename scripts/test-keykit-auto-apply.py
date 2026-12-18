@@ -27,6 +27,17 @@ state, so cases do not share saved variables.
   16 default: plain profile off, Optimal profile on; /kk auto reports it
   17 the /kk window was never opened: auto-apply works without it
   18 Druid Optimal pending binds still flush on SPELLS_CHANGED
+
+KeyKit 1.44 (fail-first on 1.43): Forever 1.60.1 counts points through
+C_Traits.GetTreeNodes/GetNodeInfo, and GetGroupCurrencyInfo gave nothing.
+
+  19 no GetGroupCurrencyInfo, nodes hold Protection: Protection Optimal 46
+  20 GetGroupCurrencyInfo {} or unknown keys: Ret / Holy Optimal 46 from nodes
+  21 a hidden node and a node listed twice in one tab are not miscounted
+  22 /kk auto says "on / off / reset" with no |r, and why nothing applies
+  23 /reload SPELLS_CHANGED with nothing learned: no apply, hand-placed spell
+     kept, no chat; learning Cleanse re-applies (Mouse 5 KK_M5Cleanse) once
+  24 manual Apply during a talent tie stores autoFamily for the group
 """
 from __future__ import annotations
 
@@ -43,6 +54,8 @@ CASES = [
     ("6", ["6"]), ("7", ["7"]), ("8", ["8"]), ("9", ["9"]), ("10", ["10"]),
     ("11", ["11"]), ("12", ["12"]), ("13", ["13"]), ("14", ["14"]),
     ("15", ["15"]), ("16", ["16a", "16b"]), ("17", ["17"]), ("18", ["18"]),
+    ("19", ["19"]), ("20", ["20a", "20b"]), ("21", ["21"]), ("22", ["22"]),
+    ("23", ["23"]), ("24", ["24"]),
 ]
 
 
@@ -162,6 +175,27 @@ local REAL_TRAITS = {
     return out
   end,
 }
+-- Forever 1.60.1 also exposes the tree's nodes. By default each tab is one
+-- visible node holding that tab's points; a case can set nodes[group] to its
+-- own list (hidden nodes, multi-group nodes, activeRank only).
+local nodes = {}
+local function nodeList(g)
+  if nodes[g] then return nodes[g] end
+  local out = {}
+  for _, t in ipairs(TABS[classToken]) do
+    out[#out + 1] = { groupIDs = { t[1] }, ranksPurchased = points[g] and points[g][t[2]] or 0, isVisible = true }
+  end
+  return out
+end
+REAL_TRAITS.GetTreeNodes = function()
+  local ids = {}
+  for i = 1, 12 do ids[i] = 9000 + i end
+  return ids
+end
+REAL_TRAITS.GetNodeInfo = function(configID, nodeID)
+  return nodeList(configID - 500)[nodeID - 9000]
+    or { ID = nodeID, ranksPurchased = 0, activeRank = 0, isVisible = true, groupIDs = {} }
+end
 local traitsOn = false
 C_SpecializationInfo = {
   GetActiveSpecGroup = function() return group end,
@@ -399,15 +433,39 @@ local function clickUndo()
   advance(1)
   closeKK()
 end
--- Start a session with `id` applied by hand, talents off while applying (so a
--- manual Apply sets no override), then talents on.
+-- Start a session with `id` applied by hand, talents off while applying, then
+-- talents on. Since 1.44 a manual Apply with no talent pick stores an
+-- override, so drop it: these cases follow the talent pick.
 local function startWith(id, o)
   o = o or {}
   o.traits = false
   boot(o)
   if id then manualApply(id) end
+  KeyKitCharDB.autoFamily = nil
   setTraits(true)
   markNow()
+end
+-- A /reload: fresh Lua state for the addon, saved variables, bindings, bar
+-- slots and macros kept, then the reload's events.
+local function reload()
+  for i = #frames, 1, -1 do frames[i] = nil end
+  _G.KeyKitFrame = nil
+  ns = {}
+  for _, f in ipairs({ "Core.lua", "Scale.lua", "Profiles.lua", "Forms.lua", "Macros.lua", "Rings.lua", "KeyKit.lua" }) do
+    local chunk = loadfile(dir .. "/" .. f)
+    if chunk then chunk("KeyKit", ns) end
+  end
+  fire("ADDON_LOADED", "KeyKit")
+  fire("ADDON_LOADED", "OPie")
+  fire("SPELLS_CHANGED")
+  fire("PLAYER_LOGIN")
+  fire("PLAYER_ENTERING_WORLD", false, true)
+  fire("SPELLS_CHANGED")
+  advance(10)
+end
+-- The chat line's text after Print's colored "KeyKit:" prefix, escapes kept.
+local function rawBody(i)
+  return ((chat[i] or ""):gsub("^|c%x%x%x%x%x%x%x%xKeyKit:|r ", ""))
 end
 local function swapTo(g, ...)
   group = g
@@ -634,6 +692,7 @@ cases["13"] = function()
   boot({ traits = false })
   actions[32] = { kind = "summonmount", id = 2923 }
   manualApply(HOLY46)
+  KeyKitCharDB.autoFamily = nil
   setTraits(true)
   check(keyHolds("Z") == "summonmount:2923", "setup: Warhorse on plain Z, got " .. keyHolds("Z"))
   markNow()
@@ -710,6 +769,134 @@ cases["18"] = function()
   fire("SPELLS_CHANGED")
   advance(1)
   check(keyHolds("SHIFT-V") == "Aquatic Form", "Shift-V must hold Aquatic Form after SPELLS_CHANGED, got " .. keyHolds("SHIFT-V"))
+end
+
+local PROT46 = "forever-paladin-protection-optimal-46"
+
+-- 1.44 fix 1: no GetGroupCurrencyInfo at all; the nodes hold Protection
+-- points (one node only by activeRank).
+cases["19"] = function()
+  startWith(HOLY46)
+  REAL_TRAITS.GetGroupCurrencyInfo = nil
+  nodes[2] = {
+    { groupIDs = { 1002 }, ranksPurchased = 20, isVisible = true },
+    { groupIDs = { 1002 }, ranksPurchased = 0, activeRank = 11, isVisible = true },
+  }
+  swapTo(2)
+  advance(10)
+  check(ap() == PROT46, "appliedProfileId must be " .. PROT46 .. ", got " .. tostring(ap()))
+  expectLines({ "KeyKit: Protection Optimal 46 applied." }, "19")
+end
+
+-- 1.44 fix 1: GetGroupCurrencyInfo answers {} or with keys KeyKit does not
+-- read; the nodes decide.
+cases["20a"] = function()
+  startWith(HOLY46)
+  REAL_TRAITS.GetGroupCurrencyInfo = function() return {} end
+  swapTo(2)
+  advance(10)
+  check(ap() == RET46, "currency {}: appliedProfileId must be " .. RET46 .. ", got " .. tostring(ap()))
+  expectLines({ "KeyKit: Ret Optimal 46 applied." }, "20a")
+end
+
+cases["20b"] = function()
+  startWith(RET46)
+  REAL_TRAITS.GetGroupCurrencyInfo = function(_, ids)
+    local out = {}
+    for _, id in ipairs(ids) do out[#out + 1] = { id = id, total = 31 } end
+    return out
+  end
+  fire("PLAYER_TALENT_UPDATE")
+  advance(10)
+  check(ap() == HOLY46, "unknown currency keys: appliedProfileId must be " .. HOLY46 .. ", got " .. tostring(ap()))
+  expectLines({ "KeyKit: Holy Optimal 46 applied." }, "20b")
+end
+
+-- 1.44 fix 1: a hidden node does not count, and a node listed twice in
+-- Protection counts once. Counted wrong, Retribution (31 hidden) or
+-- Protection (7 twice = 14) would beat Holy's 12.
+cases["21"] = function()
+  startWith(RET46)
+  REAL_TRAITS.GetGroupCurrencyInfo = nil
+  nodes[2] = {
+    { groupIDs = { 1001 }, ranksPurchased = 12, isVisible = true },
+    { groupIDs = { 1002, 1002 }, ranksPurchased = 7, isVisible = true },
+    { groupIDs = { 1003 }, ranksPurchased = 31, isVisible = false },
+  }
+  swapTo(2)
+  advance(10)
+  check(ap() == HOLY46, "appliedProfileId must be " .. HOLY46 .. ", got " .. tostring(ap()))
+  expectLines({ "KeyKit: Holy Optimal 46 applied." }, "21")
+end
+
+-- 1.44 fix 2: "|r" in chat is a color reset ("on|offeset"); fix 1's
+-- diagnostics name the reason.
+cases["22"] = function()
+  local function status(label, want)
+    markNow()
+    SlashCmdList.KEYKIT("auto")
+    local body = rawBody(#chat)
+    check(body:find("on / off / reset", 1, true), label .. ": /kk auto must list on / off / reset, got [" .. body .. "]")
+    check(not body:find("|r", 1, true), label .. ": /kk auto text must not contain |r, got [" .. body .. "]")
+    if want then check(body:find(want, 1, true), label .. ": /kk auto must say " .. want .. ", got [" .. body .. "]") end
+  end
+  boot({ char = { direct = {}, barsPlaced = {}, appliedProfileId = HOLY46 } })
+  status("pick")
+  points[1] = {}
+  status("no points", "nothing to apply (no talent points)")
+  points[1] = { Holy = 10, Retribution = 10 }
+  status("tie", "nothing to apply (tie)")
+  points[1] = { Holy = 31 }
+  displayOverride = { [1001] = "Alpha", [1002] = "Beta", [1003] = "Gamma" }
+  status("unmapped", 'nothing to apply (no profile for "Alpha")')
+  displayOverride = nil
+  setTraits(false)
+  status("no C_Traits", "nothing to apply (no trait data)")
+end
+
+-- 1.44 fix 3: a /reload fires SPELLS_CHANGED with nothing learned; the row
+-- must not re-apply (Clear bars would wipe a hand-placed spell). Learning
+-- Cleanse still re-applies, once.
+cases["23"] = function()
+  startWith(HOLY46)
+  local slot
+  for s = 1, 180 do
+    local a = actions[s]
+    if a and a.kind == "macro" and GetMacroInfo(a.id) == "KK_pad" then slot = s break end
+  end
+  check(slot ~= nil, "setup: the row leaves a KK_pad button on one of its bars")
+  if not slot then return end
+  local hand = { kind = "spell", id = sid("Blessing of Kings") }
+  actions[slot] = hand
+  markNow()
+  reload()
+  check(actions[slot] == hand, "reload must keep the hand-placed spell on slot " .. slot)
+  check(saveCount == 0, "reload must not apply, SaveBindings calls " .. saveCount)
+  check(ap() == HOLY46, "appliedProfileId must stay " .. HOLY46 .. ", got " .. tostring(ap()))
+  expectLines({}, "23 reload")
+  check(bindings["BUTTON5"] == "MACRO KK_M5Purify", "setup: Mouse 5 is KK_M5Purify, got " .. tostring(bindings["BUTTON5"]))
+  markNow()
+  cleanseKnown = true
+  fire("LEARNED_SPELL_IN_TAB", 4987)
+  fire("SPELLS_CHANGED")
+  advance(5)
+  check(bindings["BUTTON5"] == "MACRO KK_M5Cleanse", "learning Cleanse must re-apply: Mouse 5 KK_M5Cleanse, got " .. tostring(bindings["BUTTON5"]))
+  check(saveCount >= 1, "learning Cleanse must apply, SaveBindings calls " .. saveCount)
+  markNow()
+  fire("SPELLS_CHANGED")
+  advance(5)
+  check(saveCount == 0, "the signature must be updated: a second SPELLS_CHANGED applies nothing, SaveBindings calls " .. saveCount)
+  expectLines({}, "23 after Cleanse")
+end
+
+-- 1.44 fix 1: a manual Apply while talents pick nothing (a tie) stores the
+-- group's family.
+cases["24"] = function()
+  boot({ points = { [1] = { Holy = 10, Retribution = 10 }, [2] = {} },
+    char = { direct = {}, barsPlaced = {}, autoApply = true } })
+  manualApply(RET46)
+  local got = KeyKitCharDB.autoFamily and KeyKitCharDB.autoFamily[1]
+  check(got == "Retribution Optimal", "manual Apply in a tie must store autoFamily[1] = Retribution Optimal, got " .. tostring(got))
 end
 
 local run = cases[CASE]
