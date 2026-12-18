@@ -116,12 +116,17 @@ def main() -> None:
     if not m or "PALADIN" in m.group(1):
         fail(f"Macros.lua SMART must not include PALADIN, got {m.group(0) if m else None!r}")
 
-    # No auto-swap / spec-change code for this profile (Ryan installs Dual Spec Action Bars separately).
+    # KeyKit 1.42 auto-apply picks the family from the top talent tab for every
+    # class (scripts/test-keykit-auto-apply.py). It must stay generic: no code
+    # that wires a talent event to Retribution Optimal by name.
+    kk = (KEYKIT_DIR / "KeyKit.lua").read_text(encoding="utf-8")
+    if "ACTIVE_TALENT_GROUP_CHANGED" not in kk or "ACTIVE_COMBAT_CONFIG_CHANGED" not in kk:
+        fail("KeyKit.lua must register the talent events for auto-apply")
     for lua_file in sorted(KEYKIT_DIR.glob("*.lua")):
         text = lua_file.read_text(encoding="utf-8")
         for pat in (r"ACTIVE_TALENT_GROUP_CHANGED.*[Rr]etribution Optimal", r"autoswap", r"auto_swap"):
             if re.search(pat, text):
-                fail(f"{lua_file.name}: unexpected auto-swap code matching {pat!r}")
+                fail(f"{lua_file.name}: Retribution-specific swap code matching {pat!r}")
 
     print("test-keykit-ret-optimal: ok (16 steps, option A binds at 41, no seal on a key, 579 profiles)")
 

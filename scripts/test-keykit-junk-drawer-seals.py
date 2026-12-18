@@ -424,11 +424,12 @@ def assert_holy_optimal() -> None:
 
 def assert_source() -> None:
     keykit = KEYKIT.read_text(encoding="utf-8")
-    m = re.search(r"\nlocal function Apply\(\)\n(.*?)\nend\n", keykit, re.S)
+    # 1.42: the Apply button and auto-apply share ApplyProfile(p, opts).
+    m = re.search(r"\nlocal function ApplyProfile\(p, opts\)\n(.*?)\nend\n", keykit, re.S)
     if not m:
-        fail("KeyKit.lua Apply() not found")
+        fail("KeyKit.lua ApplyProfile() not found")
     body = m.group(1)
-    i_applied = body.find("char.appliedProfileId = selected.id")
+    i_applied = body.find("char.appliedProfileId = p.id")
     i_rebuild = body.find("ns.RebuildJunk()")
     if i_rebuild < 0 or i_applied < 0 or i_rebuild < i_applied:
         fail("Apply must call ns.RebuildJunk() after it records appliedProfileId")
