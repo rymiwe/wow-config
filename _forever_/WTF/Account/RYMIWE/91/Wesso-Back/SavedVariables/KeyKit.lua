@@ -14,12 +14,20 @@ KeyKitCharDB = {
 ["barPet"] = 2,
 ["bar4"] = "9full3",
 },
+["autoHold"] = {
+},
 ["zygorPlaced"] = true,
+["autoFamily"] = {
+},
 ["pendingSlots"] = {
 },
-["appliedProfileId"] = "forever-paladin-holy-optimal-50",
+["autoApply"] = true,
+["pendingBinds"] = {
+},
+["formsActive"] = false,
 ["undo"] = {
 ["profile"] = "Holy Optimal paladin, level 50-56",
+["appliedProfileId"] = "forever-paladin-protection-optimal-50",
 ["set"] = 2,
 ["keys"] = {
 ["SHIFT-R"] = "ELVUIBAR2BUTTON11",
@@ -64,7 +72,7 @@ KeyKitCharDB = {
 ["kind"] = "macro",
 },
 {
-["id"] = 1311606,
+["id"] = 20929,
 ["kind"] = "spell",
 },
 {
@@ -86,7 +94,7 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 20922,
+["id"] = 20923,
 ["kind"] = "spell",
 },
 {
@@ -114,8 +122,8 @@ nil,
 ["kind"] = "macro",
 },
 {
-["id"] = 4,
-["kind"] = "macro",
+["id"] = 2812,
+["kind"] = "spell",
 },
 nil,
 {
@@ -188,7 +196,7 @@ nil,
 ["kind"] = "spell",
 },
 [29] = {
-["id"] = 19941,
+["id"] = 19942,
 ["kind"] = "spell",
 },
 [34] = {
@@ -220,8 +228,8 @@ nil,
 ["kind"] = "macro",
 },
 [44] = {
-["id"] = 4,
-["kind"] = "macro",
+["id"] = 17696,
+["kind"] = "item",
 },
 [60] = {
 ["id"] = 19752,
@@ -248,7 +256,7 @@ nil,
 ["kind"] = "spell",
 },
 [90] = {
-["id"] = 642,
+["id"] = 1020,
 ["kind"] = "spell",
 },
 [94] = {
@@ -263,8 +271,6 @@ nil,
 ["direct"] = {
 ["ALT-H"] = true,
 },
-["pendingBinds"] = {
-},
 ["formPagingSaved"] = "",
-["formsActive"] = false,
+["appliedProfileId"] = "forever-paladin-holy-optimal-50",
 }
