@@ -17,7 +17,7 @@ state, so cases do not share saved variables.
   6  reload (PLAYER_ENTERING_WORLD) with the right row on: no apply, undo kept
   7  swap in combat: nothing until PLAYER_REGEN_ENABLED, then one apply
   8  no points, a tie, no C_Traits, an unmapped tab: nothing
-  9  Protection points: the plain Protection row
+  9  Protection points: Protection Optimal 46 (Holy Shield, Swift Judgement, Bulwark)
   10 Druid "Feral" tab: Feral Optimal row, forms on
   11 manual Apply of plain Holy stores the override; Holy Optimal clears it
   12 Undo holds the row until the target changes (level-up)
@@ -563,10 +563,16 @@ cases["9"] = function()
   points[2] = { Protection = 31 }
   swapTo(2)
   advance(10)
-  local want = rowFor("Protection")
-  check(want and want.id == "forever-paladin-protection-44", "setup: plain Protection row at 46 is protection-44")
-  check(ap() == "forever-paladin-protection-44", "appliedProfileId must be forever-paladin-protection-44, got " .. tostring(ap()))
-  expectLines({ "KeyKit: Protection 44 applied." }, "9")
+  local want = rowFor("Protection Optimal")
+  check(want and want.id == "forever-paladin-protection-optimal-46", "setup: Protection Optimal row at 46 is protection-optimal-46")
+  local holds = {}
+  for _, b in ipairs(want and want.binds or {}) do holds[b.key] = b.value end
+  for key, spell in pairs({ ["1"] = "Hammer of the Righteous", ["2"] = "Holy Shield",
+      ["SHIFT-Q"] = "Swift Judgement", ["SHIFT-R"] = "Templar's Bulwark" }) do
+    check(holds[key] == spell, "setup: Protection Optimal 46 " .. key .. " must be " .. spell .. ", got " .. tostring(holds[key]))
+  end
+  check(ap() == "forever-paladin-protection-optimal-46", "appliedProfileId must be forever-paladin-protection-optimal-46, got " .. tostring(ap()))
+  expectLines({ "KeyKit: Protection Optimal 46 applied." }, "9")
 end
 
 cases["10"] = function()
