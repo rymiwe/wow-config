@@ -17,15 +17,12 @@ KeyKitCharDB = {
 ["autoHold"] = {
 },
 ["zygorPlaced"] = true,
-["autoApply"] = true,
+["autoFamily"] = {
+},
 ["pendingSlots"] = {
 },
-["appliedProfileId"] = "forever-paladin-holy-optimal-50",
+["autoApply"] = true,
 ["pendingBinds"] = {
-},
-["formsActive"] = false,
-["direct"] = {
-["ALT-H"] = true,
 },
 ["undo"] = {
 ["profile"] = "Holy Optimal paladin, level 50-56",
@@ -43,23 +40,25 @@ KeyKitCharDB = {
 ["ALT-R"] = "MULTIACTIONBAR4BUTTON11",
 ["BUTTON5"] = "MACRO KK_M5Cleanse",
 ["1"] = "ACTIONBUTTON2",
-["R"] = "ACTIONBUTTON11",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["3"] = "ACTIONBUTTON4",
-["SHIFT-X"] = "ELVUIBAR8BUTTON9",
+["R"] = "ACTIONBUTTON11",
 ["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
-["4"] = "ACTIONBUTTON5",
-["SHIFT-5"] = "ELVUIBAR2BUTTON6",
+["Q"] = "ACTIONBUTTON8",
+["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
 ["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
-["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
-["Q"] = "ACTIONBUTTON8",
+["SHIFT-5"] = "ELVUIBAR2BUTTON6",
+["4"] = "ACTIONBUTTON5",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["SHIFT-X"] = "ELVUIBAR8BUTTON9",
 },
-["char"] = "Wesso-",
+["direct"] = {
+["ALT-H"] = true,
+},
 ["slots"] = {
 {
 ["id"] = 5589,
@@ -209,9 +208,9 @@ nil,
 ["id"] = 17696,
 ["kind"] = "item",
 },
-[33] = {
-["id"] = 4,
-["kind"] = "macro",
+[48] = {
+["id"] = 20772,
+["kind"] = "spell",
 },
 [46] = {
 ["id"] = 4,
@@ -229,16 +228,16 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[57] = {
-["id"] = 25780,
+[29] = {
+["id"] = 19942,
 ["kind"] = "spell",
 },
 [30] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[90] = {
-["id"] = 1020,
+[47] = {
+["id"] = 10310,
 ["kind"] = "spell",
 },
 [53] = {
@@ -249,28 +248,29 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[47] = {
-["id"] = 10310,
+[90] = {
+["id"] = 1020,
 ["kind"] = "spell",
 },
 [56] = {
 ["id"] = 5627,
 ["kind"] = "spell",
 },
-[29] = {
-["id"] = 19942,
+[57] = {
+["id"] = 25780,
 ["kind"] = "spell",
 },
-[48] = {
-["id"] = 20772,
-["kind"] = "spell",
+[33] = {
+["id"] = 4,
+["kind"] = "macro",
 },
+},
+["char"] = "Wesso-",
 },
 ["direct"] = {
 ["ALT-H"] = true,
 },
-},
+["formsActive"] = false,
 ["formPagingSaved"] = "",
-["autoFamily"] = {
-},
+["appliedProfileId"] = "forever-paladin-holy-optimal-50",
 }
