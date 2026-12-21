@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## Title: ConfigSync
 ## Notes: Applies numbered settings patches (Patches.lua) to other addons on login, each at most once per account. /cs status
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: ConfigSyncDB
-## OptionalDeps: CheapUpgrades, AIQuestHelper, TradeSkillMaster, Pawn, ForeverLevelingBiS
+## OptionalDeps: CheapUpgrades, AIQuestHelper, TradeSkillMaster, Pawn, ForeverLevelingBiS, TrinketManager
 
 ConfigSync.lua
 Patches.lua

@@ -110,12 +110,13 @@ globals = {
 
 -- ConfigSync (_forever_/Interface/AddOns/ConfigSync) and its plain-Lua test.
 files["_forever_/Interface/AddOns/ConfigSync"] = {
-  globals = { "ConfigSyncDB", "SLASH_CONFIGSYNC1", "SLASH_CONFIGSYNC2" },
-  read_globals = { "DisableAddOn", "GetAddOnInfo", "time", "date" },
+  globals = { "ConfigSyncDB", "SLASH_CONFIGSYNC1", "SLASH_CONFIGSYNC2", "TrinketManagerDB" },
+  read_globals = { "DisableAddOn", "GetAddOnInfo", "time", "date", "TrinketManagerBar" },
 }
 files["scripts/test-config-sync.lua"] = {
   globals = {
     "print", "time", "SlashCmdList", "C_Timer", "CreateFrame", "C_AddOns",
     "ConfigSyncDB", "CheapUpgradesDB", "AIQuestHelperDB", "TradeSkillMasterDB",
+    "TrinketManagerDB", "TrinketManagerBar",
   },
 }
