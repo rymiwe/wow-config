@@ -25,9 +25,6 @@ KeyKitCharDB = {
 ["pendingBinds"] = {
 },
 ["formsActive"] = false,
-["direct"] = {
-["ALT-H"] = true,
-},
 ["undo"] = {
 ["profile"] = "Holy Optimal paladin, level 50-56",
 ["appliedProfileId"] = "forever-paladin-protection-optimal-50",
@@ -44,9 +41,9 @@ KeyKitCharDB = {
 ["ALT-R"] = "MULTIACTIONBAR4BUTTON11",
 ["BUTTON5"] = "MACRO KK_M5Cleanse",
 ["1"] = "ACTIONBUTTON2",
-["R"] = "ACTIONBUTTON11",
-["3"] = "ACTIONBUTTON4",
 ["SHIFT-X"] = "ELVUIBAR8BUTTON9",
+["3"] = "ACTIONBUTTON4",
+["R"] = "ACTIONBUTTON11",
 ["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
@@ -222,9 +219,9 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[94] = {
-["id"] = 4,
-["kind"] = "macro",
+[48] = {
+["id"] = 20772,
+["kind"] = "spell",
 },
 [96] = {
 ["id"] = 4,
@@ -262,15 +259,18 @@ nil,
 ["id"] = 19942,
 ["kind"] = "spell",
 },
-[48] = {
-["id"] = 20772,
-["kind"] = "spell",
+[94] = {
+["id"] = 4,
+["kind"] = "macro",
 },
 },
 ["direct"] = {
 ["ALT-H"] = true,
 },
 },
+["direct"] = {
+["ALT-H"] = true,
+},
 ["formPagingSaved"] = "",
-["appliedProfileId"] = "forever-paladin-holy-optimal-50",
+["appliedProfileId"] = "forever-paladin-protection-optimal-50",
 }
