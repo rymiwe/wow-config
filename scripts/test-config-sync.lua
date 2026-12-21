@@ -5,6 +5,11 @@
 --   3. /cs reapply 1 applies it again;
 --   4. missing addons and nil SavedVariables tables do not raise errors;
 --   5. a failing step leaves the patch unapplied and warns in chat.
+-- And the every-login TrinketManager default bar position:
+--   6. no TrinketManagerDB is a quiet no-op;
+--   7. a record with no saved position is seeded and the bar moved, even with lastActiveKey == nil;
+--   8. a record with a dragged position is left alone and the bar is not moved;
+--   9. in combat the record is seeded but the bar moves only on PLAYER_REGEN_ENABLED.
 local DIR = (arg and arg[0] or ""):match("^(.*)[/\\][^/\\]*$") or "."
 local ADDON = DIR .. "/../_forever_/Interface/AddOns/ConfigSync/"
 
@@ -23,6 +28,18 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 local chat, frames, timers, disabled, clock
 local installed = {}
+local inCombat = false
+
+-- TrinketManager's bar frame: records every point it is given.
+local function mockBar()
+	local bar = { points = {}, setCalls = 0, clears = 0 }
+	function bar:ClearAllPoints() self.points = {}; self.clears = self.clears + 1 end
+	function bar:SetPoint(...)
+		self.points[#self.points + 1] = { ... }
+		self.setCalls = self.setCalls + 1
+	end
+	return bar
+end
 
 local function resetGame()
 	chat, frames, timers, disabled = {}, {}, {}, {}
@@ -34,6 +51,7 @@ local function resetGame()
 	_G.CreateFrame = function()
 		local f = { events = {} }
 		function f:RegisterEvent(e) self.events[e] = true end
+		function f:UnregisterEvent(e) self.events[e] = nil end
 		function f:SetScript(_, fn) self.onEvent = fn end
 		frames[#frames + 1] = f
 		return f
@@ -45,6 +63,15 @@ local function resetGame()
 		end,
 		DisableAddOn = function(name, character) disabled[#disabled + 1] = { name = name, character = character } end,
 	}
+	_G.UIParent = { name = "UIParent" }
+	_G.InCombatLockdown = function() return inCombat end
+	_G.TrinketManagerBar = mockBar()
+end
+
+local function fire(event)
+	for _, f in ipairs(frames) do
+		if f.events[event] then f.onEvent(f, event) end
+	end
 end
 
 local function chatHas(text)
@@ -70,9 +97,7 @@ local function login()
 	for _, file in ipairs(tocFiles()) do
 		assert(loadfile(ADDON .. file))("ConfigSync", ns)
 	end
-	for _, f in ipairs(frames) do
-		if f.events.PLAYER_LOGIN then f.onEvent(f, "PLAYER_LOGIN") end
-	end
+	fire("PLAYER_LOGIN")
 	local pending = timers
 	timers = {}
 	for _, fn in ipairs(pending) do fn() end
@@ -212,6 +237,80 @@ run("5 a failing step leaves the patch unapplied", function()
 	check(ns.runPending() == 0, "failing step: nothing applied")
 	check(ConfigSyncDB.applied[99] == nil, "failing step: applied[99] not recorded")
 	check(chatHas("patch 99 (boom) FAILED") and chatHas("kaboom"), "failing step: chat warns with id and error")
+end)
+
+local function barAtDefault(bar)
+	local p = bar.points[1]
+	return #bar.points == 1 and p[1] == "BOTTOM" and p[2] == UIParent and p[3] == "BOTTOM" and p[4] == 424
+		and p[5] == 48
+end
+
+local function isDefaultPos(pos)
+	return type(pos) == "table" and pos.point == "BOTTOM" and pos.relativePoint == "BOTTOM" and pos.x == 424
+		and pos.y == 48
+end
+
+run("6 TrinketManager not installed", function()
+	liveSaves()
+	_G.TrinketManagerDB = nil
+	inCombat = false
+	local ns = login()
+	check(TrinketManagerDB == nil, "no TM: TrinketManagerDB not created")
+	check(TrinketManagerBar.setCalls == 0 and TrinketManagerBar.clears == 0, "no TM: bar untouched")
+	check(not chatHas("TrinketManager"), "no TM: nothing in chat")
+	_G.TrinketManagerDB = { characters = "corrupt" }
+	check(ns.seedTrinketManagerPositions() == false, "no TM: non-table characters skipped")
+	check(ns.placeTrinketManagerBar() == nil, "no TM: place reports no move")
+end)
+
+run("7 no saved position, lastActiveKey nil", function()
+	liveSaves()
+	inCombat = false
+	_G.TrinketManagerDB = {
+		lastActiveKey = nil,
+		characters = {
+			["Newalt - Realm"] = { uiLayout = { scale = 1 } },
+			["Other - Realm"] = { uiLayout = { position = {} } },
+			["Odd - Realm"] = "not a table",
+		},
+	}
+	login()
+	local chars = TrinketManagerDB.characters
+	check(isDefaultPos(chars["Newalt - Realm"].uiLayout.position), "no position: default seeded")
+	check(chars["Newalt - Realm"].uiLayout.scale == 1, "no position: other uiLayout keys kept")
+	check(isDefaultPos(chars["Other - Realm"].uiLayout.position), "position without .point: default seeded")
+	check(chars["Odd - Realm"] == "not a table", "non-table record left alone")
+	check(barAtDefault(TrinketManagerBar), "no position: bar moved to BOTTOM, UIParent, BOTTOM, 424, 48")
+	check(TrinketManagerBar.clears == 1, "no position: ClearAllPoints called once")
+end)
+
+run("8 dragged position kept", function()
+	liveSaves()
+	inCombat = false
+	local mine = { point = "CENTER", relativePoint = "CENTER", x = -10, y = 200 }
+	_G.TrinketManagerDB = {
+		lastActiveKey = "Main - Realm",
+		characters = { ["Main - Realm"] = { uiLayout = { position = mine } } },
+	}
+	local ns = login()
+	local pos = TrinketManagerDB.characters["Main - Realm"].uiLayout.position
+	check(pos == mine and pos.point == "CENTER" and pos.x == -10 and pos.y == 200, "dragged: position untouched")
+	check(TrinketManagerBar.setCalls == 0 and TrinketManagerBar.clears == 0, "dragged: bar not moved")
+	check(ns.placeTrinketManagerBar() == nil, "dragged: place reports no move")
+end)
+
+run("9 in combat: seed now, move after combat", function()
+	liveSaves()
+	inCombat = true
+	_G.TrinketManagerDB = { characters = { ["Newalt - Realm"] = { uiLayout = {} } } }
+	login()
+	check(isDefaultPos(TrinketManagerDB.characters["Newalt - Realm"].uiLayout.position), "combat: default seeded")
+	check(TrinketManagerBar.setCalls == 0 and TrinketManagerBar.clears == 0, "combat: bar untouched in lockdown")
+	inCombat = false
+	fire("PLAYER_REGEN_ENABLED")
+	check(barAtDefault(TrinketManagerBar), "combat: bar moved on PLAYER_REGEN_ENABLED")
+	fire("PLAYER_REGEN_ENABLED")
+	check(TrinketManagerBar.setCalls == 1, "combat: PLAYER_REGEN_ENABLED unregistered after the move")
 end)
 
 say(string.format("test-config-sync: %d checks, %d failed", checks, failures))

@@ -2,7 +2,9 @@
 -- A patch is a list of steps. A step is a function that changes one addon's live SavedVariables (or calls a WoW
 -- API) and returns a short note; a note starting with "skip" means the step had nothing to act on. The runner
 -- records a patch in ConfigSyncDB.applied only when every step ran without error, so a later manual change in
--- game is never overwritten. Everything above the "WoW glue" section runs under plain `lua` for the tests.
+-- game is never overwritten. On every login it also gives TrinketManager characters with no saved bar position a
+-- default one (see placeTrinketManagerBar). Everything above the "WoW glue" section runs under plain `lua` for the
+-- tests.
 local _, ns = ...
 ns = ns or {}
 
@@ -186,6 +188,58 @@ function ns.slash(msg)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- TrinketManager default bar position (every login)
+-- ---------------------------------------------------------------------------------------------------------------
+
+local TM_POS = { point = "BOTTOM", relativePoint = "BOTTOM", x = 424, y = 48 }
+
+-- Gives every TrinketManager character record that has a uiLayout but no saved bar position the default one.
+-- A position the player dragged (one with a .point) is never touched. Returns true when it seeded any record.
+function ns.seedTrinketManagerPositions()
+	local tmdb = TrinketManagerDB
+	if type(tmdb) ~= "table" or type(tmdb.characters) ~= "table" then return false end
+	local seeded = false
+	for _, d in pairs(tmdb.characters) do
+		if type(d) == "table" and type(d.uiLayout) == "table" then
+			local pos = d.uiLayout.position
+			if type(pos) ~= "table" or pos.point == nil then
+				d.uiLayout.position = { point = TM_POS.point, relativePoint = TM_POS.relativePoint, x = TM_POS.x, y = TM_POS.y }
+				seeded = true
+			end
+		end
+	end
+	return seeded
+end
+
+local function moveTrinketManagerBar()
+	local bar = TrinketManagerBar
+	if not bar then return end
+	bar:ClearAllPoints()
+	bar:SetPoint(TM_POS.point, UIParent, TM_POS.relativePoint, TM_POS.x, TM_POS.y)
+end
+
+local regenFrame
+
+-- Seeds missing positions and, when it seeded one, moves the live bar there. In combat the bar is protected, so
+-- the move waits for PLAYER_REGEN_ENABLED. Returns "moved", "deferred", or nil when nothing moved.
+function ns.placeTrinketManagerBar()
+	if not ns.seedTrinketManagerPositions() or not TrinketManagerBar then return nil end
+	if InCombatLockdown and InCombatLockdown() then
+		if not regenFrame then
+			regenFrame = CreateFrame("Frame")
+			regenFrame:SetScript("OnEvent", function(self)
+				self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+				moveTrinketManagerBar()
+			end)
+		end
+		regenFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+		return "deferred"
+	end
+	moveTrinketManagerBar()
+	return "moved"
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- WoW glue
 -- ---------------------------------------------------------------------------------------------------------------
 
@@ -194,12 +248,17 @@ if SlashCmdList then
 	SlashCmdList.CONFIGSYNC = ns.slash
 end
 
+local function onLogin()
+	ns.runPending()
+	ns.placeTrinketManagerBar()
+end
+
 if CreateFrame then
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("PLAYER_LOGIN")
 	f:SetScript("OnEvent", function()
 		-- Next frame, so the target addons' own PLAYER_LOGIN handlers have run first.
-		if C_Timer and C_Timer.After then C_Timer.After(0, ns.runPending) else ns.runPending() end
+		if C_Timer and C_Timer.After then C_Timer.After(0, onLogin) else onLogin() end
 	end)
 end
 
