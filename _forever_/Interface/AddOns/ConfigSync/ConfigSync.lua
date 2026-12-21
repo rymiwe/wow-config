@@ -3,8 +3,8 @@
 -- API) and returns a short note; a note starting with "skip" means the step had nothing to act on. The runner
 -- records a patch in ConfigSyncDB.applied only when every step ran without error, so a later manual change in
 -- game is never overwritten. On every login it also gives TrinketManager characters with no saved bar position a
--- default one (see placeTrinketManagerBar). Everything above the "WoW glue" section runs under plain `lua` for the
--- tests.
+-- default one (see placeTrinketManagerBar) and points CheapUpgrades' Paladin RET spec at FLB's shockadin weights
+-- (see remapCheapUpgradesPaladin). Everything above the "WoW glue" section runs under plain `lua` for the tests.
 local _, ns = ...
 ns = ns or {}
 
@@ -240,6 +240,24 @@ function ns.placeTrinketManagerBar()
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- CheapUpgrades Paladin FLB spec map (every login)
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- CheapUpgrades rebuilds FLBLink.SPEC in memory on every load, mapping Paladin RET to FLB's "retribution" weights.
+-- Points it at FLB's "shockadin" weights instead, then clears the FLB cache and refreshes. Returns true when it
+-- changed the map; false when CheapUpgrades is not loaded or the map already says "shockadin".
+function ns.remapCheapUpgradesPaladin()
+	local cu = CheapUpgrades
+	if type(cu) ~= "table" or type(cu.FLBLink) ~= "table" or type(cu.FLBLink.SPEC) ~= "table" then return false end
+	local paladin = cu.FLBLink.SPEC.PALADIN
+	if type(paladin) ~= "table" or paladin.RET == "shockadin" then return false end
+	paladin.RET = "shockadin"
+	if type(cu.FLBLink.Clear) == "function" then cu.FLBLink.Clear() end
+	if type(cu.Refresh) == "function" then pcall(cu.Refresh, cu, "flb") end
+	return true
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- WoW glue
 -- ---------------------------------------------------------------------------------------------------------------
 
@@ -251,6 +269,7 @@ end
 local function onLogin()
 	ns.runPending()
 	ns.placeTrinketManagerBar()
+	ns.remapCheapUpgradesPaladin()
 end
 
 if CreateFrame then

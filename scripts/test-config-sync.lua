@@ -10,6 +10,10 @@
 --   7. a record with no saved position is seeded and the bar moved, even with lastActiveKey == nil;
 --   8. a record with a dragged position is left alone and the bar is not moved;
 --   9. in combat the record is seeded but the bar moves only on PLAYER_REGEN_ENABLED.
+-- And the every-login CheapUpgrades Paladin FLB spec map:
+--  10. RET "retribution" becomes "shockadin", the FLB cache is cleared and Refresh("flb") runs;
+--  11. a map that already says "shockadin" is left alone, with no clear or refresh;
+--  12. missing CheapUpgrades, FLBLink, SPEC or PALADIN is a quiet no-op.
 local DIR = (arg and arg[0] or ""):match("^(.*)[/\\][^/\\]*$") or "."
 local ADDON = DIR .. "/../_forever_/Interface/AddOns/ConfigSync/"
 
@@ -311,6 +315,62 @@ run("9 in combat: seed now, move after combat", function()
 	check(barAtDefault(TrinketManagerBar), "combat: bar moved on PLAYER_REGEN_ENABLED")
 	fire("PLAYER_REGEN_ENABLED")
 	check(TrinketManagerBar.setCalls == 1, "combat: PLAYER_REGEN_ENABLED unregistered after the move")
+end)
+
+-- CheapUpgrades as FLBLink.lua builds it on every load: the Paladin map plus the cache Clear and the Refresh it
+-- calls. Counts each call.
+local function mockCheapUpgrades(ret)
+	local cu = { clears = 0, refreshes = {} }
+	cu.FLBLink = {
+		SPEC = { PALADIN = { HOLY = "holy", PROT = "protection", RET = ret } },
+		Clear = function() cu.clears = cu.clears + 1 end,
+	}
+	function cu:Refresh(source) self.refreshes[#self.refreshes + 1] = source end
+	return cu
+end
+
+run("10 remaps Paladin RET to shockadin", function()
+	liveSaves()
+	_G.CheapUpgrades = mockCheapUpgrades("retribution")
+	local ns = login()
+	local paladin = CheapUpgrades.FLBLink.SPEC.PALADIN
+	check(paladin.RET == "shockadin", "remap: PALADIN.RET == 'shockadin' after login")
+	check(paladin.HOLY == "holy" and paladin.PROT == "protection", "remap: HOLY and PROT untouched")
+	check(CheapUpgrades.clears == 1, "remap: FLBLink.Clear called once")
+	check(#CheapUpgrades.refreshes == 1 and CheapUpgrades.refreshes[1] == "flb", "remap: Refresh('flb') called once")
+	_G.CheapUpgrades = mockCheapUpgrades("retribution")
+	function CheapUpgrades.Refresh() error("refresh boom") end
+	check(ns.remapCheapUpgradesPaladin() == true, "remap: a failing Refresh does not raise")
+	check(CheapUpgrades.FLBLink.SPEC.PALADIN.RET == "shockadin", "remap: map set even when Refresh fails")
+end)
+
+run("11 already shockadin is left alone", function()
+	liveSaves()
+	_G.CheapUpgrades = mockCheapUpgrades("shockadin")
+	local ns = login()
+	check(CheapUpgrades.FLBLink.SPEC.PALADIN.RET == "shockadin", "idempotent: RET still 'shockadin'")
+	check(CheapUpgrades.clears == 0 and #CheapUpgrades.refreshes == 0, "idempotent: no clear or refresh on login")
+	check(ns.remapCheapUpgradesPaladin() == false, "idempotent: returns false")
+	check(CheapUpgrades.clears == 0 and #CheapUpgrades.refreshes == 0, "idempotent: no clear or refresh on rerun")
+end)
+
+run("12 CheapUpgrades missing", function()
+	liveSaves()
+	_G.CheapUpgrades = nil
+	local ns = login()
+	check(CheapUpgrades == nil, "missing: CheapUpgrades not created")
+	check(ns.remapCheapUpgradesPaladin() == false, "missing: no CheapUpgrades returns false")
+	local partial = { {}, { FLBLink = {} }, { FLBLink = { SPEC = {} } }, { FLBLink = { SPEC = { PALADIN = "x" } } } }
+	for _, shape in ipairs(partial) do
+		_G.CheapUpgrades = shape
+		check(ns.remapCheapUpgradesPaladin() == false, "missing: partial CheapUpgrades returns false")
+	end
+	local cu = mockCheapUpgrades("retribution")
+	cu.FLBLink.SPEC.PALADIN = nil
+	_G.CheapUpgrades = cu
+	check(ns.remapCheapUpgradesPaladin() == false, "missing: no PALADIN returns false")
+	check(cu.clears == 0 and #cu.refreshes == 0, "missing: no PALADIN means no clear or refresh")
+	_G.CheapUpgrades = nil
 end)
 
 say(string.format("test-config-sync: %d checks, %d failed", checks, failures))
