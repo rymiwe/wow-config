@@ -1,0 +1,163 @@
+{
+  "id": "forever-priest-discipline-optimal-40",
+  "title": "Discipline Optimal priest, level 40-55",
+  "subtitle": "New at 40: Shift-F Greater Heal, Z Mount",
+  "summary": "Discipline Optimal priest keys as of level 40. New: Shift-F Greater Heal, Z Mount.",
+  "class": "priest",
+  "level": 40,
+  "levels": "40-55",
+  "spec": "Discipline Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Shoot",
+      "role": "rotation"
+    },
+    {
+      "key": "2",
+      "mod": null,
+      "action": "Shadow Word: Pain",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Renew",
+      "role": "heal"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Power Word: Shield",
+      "role": "defensive"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Heal",
+      "role": "heal"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Smite",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Flash Heal",
+      "role": "heal"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Mind Blast",
+      "role": "rotation"
+    },
+    {
+      "key": "Z",
+      "mod": null,
+      "action": "Mount",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Dispel Magic",
+      "role": "heal"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Abolish Disease (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Dispel Magic (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Psychic Scream",
+      "role": "cc"
+    },
+    {
+      "key": "R",
+      "mod": "shift",
+      "action": "Prayer of Healing",
+      "role": "heal"
+    },
+    {
+      "key": "T",
+      "mod": "shift",
+      "action": "Holy Fire",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Greater Heal",
+      "role": "heal"
+    },
+    {
+      "key": "`",
+      "mod": "alt",
+      "action": "Shackle Undead",
+      "role": "cc"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Power Word: Fortitude",
+      "role": "buff"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Inner Fire",
+      "role": "buff"
+    },
+    {
+      "key": "C",
+      "mod": "alt",
+      "action": "Shadow Protection",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Divine Spirit",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Cure Disease",
+    "Devouring Plague",
+    "Inner Focus",
+    "Lesser Heal",
+    "Mind Flay"
+  ]
+}

@@ -1,0 +1,196 @@
+{
+  "id": "forever-mage-fire-optimal-57",
+  "title": "Fire Optimal mage, level 57-60",
+  "subtitle": "New at 57: Shift-Q Pyroblast",
+  "summary": "Fire Optimal mage keys as of level 57. New: Shift-Q Pyroblast.",
+  "class": "mage",
+  "level": 57,
+  "levels": "57-60",
+  "spec": "Fire Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Counterspell",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Shoot",
+      "role": "rotation"
+    },
+    {
+      "key": "4",
+      "mod": null,
+      "action": "Evocation",
+      "role": "utility"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Cone of Cold",
+      "role": "cc"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Fireball",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Scorch",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Frostbolt",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Arcane Explosion",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Fire Blast",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Frost Nova",
+      "role": "cc"
+    },
+    {
+      "key": "Z",
+      "mod": null,
+      "action": "Mount",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Frost Ward",
+      "role": "defensive"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Remove Lesser Curse",
+      "role": "heal"
+    },
+    {
+      "key": "V",
+      "mod": null,
+      "action": "Blink",
+      "role": "movement"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Remove Lesser Curse (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Polymorph on mouseover",
+      "role": "cc"
+    },
+    {
+      "key": "5",
+      "mod": "shift",
+      "action": "Blizzard",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": "shift",
+      "action": "Pyroblast",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": "shift",
+      "action": "Frostfire Bolt",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": "shift",
+      "action": "Flamestrike",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": "shift",
+      "action": "Mana Shield",
+      "role": "defensive"
+    },
+    {
+      "key": "X",
+      "mod": "shift",
+      "action": "Fire Ward",
+      "role": "defensive"
+    },
+    {
+      "key": "2",
+      "mod": "alt",
+      "action": "Conjure Food",
+      "role": "utility"
+    },
+    {
+      "key": "3",
+      "mod": "alt",
+      "action": "Conjure Water",
+      "role": "utility"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Arcane Intellect",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Mage Armor",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Amplify Magic",
+    "Arcane Missiles",
+    "Dampen Magic",
+    "Frost Armor",
+    "Ice Armor",
+    "Polymorph",
+    "Polymorph: Cow",
+    "Presence of Mind"
+  ]
+}

@@ -35,7 +35,35 @@ OPT_IN = [
     ("mage", "Arcane Optimal"),
     ("warlock", "Affliction Optimal"),
 ]
-MACRO_NAMES = ("KK_ZDRUID", "KK_ZMAGE", "KK_ZLOCK", "KK_POLYMO", "KK_FEARMO", "KK_SPELLLOCK", "KK_CUREPOISONMO", "KK_ABOLISHPOISONMO")
+# KeyKit 1.45: an Optimal family for every remaining class and spec.
+NEW_145 = {
+    ("warrior", "Arms Optimal"): 17,
+    ("warrior", "Fury Optimal"): 18,
+    ("warrior", "Protection Optimal"): 16,
+    ("priest", "Discipline Optimal"): 14,
+    ("priest", "Holy Optimal"): 13,
+    ("priest", "Shadow Optimal"): 15,
+    ("mage", "Fire Optimal"): 16,
+    ("mage", "Frost Optimal"): 14,
+    ("warlock", "Demonology Optimal"): 17,
+    ("warlock", "Destruction Optimal"): 17,
+    ("hunter", "Beast Mastery Optimal"): 15,
+    ("hunter", "Marksmanship Optimal"): 15,
+    ("hunter", "Survival Optimal"): 15,
+    ("rogue", "Assassination Optimal"): 12,
+    ("rogue", "Combat Optimal"): 13,
+    ("rogue", "Subtlety Optimal"): 13,
+    ("shaman", "Elemental Optimal"): 14,
+    ("shaman", "Enhancement Optimal"): 15,
+    ("shaman", "Restoration Optimal"): 14,
+}
+OPT_IN += list(NEW_145)
+MACRO_NAMES = (
+    "KK_ZDRUID", "KK_ZMAGE", "KK_ZLOCK", "KK_POLYMO", "KK_FEARMO", "KK_SPELLLOCK",
+    "KK_CUREPOISONMO", "KK_ABOLISHPOISONMO",
+    "KK_ZWAR", "KK_ZPRIEST", "KK_ZHUNTER", "KK_ZROGUE", "KK_ZSHAMAN",
+    "KK_DECURSEMO", "KK_DISPELMO", "KK_CUREDISEASEMO", "KK_ABOLISHDISMO", "KK_PURGEMO",
+)
 PAGING = "[bonusbar:1,stealth] 8; [bonusbar:1] 7; [bonusbar:3] 9;"
 DIRECT_SHIFT = ("SHIFT-`", "SHIFT-3", "SHIFT-C", "SHIFT-V", "SHIFT-B")
 # Spells the box test binds on those keys (Shift-3 is allowed but unused in the YAML).
@@ -114,11 +142,15 @@ def assert_new_profiles_and_additive() -> None:
         "forever-mage-arcane-optimal": 19,
         "forever-warlock-affliction-optimal": 17,
     }
+    for (cls, spec), n in NEW_145.items():
+        expected_counts[f"forever-{cls}-{spec.lower().replace(' ', '-')}"] = n
     all_json = list(FOREVER_DIR.glob("*.json"))
     # 462 existing + 101 opt-in Druid/Mage/Warlock + 16 Paladin Retribution Optimal
-    # + 17 Paladin Protection Optimal = 596
-    if len(all_json) != 596:
-        fail(f"expected 596 forever profile JSONs (462 + 101 + 16 + 17), found {len(all_json)}")
+    # + 17 Paladin Protection Optimal + 283 KeyKit 1.45 Optimal = 879
+    if len(all_json) != 879:
+        fail(f"expected 879 forever profile JSONs (462 + 101 + 16 + 17 + 283), found {len(all_json)}")
+    if sum(NEW_145.values()) != 283:
+        fail(f"KeyKit 1.45 Optimal steps must total 283, got {sum(NEW_145.values())}")
     for prefix, n in expected_counts.items():
         found = sorted(FOREVER_DIR.glob(f"{prefix}-*.json"))
         if len(found) != n:
@@ -165,6 +197,25 @@ def assert_new_profiles_and_additive() -> None:
         fail("Profiles.lua must emit KK_POLYMO and KK_FEARMO macros")
     if 'value = "KK_SPELLLOCK"' not in lua:
         fail("Profiles.lua must emit KK_SPELLLOCK for Warlock Affliction Optimal")
+    # 1.45: Z is the class's mount macro from 40 and mouseover dispels are macros.
+    for name in ("KK_ZWAR", "KK_ZPRIEST", "KK_ZHUNTER", "KK_ZROGUE", "KK_ZSHAMAN",
+                 "KK_DECURSEMO", "KK_DISPELMO", "KK_CUREDISEASEMO", "KK_ABOLISHDISMO", "KK_PURGEMO"):
+        if f'value = "{name}"' not in lua:
+            fail(f"Profiles.lua must emit kind=macro value={name}")
+    for (cls, spec) in NEW_145:
+        pid = f"forever-{cls}-{spec.lower().replace(' ', '-')}"
+        steps = sorted(FOREVER_DIR.glob(f"{pid}-*.json"))
+        last = json.loads(steps[-1].read_text(encoding="utf-8"))
+        z = [b["action"] for b in last["binds"] if b["key"] == "Z" and b.get("mod") is None]
+        if z != ["Mount"]:
+            fail(f"{steps[-1].name}: plain Z must be Mount, got {z}")
+        at40 = [f for f in steps if int(f.stem.rsplit("-", 1)[1]) >= 40][0]
+        first = json.loads(at40.read_text(encoding="utf-8"))
+        if not any(b["key"] == "Z" and b["action"] == "Mount" for b in first["binds"]):
+            fail(f"{at40.name}: Mount must be on Z from level 40")
+        block = re.search(r'id = "' + re.escape(steps[-1].stem) + r'".*?^  \},', lua, re.M | re.S)
+        if not block or "smart = true" not in block.group(0) or "forms = true" in block.group(0):
+            fail(f"{steps[-1].stem}: must be smart and formless in Profiles.lua")
 
 
 def assert_lua_source() -> None:

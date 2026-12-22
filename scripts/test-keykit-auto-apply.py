@@ -38,6 +38,15 @@ C_Traits.GetTreeNodes/GetNodeInfo, and GetGroupCurrencyInfo gave nothing.
   23 /reload SPELLS_CHANGED with nothing learned: no apply, hand-placed spell
      kept, no chat; learning Cleanse re-applies (Mouse 5 KK_M5Cleanse) once
   24 manual Apply during a talent tie stores autoFamily for the group
+
+KeyKit 1.45: an Optimal family for every remaining class and spec.
+
+  25 Warrior, Priest, Mage, Warlock, Hunter, Rogue, Shaman: each talent tab
+     auto-applies "<tab> Optimal" at 60, one line, Z holds the class mount
+     macro, and Mouse 5 holds the mouseover dispel (Priest, Mage, Shaman)
+  26 opt-in only: a new-class character on a plain profile with auto-apply
+     unset changes nothing on a respec
+  27 Priest spec swap: Holy Optimal <-> Shadow Optimal, one line each
 """
 from __future__ import annotations
 
@@ -56,6 +65,16 @@ CASES = [
     ("15", ["15"]), ("16", ["16a", "16b"]), ("17", ["17"]), ("18", ["18"]),
     ("19", ["19"]), ("20", ["20a", "20b"]), ("21", ["21"]), ("22", ["22"]),
     ("23", ["23"]), ("24", ["24"]),
+    ("25", [f"25|{cls}|{tab}" for cls, tabs in (
+        ("WARRIOR", ("Arms", "Fury", "Protection")),
+        ("PRIEST", ("Discipline", "Holy", "Shadow")),
+        ("MAGE", ("Arcane", "Fire", "Frost")),
+        ("WARLOCK", ("Affliction", "Demonology", "Destruction")),
+        ("HUNTER", ("Beast Mastery", "Marksmanship", "Survival")),
+        ("ROGUE", ("Assassination", "Combat", "Subtlety")),
+        ("SHAMAN", ("Elemental", "Enhancement", "Restoration")),
+    ) for tab in tabs]),
+    ("26", ["26"]), ("27", ["27"]),
 ]
 
 
@@ -151,6 +170,13 @@ function InCombatLockdown() return combat end
 local TABS = {
   PALADIN = { { 1001, "Holy" }, { 1002, "Protection" }, { 1003, "Retribution" } },
   DRUID = { { 2001, "Balance" }, { 2002, "Feral" }, { 2003, "Restoration" } },
+  WARRIOR = { { 3001, "Arms" }, { 3002, "Fury" }, { 3003, "Protection" } },
+  PRIEST = { { 4001, "Discipline" }, { 4002, "Holy" }, { 4003, "Shadow" } },
+  MAGE = { { 5001, "Arcane" }, { 5002, "Fire" }, { 5003, "Frost" } },
+  WARLOCK = { { 6001, "Affliction" }, { 6002, "Demonology" }, { 6003, "Destruction" } },
+  HUNTER = { { 7001, "Beast Mastery" }, { 7002, "Marksmanship" }, { 7003, "Survival" } },
+  ROGUE = { { 8001, "Assassination" }, { 8002, "Combat" }, { 8003, "Subtlety" } },
+  SHAMAN = { { 9001, "Elemental" }, { 9002, "Enhancement" }, { 9003, "Restoration" } },
 }
 local points = { [1] = {}, [2] = {} }      -- points[group][tab name]
 local displayOverride = nil                -- groupID -> displayName
@@ -286,7 +312,11 @@ function EditMacro(i, n, icon, body)
   if icon then m.icon = icon end
   if body then m.body = body end
 end
-function PickupMacro(i) cursor = { kind = "macro", id = i } end
+-- WoW's PickupMacro takes an index or a name (profile macro binds pass the name).
+function PickupMacro(i)
+  if type(i) == "string" then i = GetMacroIndexByName(i) end
+  cursor = { kind = "macro", id = i }
+end
 
 local displayed = { 1111, 2222, 2923, 3333 }
 C_MountJournal = {
@@ -897,6 +927,78 @@ cases["24"] = function()
   manualApply(RET46)
   local got = KeyKitCharDB.autoFamily and KeyKitCharDB.autoFamily[1]
   check(got == "Retribution Optimal", "manual Apply in a tie must store autoFamily[1] = Retribution Optimal, got " .. tostring(got))
+end
+
+---------------------------------------------------------------- 1.45
+-- Class token -> plain Z macro, and the Mouse 5 mouseover dispel at 60 by
+-- tab (Arcane Optimal, from 1.33, has none).
+local Z_MACRO = {
+  WARRIOR = "KK_ZWAR", PRIEST = "KK_ZPRIEST", MAGE = "KK_ZMAGE", WARLOCK = "KK_ZLOCK",
+  HUNTER = "KK_ZHUNTER", ROGUE = "KK_ZROGUE", SHAMAN = "KK_ZSHAMAN",
+}
+local M5_MACRO = {
+  PRIEST = "KK_DISPELMO", Fire = "KK_DECURSEMO", Frost = "KK_DECURSEMO", SHAMAN = "KK_CUREPOISONMO",
+}
+local function autoOn(cls, pts)
+  startWith(nil, { class = cls, level = 60, points = pts,
+    char = { direct = {}, barsPlaced = {}, autoApply = true } })
+end
+-- CASE "25|<CLASS>|<tab>": one class and tab per fresh Lua state.
+local c25, t25 = CASE:match("^25|([A-Z]+)|(.+)$")
+if c25 then
+  cases[CASE] = function()
+    local zMacro, m5 = Z_MACRO[c25], M5_MACRO[t25] or M5_MACRO[c25]
+    autoOn(c25, { [1] = { [t25] = 31 }, [2] = {} })
+    fire("CHARACTER_POINTS_CHANGED")
+    advance(10)
+    local row = rowFor(t25 .. " Optimal")
+    local label = c25 .. " " .. t25
+    check(row ~= nil, label .. ": no " .. t25 .. " Optimal row at 60")
+    if row then
+      check(ap() == row.id, label .. " tab must auto-apply " .. row.id .. ", got " .. tostring(ap()))
+      expectLines({ "KeyKit: " .. t25 .. " Optimal " .. row.minLevel .. " applied." }, "25 " .. label)
+    end
+    check(keyHolds("Z") == "macro:" .. zMacro, label .. ": Z must hold " .. zMacro .. ", got " .. keyHolds("Z"))
+    local idx = GetMacroIndexByName(zMacro)
+    check(idx > 0 and macros[idx].perChar, label .. ": " .. zMacro .. " must be a per-character macro")
+    if m5 then
+      check(keyHolds("BUTTON5") == "macro:" .. m5, label .. ": Mouse 5 must hold " .. m5 .. ", got " .. keyHolds("BUTTON5"))
+    end
+  end
+end
+
+cases["26"] = function()
+  autoOn("WARRIOR", { [1] = { Arms = 31 }, [2] = {} })
+  local plain = rowFor("Arms")
+  manualApply(plain.id)
+  KeyKitCharDB.autoApply, KeyKitCharDB.autoFamily = nil, nil
+  markNow()
+  points[1] = { Fury = 31 }
+  fire("CHARACTER_POINTS_CHANGED")
+  advance(10)
+  check(ap() == plain.id, "a plain profile with auto-apply unset must stay, got " .. tostring(ap()))
+  check(saveCount == 0, "no bindings may be saved, saved " .. saveCount .. " times")
+  expectLines({}, "26")
+end
+
+cases["27"] = function()
+  autoOn("PRIEST", { [1] = { Holy = 31 }, [2] = { Shadow = 31 } })
+  fire("CHARACTER_POINTS_CHANGED")
+  advance(10)
+  local holy, shadow = rowFor("Holy Optimal"), rowFor("Shadow Optimal")
+  check(ap() == holy.id, "setup: Holy Optimal at 60, got " .. tostring(ap()))
+  markNow()
+  swapTo(2)
+  advance(10)
+  check(ap() == shadow.id, "swap to group 2 must apply Shadow Optimal, got " .. tostring(ap()))
+  expectLines({ "KeyKit: Shadow Optimal " .. shadow.minLevel .. " applied." }, "27 to Shadow")
+  check(keyHolds("Q") == "Mind Flay", "Shadow Optimal Q must be Mind Flay, got " .. keyHolds("Q"))
+  markNow()
+  swapTo(1)
+  advance(10)
+  check(ap() == holy.id, "swap back must apply Holy Optimal, got " .. tostring(ap()))
+  expectLines({ "KeyKit: Holy Optimal " .. holy.minLevel .. " applied." }, "27 to Holy")
+  check(keyHolds("Q") == "Renew", "Holy Optimal Q must be Renew, got " .. keyHolds("Q"))
 end
 
 local run = cases[CASE]

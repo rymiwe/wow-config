@@ -73,24 +73,64 @@ OPT_IN_SPECS = {
     ("warlock", "Affliction Optimal"),
     ("paladin", "Retribution Optimal"),
     ("paladin", "Protection Optimal"),
+    ("warrior", "Arms Optimal"),
+    ("warrior", "Fury Optimal"),
+    ("warrior", "Protection Optimal"),
+    ("priest", "Discipline Optimal"),
+    ("priest", "Holy Optimal"),
+    ("priest", "Shadow Optimal"),
+    ("mage", "Fire Optimal"),
+    ("mage", "Frost Optimal"),
+    ("warlock", "Demonology Optimal"),
+    ("warlock", "Destruction Optimal"),
+    ("hunter", "Beast Mastery Optimal"),
+    ("hunter", "Marksmanship Optimal"),
+    ("hunter", "Survival Optimal"),
+    ("rogue", "Assassination Optimal"),
+    ("rogue", "Combat Optimal"),
+    ("rogue", "Subtlety Optimal"),
+    ("shaman", "Elemental Optimal"),
+    ("shaman", "Enhancement Optimal"),
+    ("shaman", "Restoration Optimal"),
 }
-# Druid Shift keys Apply binds straight to the spell (KeyKit.lua, MOD_BAR).
+# Shift keys of the form classes (Druid, Rogue, Warrior) that Apply binds
+# straight to the spell: their button is the plain key's (KeyKit.lua, MOD_BAR).
 DIRECT_SHIFT = frozenset({"`", "3", "C", "V", "B"})
+FORM_CLASSES = frozenset({"druid", "rogue", "warrior"})
 FORMLESS_CLASSES = frozenset({"hunter", "mage", "paladin", "priest", "shaman", "warlock"})
 # Form pages are bar 1 only (` 1 2 3 4 5 Q E R T).
 PAGED_KEYS = frozenset({"`", "1", "2", "3", "4", "5", "Q", "E", "R", "T"})
 FORM_PREFIX = frozenset({"cat", "prowl", "bear"})
-# Macro labels on the new profiles only (render-time kind=macro).
+# Macro labels on the new profiles only (render-time kind=macro). Macros.lua
+# keeps the same names: MOUNT_MACRO, HELP_MACROS and HARM_MACROS.
+MOUNT_MACROS = {
+    "mage": "KK_ZMAGE", "warlock": "KK_ZLOCK", "warrior": "KK_ZWAR", "priest": "KK_ZPRIEST",
+    "hunter": "KK_ZHUNTER", "rogue": "KK_ZROGUE", "shaman": "KK_ZSHAMAN",
+}
+# "<spell> (mouseover)" labels.
+MOUSEOVER_MACROS = {
+    "Cure Poison": "KK_CUREPOISONMO",
+    "Abolish Poison": "KK_ABOLISHPOISONMO",
+    "Remove Lesser Curse": "KK_DECURSEMO",
+    "Dispel Magic": "KK_DISPELMO",
+    "Cure Disease": "KK_CUREDISEASEMO",
+    "Abolish Disease": "KK_ABOLISHDISMO",
+    "Purge": "KK_PURGEMO",
+}
 MACRO_ACTIONS = {
     ("druid", "Smart Z"): "KK_ZDRUID",
-    ("mage", "Mount"): "KK_ZMAGE",
-    ("warlock", "Mount"): "KK_ZLOCK",
     ("mage", "Polymorph on mouseover"): "KK_POLYMO",
     ("warlock", "Fear on mouseover"): "KK_FEARMO",
     ("warlock", "Spell Lock"): "KK_SPELLLOCK",
-    ("druid", "Cure Poison (mouseover)"): "KK_CUREPOISONMO",
-    ("druid", "Abolish Poison (mouseover)"): "KK_ABOLISHPOISONMO",
+    **{(cls, "Mount"): name for cls, name in MOUNT_MACROS.items()},
 }
+
+
+def macro_for(cls: str, label: str) -> str | None:
+    suffix = " (mouseover)"
+    if label.endswith(suffix):
+        return MOUSEOVER_MACROS.get(label[: -len(suffix)])
+    return MACRO_ACTIONS.get((cls, label))
 
 
 def norm_mod(mod):
@@ -747,7 +787,7 @@ def render(profiles: list[tuple[Path, dict]], formless: dict[str, str],
             base = wow_key(b["key"])
             kind, value = apply_target(b)
             if (p["class"], p.get("spec")) in OPT_IN_SPECS:
-                macro = MACRO_ACTIONS.get((p["class"], b["action"]))
+                macro = macro_for(p["class"], b["action"])
                 if macro:
                     kind, value = "macro", macro
             fields = [
@@ -829,12 +869,11 @@ def main(argv=None) -> int:
         if cls in FORMLESS_CLASSES:
             bad = sorted(k for k in used if f"SHIFT-{k}" not in formless)
             rule = "formless_keys (Shift layer bars)"
-        elif cls == "druid":
+        elif cls in FORM_CLASSES:
             bad = sorted(k for k in used if f"SHIFT-{k}" not in shift_bar and k not in DIRECT_SHIFT)
             rule = "ELVUIBAR2 or DIRECT_SHIFT"
         else:
-            bad = sorted(k for k in used if f"SHIFT-{k}" not in shift_bar)
-            rule = "ELVUIBAR2"
+            raise ValueError(f"{cls}: not in FORMLESS_CLASSES or FORM_CLASSES")
         if bad:
             problems.append(f"{cls}: Shift keys not allowed by {rule}: {bad}")
     for msg in problems:

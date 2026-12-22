@@ -1,0 +1,74 @@
+{
+  "id": "forever-hunter-marksmanship-optimal-01",
+  "title": "Marksmanship Optimal hunter, level 1-3",
+  "subtitle": "New at 1: F Raptor Strike, 1 Auto Shot, Alt-Z Track Beasts, Alt-H Hearthstone",
+  "summary": "Marksmanship Optimal hunter keys as of level 1. New: F Raptor Strike, 1 Auto Shot, Alt-Z Track Beasts, Alt-H Hearthstone.",
+  "class": "hunter",
+  "level": 1,
+  "levels": "1-3",
+  "spec": "Marksmanship Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Auto Shot",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Raptor Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Track Beasts",
+      "role": "utility"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Arcane Shot",
+    "Aspect of the Beast",
+    "Aspect of the Cheetah",
+    "Aspect of the Falcon",
+    "Aspect of the Hawk",
+    "Aspect of the Monkey",
+    "Aspect of the Pack",
+    "Aspect of the Wild",
+    "Dismember",
+    "Enchanted Flare",
+    "Freezing Trap",
+    "Hunter's Mark",
+    "Immolation Trap",
+    "Mend Pet",
+    "Mongoose Bite",
+    "Mount",
+    "Multi-Shot",
+    "Rapid Fire",
+    "Serpent Sting",
+    "Track Hidden",
+    "Track Humanoids",
+    "Track Undead",
+    "Tranquilizing Shot",
+    "Wing Clip"
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "id": "forever-warrior-fury-optimal-02",
+  "title": "Fury Optimal warrior, level 2-3",
+  "subtitle": "New at 2: Alt-Z Valor of Azeroth",
+  "summary": "Fury Optimal warrior keys as of level 2. New: Alt-Z Valor of Azeroth.",
+  "class": "warrior",
+  "level": 2,
+  "levels": "2-3",
+  "spec": "Fury Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Battle Shout",
+      "role": "buff"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Heroic Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Battle Stance",
+      "role": "buff"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Valor of Azeroth",
+      "role": "rotation"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Berserker Rage",
+    "Berserker Stance",
+    "Bloodrage",
+    "Charge",
+    "Cleave",
+    "Death Wish",
+    "Defensive Stance",
+    "Demoralizing Shout",
+    "Disarm",
+    "Execute",
+    "Hamstring",
+    "Intercept",
+    "Intimidating Shout",
+    "Mocking Blow",
+    "Mount",
+    "Overpower",
+    "Pummel",
+    "Recklessness",
+    "Rend",
+    "Retaliation",
+    "Revenge",
+    "Shield Bash",
+    "Shield Block",
+    "Shield Wall",
+    "Sunder Armor",
+    "Taunt",
+    "Thunder Clap",
+    "Whirlwind"
+  ]
+}

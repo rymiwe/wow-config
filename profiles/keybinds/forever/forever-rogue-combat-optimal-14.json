@@ -1,0 +1,104 @@
+{
+  "id": "forever-rogue-combat-optimal-14",
+  "title": "Combat Optimal rogue, level 14-19",
+  "subtitle": "New at 14: 1 Garrote",
+  "summary": "Combat Optimal rogue keys as of level 14. New: 1 Garrote.",
+  "class": "rogue",
+  "level": 14,
+  "levels": "14-19",
+  "spec": "Combat Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Kick",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Garrote",
+      "role": "cc"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Sinister Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Eviscerate",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Slice and Dice",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Gouge",
+      "role": "cc"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Stealth",
+      "role": "movement"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Sap",
+      "role": "cc"
+    },
+    {
+      "key": "Z",
+      "mod": "shift",
+      "action": "Sprint",
+      "role": "movement"
+    },
+    {
+      "key": "F",
+      "mod": "alt",
+      "action": "Evasion",
+      "role": "defensive"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Ambush",
+    "Backstab",
+    "Blind",
+    "Cheap Shot",
+    "Distract",
+    "Expose Armor",
+    "Instant Poison",
+    "Kidney Shot",
+    "Mount",
+    "Premeditation",
+    "Rupture",
+    "Vanish"
+  ]
+}

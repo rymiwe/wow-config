@@ -232,7 +232,10 @@ def assert_lua_source() -> None:
     for name in (CURE_MACRO, ABOLISH_MACRO):
         if name not in macros:
             fail(f"Macros.lua must contain {name!r}")
-    if 'HelpMouseoverBody("Cure Poison")' not in macros or 'HelpMouseoverBody("Abolish Poison")' not in macros:
+    # 1.45: the friend-mouseover macros are one table (HELP_MACROS) built with
+    # HelpMouseoverBody.
+    if ('KK_CUREPOISONMO = "Cure Poison"' not in macros or 'KK_ABOLISHPOISONMO = "Abolish Poison"' not in macros
+            or "HelpMouseoverBody(spell)" not in macros):
         fail("Macros.lua must build Cure/Abolish Poison bodies with HelpMouseoverBody")
     if "ns.Macros.Ready" not in macros:
         fail("Macros.lua must export ns.Macros.Ready so 1.34 learn-rebind can Ensure the poison macros")

@@ -1,0 +1,98 @@
+{
+  "id": "forever-shaman-restoration-optimal-10",
+  "title": "Restoration Optimal shaman, level 10-11",
+  "subtitle": "New at 10: R Searing Totem, 1 Strength of Earth Totem, Alt-E Flametongue Weapon",
+  "summary": "Restoration Optimal shaman keys as of level 10. New: R Searing Totem, 1 Strength of Earth Totem, Alt-E Flametongue Weapon.",
+  "class": "shaman",
+  "level": 10,
+  "levels": "10-11",
+  "spec": "Restoration Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Earth Shock",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Strength of Earth Totem",
+      "role": "buff"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Lightning Shield",
+      "role": "buff"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Lightning Bolt",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Searing Totem",
+      "role": "buff"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Wave",
+      "role": "heal"
+    },
+    {
+      "key": "Q",
+      "mod": "alt",
+      "action": "Rockbiter Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "E",
+      "mod": "alt",
+      "action": "Flametongue Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Chain Lightning",
+    "Cure Disease",
+    "Cure Poison",
+    "Flame Shock",
+    "Frost Shock",
+    "Frostbrand Weapon",
+    "Ghost Wolf",
+    "Grace of Air Totem",
+    "Lesser Healing Wave",
+    "Mana Spring Totem",
+    "Mount",
+    "Purge",
+    "Stormstrike",
+    "Water Breathing",
+    "Water Walking",
+    "Windfury Totem",
+    "Windfury Weapon"
+  ]
+}
