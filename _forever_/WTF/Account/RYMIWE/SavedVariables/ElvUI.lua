@@ -1,9 +1,10 @@
 
 ElvDB = {
 ["profileKeys"] = {
-["Wesso Back"] = "Default",
 ["Shift Left"] = "Default",
 ["Rayan Waeza"] = "Default",
+["Wesso Back"] = "Default",
+["Itso Over"] = "Default",
 ["Rym Wicen"] = "Default",
 },
 ["DisabledAddOns"] = {
@@ -22,8 +23,11 @@ ElvDB = {
 ["Rym Wicen"] = "PRIEST",
 },
 ["PvE"] = {
+["Itso Over"] = "WARRIOR",
+["Rayan Waeza"] = "PRIEST",
 ["Wesso Back"] = "PALADIN",
 ["Shift Left"] = "DRUID",
+["Rym Wicen"] = "PRIEST",
 },
 },
 ["profiles"] = {
@@ -244,12 +248,12 @@ ElvDB = {
 ["AltPowerBarMover"] = "TOP,ElvUIParent,TOP,0,-19",
 ["ElvUF_Raid2Mover"] = "TOPLEFT,ElvUIParent,TOPLEFT,192,-295",
 ["MinimapClusterMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,254",
-["TargetPortraitMover"] = "BOTTOM,ElvUIParent,BOTTOM,365,163",
+["AutoButtonBar2Mover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-127,248",
 ["ElvUF_TankMover"] = "TOPLEFT,ElvUIParent,TOPLEFT,4,-186",
 ["AddonCompartmentMover"] = "RIGHT,ElvUI_MinimapHolder,RIGHT,-5,10",
 ["ObjectiveFrameMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-79,-293",
 ["MirrorTimer2Mover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-310,-247",
-["ShiftAB"] = "BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-329,4",
+["ShiftAB"] = "BOTTOM,ElvUIParent,BOTTOM,510,226",
 ["ShardTransferMover"] = "TOPLEFT,UIParent,TOPLEFT,4,-613",
 ["ElvAB_10"] = "BOTTOM,ElvUIParent,BOTTOM,510,52",
 ["ElvUF_TargetCastbarMover"] = "BOTTOM,UIParent,BOTTOM,137,226",
@@ -259,7 +263,7 @@ ElvDB = {
 ["PlayerPowerBarMover"] = "BOTTOM,ElvUIParent,BOTTOM,0,340",
 ["ElvAB_7"] = "BOTTOM,ElvUIParent,BOTTOM,234,4",
 ["RightChatMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-233,26",
-["AutoButtonBar2Mover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-127,248",
+["SquareMinimapButtonBarMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-4,-280",
 ["RequestStopButton"] = "TOP,ElvUIParent,TOP,0,-161",
 ["ElvUF_AssistMover"] = "TOPLEFT,ElvUIParent,TOPLEFT,4,-260",
 ["RaidBuffReminderMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,353,16",
@@ -281,12 +285,12 @@ ElvDB = {
 ["NotificationMover"] = "TOP,ElvUIParent,TOP,0,-96",
 ["ElvUF_PlayerCastbarMover"] = "BOTTOM,UIParent,BOTTOM,-137,230",
 ["AutoButtonBar4Mover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-279,286",
-["DTPanelCoordsMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-76,49",
+["EventToastMover"] = "TOP,ElvUIParent,TOP,0,-150",
 ["PlayerNameplate"] = "BOTTOM,ElvUIParent,BOTTOM,0,359",
 ["PrivateRaidWarningMover"] = "TOP,ElvUIParent,TOP,0,-240",
-["ClassBarMover"] = "BOTTOM,ElvUIParent,BOTTOM,0,302",
+["DTPanelCoordsMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-76,49",
 ["BelowMinimapContainerMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-43,17",
-["EventToastMover"] = "TOP,ElvUIParent,TOP,0,-150",
+["ClassBarMover"] = "BOTTOM,ElvUIParent,BOTTOM,0,302",
 ["PrivateAurasMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-4,-177",
 ["UIErrorsFrameMover"] = "TOP,ElvUIParent,TOP,0,-195",
 ["ElvAB_9"] = "BOTTOM,ElvUIParent,BOTTOM,510,130",
@@ -314,7 +318,7 @@ ElvDB = {
 ["ArenaHeaderMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-365,-252",
 ["TotemTrackerMover"] = "BOTTOMLEFT,ElvUIParent,BOTTOMLEFT,534,4",
 ["VOICECHAT"] = "TOPLEFT,ElvUIParent,TOPLEFT,487,-290",
-["SquareMinimapButtonBarMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-4,-280",
+["TargetPortraitMover"] = "BOTTOM,ElvUIParent,BOTTOM,365,163",
 ["ProfessionsMover"] = "TOPRIGHT,ElvUIParent,TOPRIGHT,-3,-184",
 ["AutoButtonBar1Mover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-127,211",
 ["TooltipMover"] = "BOTTOMRIGHT,ElvUIParent,BOTTOMRIGHT,-4,255",
@@ -586,11 +590,11 @@ ElvDB = {
 ["sizeOverride"] = 33,
 ["perrow"] = 4,
 },
-["portrait"] = {
-["width"] = 25,
-["style"] = "Class",
-},
 ["pvpSpecIcon"] = false,
+["pvpTrinket"] = {
+["xOffset"] = 7,
+["size"] = 32,
+},
 ["spacing"] = 15,
 ["pvpclassificationindicator"] = {
 ["size"] = 32,
@@ -620,9 +624,9 @@ ElvDB = {
 ["xOffset"] = -2,
 ["text_format"] = "[healthcolor][health:percent-with-absorbs]",
 },
-["pvpTrinket"] = {
-["xOffset"] = 7,
-["size"] = 32,
+["portrait"] = {
+["width"] = 25,
+["style"] = "Class",
 },
 ["height"] = 27,
 ["buffs"] = {
@@ -814,6 +818,7 @@ ElvDB = {
 ["buttonSpacing"] = 3,
 ["buttonSize"] = 36,
 ["paging"] = {
+["WARRIOR"] = "",
 ["PALADIN"] = "",
 ["DRUID"] = "[bonusbar:1,stealth] 8; [bonusbar:1] 7; [bonusbar:3] 9;",
 ["PRIEST"] = "",
@@ -1183,7 +1188,7 @@ nil,
 },
 ["global"] = {
 ["general"] = {
-["UIScale"] = 0.4,
+["UIScale"] = 0.71,
 ["autoScale"] = false,
 },
 ["datatexts"] = {
@@ -1223,8 +1228,11 @@ true,
 ["Rym Wicen"] = "Horde",
 },
 ["PvE"] = {
+["Itso Over"] = "Horde",
+["Rayan Waeza"] = "Horde",
 ["Wesso Back"] = "Horde",
 ["Shift Left"] = "Horde",
+["Rym Wicen"] = "Horde",
 },
 },
 ["serverID"] = {
@@ -1237,20 +1245,24 @@ true,
 }
 ElvPrivateDB = {
 ["profileKeys"] = {
-["Wesso Back"] = "Wesso Back",
 ["Shift Left"] = "Shift Left",
 ["Rayan Waeza"] = "Rayan Waeza",
+["Wesso Back"] = "Wesso Back",
+["Itso Over"] = "Itso Over",
 ["Rym Wicen"] = "Rym Wicen",
 },
 ["profiles"] = {
-["Wesso Back"] = {
-["install_complete"] = 16.01,
-},
 ["Shift Left"] = {
 ["install_complete"] = 16.01,
 },
 ["Rayan Waeza"] = {
 ["install_complete"] = 16.01,
+},
+["Wesso Back"] = {
+["install_complete"] = 16.01,
+},
+["Itso Over"] = {
+["install_complete"] = 16.02,
 },
 ["Rym Wicen"] = {
 ["install_complete"] = 16.01,
