@@ -56,6 +56,8 @@ echo "==> python3 scripts/test-keykit-druid-form-page-pads.py"
 python3 scripts/test-keykit-druid-form-page-pads.py
 echo "==> python3 scripts/test-keykit-mount-slot.py"
 python3 scripts/test-keykit-mount-slot.py
+echo "==> python3 scripts/test-keykit-ret-optimal.py"
+python3 scripts/test-keykit-ret-optimal.py
 echo "==> python3 scripts/test-keykit-druid-optimal-poison.py"
 python3 scripts/test-keykit-druid-optimal-poison.py
 echo "==> python3 scripts/test-keykit-auto-apply.py"

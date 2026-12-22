@@ -5,14 +5,19 @@ Ryan picked option A (Ash's chat, 2026-12-09 10:18 PT): seals stay on the
 Mouse 4 ring only, and no seal goes on G. Spec:
 fleet/handoffs/wow/2026-12-09-ret-optimal-binds.md section 2 (key table).
 
+KeyKit 1.46 adds plain Z = Mount (KK_ZPAL) from level 40 on Retribution and
+Protection Optimal, the same per-character mount macro Mage and Warlock get.
+
 Asserts:
-  * 16 forever-paladin-retribution-optimal-NN.json files (steps 01..50)
-  * the level-41 binds equal option A's key table
+  * 17 forever-paladin-retribution-optimal-NN.json files (steps 01..50, 40 new)
+  * the level-41 binds equal option A's key table plus Z Mount
   * no seal on any key in any Retribution Optimal step, and nothing on plain G
-  * 879 forever profile JSONs (563 + 16 + 17 Protection Optimal + 283 KeyKit 1.45 Optimal)
+  * 880 forever profile JSONs (563 + 17 + 17 Protection Optimal + 283 KeyKit 1.45 Optimal)
   * Profiles.lua carries the Retribution Optimal profiles
-  * it is a plain profile: no forms flag, no macro binds, smart flag inert
-    (Paladin is not a Macros.lua SMART class), and no spec-swap / auto-apply code
+  * no forms flag; Z (KK_ZPAL) is the only macro bind; Paladin is a Macros.lua
+    SMART class; no spec-swap / auto-apply code
+  * Retribution and Protection Optimal: plain Z is Mount on every step from 40,
+    rendered as kind = "macro", value = "KK_ZPAL"; no plain Z below 40
 """
 from __future__ import annotations
 
@@ -25,7 +30,7 @@ FOREVER_DIR = ROOT / "profiles" / "keybinds" / "forever"
 PROFILES = ROOT / "_forever_" / "Interface" / "AddOns" / "KeyKit" / "Profiles.lua"
 KEYKIT_DIR = ROOT / "_forever_" / "Interface" / "AddOns" / "KeyKit"
 
-STEPS = ["01", "04", "06", "08", "10", "12", "18", "20", "24", "30", "34", "41", "42", "44", "46", "50"]
+STEPS = ["01", "04", "06", "08", "10", "12", "18", "20", "24", "30", "34", "40", "41", "42", "44", "46", "50"]
 
 # Option A, level 41 (spec section 2). (mod, key) -> spell.
 EXPECTED_41 = {
@@ -47,6 +52,7 @@ EXPECTED_41 = {
     ("alt", "T"): "Redemption",
     ("alt", "X"): "Righteous Fury",
     ("alt", "Z"): "Turn Undead",
+    (None, "Z"): "Mount",
 }
 # Keys the spec lists as empty for Ret Optimal at 41.
 EMPTY_41 = [(None, "1"), (None, "2"), (None, "3"), (None, "4"), (None, "G"), (None, "V"), (None, "5"),
@@ -97,8 +103,8 @@ def main() -> None:
                 fail(f"{f.name}: plain G must stay empty, got {action!r}")
 
     all_json = list(FOREVER_DIR.glob("*.json"))
-    if len(all_json) != 879:
-        fail(f"expected 879 forever profile JSONs (563 + 16 Retribution Optimal + 17 Protection Optimal + 283 KeyKit 1.45 Optimal), found {len(all_json)}")
+    if len(all_json) != 880:
+        fail(f"expected 880 forever profile JSONs (563 + 17 Retribution Optimal + 17 Protection Optimal + 283 KeyKit 1.45 Optimal), found {len(all_json)}")
 
     lua = PROFILES.read_text(encoding="utf-8")
     if 'id = "forever-paladin-retribution-optimal-41"' not in lua:
@@ -106,15 +112,39 @@ def main() -> None:
     block = re.search(r'id = "forever-paladin-retribution-optimal-41".*?^  \},', lua, re.M | re.S)
     if block and "forms = true" in block.group(0):
         fail("Retribution Optimal must be a plain profile (no forms flag)")
-    if block and 'kind = "macro"' in block.group(0):
-        fail("Retribution Optimal must bind spells only (no KeyKit macros)")
-    # The generator tags every OPT_IN_SPECS profile smart = true. Macros.lua only
-    # acts on smart profiles for SMART classes; Paladin must not be one, so the
-    # flag is inert here and Apply stays the plain spell path.
+    if block:
+        macro_rows = re.findall(r'^\s*\{[^\n]*kind = "macro"[^\n]*\},$', block.group(0), re.M)
+        if len(macro_rows) != 1 or 'key = "Z"' not in macro_rows[0] or 'value = "KK_ZPAL"' not in macro_rows[0]:
+            fail(f"Retribution Optimal 41: the only macro bind must be Z = KK_ZPAL, got {macro_rows}")
+    # The generator tags every OPT_IN_SPECS profile smart = true. Macros.lua acts
+    # on smart profiles for SMART classes; Paladin is one since 1.46 (Z mount).
     macros = (KEYKIT_DIR / "Macros.lua").read_text(encoding="utf-8")
     m = re.search(r"^local SMART = \{([^}]*)\}", macros, re.M)
-    if not m or "PALADIN" in m.group(1):
-        fail(f"Macros.lua SMART must not include PALADIN, got {m.group(0) if m else None!r}")
+    if not m or "PALADIN" not in m.group(1):
+        fail(f"Macros.lua SMART must include PALADIN, got {m.group(0) if m else None!r}")
+
+    # Z = Mount from 40 on Retribution and Protection Optimal (JSON and Profiles.lua).
+    for spec in ("retribution", "protection"):
+        spec_files = sorted(FOREVER_DIR.glob(f"forever-paladin-{spec}-optimal-*.json"))
+        high = [f for f in spec_files if int(f.stem.rsplit("-", 1)[-1]) >= 40]
+        if not high:
+            fail(f"{spec.capitalize()} Optimal has no step at 40 or above")
+        for f in spec_files:
+            lvl = int(f.stem.rsplit("-", 1)[-1])
+            z = binds_map(f).get((None, "Z"))
+            if lvl >= 40 and z != "Mount":
+                fail(f"{f.name}: plain Z must be Mount from 40, got {z!r}")
+            if lvl < 40 and z is not None:
+                fail(f"{f.name}: plain Z must stay empty below 40, got {z!r}")
+            row = re.search(rf'id = "{re.escape(f.stem)}".*?^  \}},', lua, re.M | re.S)
+            if not row:
+                fail(f"Profiles.lua must contain {f.stem}")
+            zrow = re.search(r'^\s*\{ key = "Z", [^\n]*$', row.group(0), re.M)
+            if lvl >= 40:
+                if not zrow or 'kind = "macro"' not in zrow.group(0) or 'value = "KK_ZPAL"' not in zrow.group(0):
+                    fail(f"Profiles.lua {f.stem}: Z must be macro KK_ZPAL, got {zrow.group(0) if zrow else None!r}")
+            elif zrow:
+                fail(f"Profiles.lua {f.stem}: no plain Z below 40, got {zrow.group(0)!r}")
 
     # KeyKit 1.42 auto-apply picks the family from the top talent tab for every
     # class (scripts/test-keykit-auto-apply.py). It must stay generic: no code
@@ -128,7 +158,7 @@ def main() -> None:
             if re.search(pat, text):
                 fail(f"{lua_file.name}: Retribution-specific swap code matching {pat!r}")
 
-    print("test-keykit-ret-optimal: ok (16 steps, option A binds at 41, no seal on a key, 879 profiles)")
+    print("test-keykit-ret-optimal: ok (17 steps, option A binds + Z Mount at 41, Ret/Prot Z = KK_ZPAL from 40, 880 profiles)")
 
 
 if __name__ == "__main__":

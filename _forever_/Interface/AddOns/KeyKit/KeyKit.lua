@@ -167,9 +167,27 @@ end
 
 -- A mount the player put on a bar button by hand (Wesso: Warhorse on plain Z,
 -- slot 32, 2026-12-09). Apply keeps it when the profile puts nothing there.
+-- A Mount Journal drag reports "summonmount"; a class mount dragged from the
+-- Spellbook reports "spell", so match those by name.
+local CLASS_MOUNTS = {
+  ["Summon Warhorse"] = true, ["Summon Charger"] = true,
+  ["Summon Felsteed"] = true, ["Summon Dreadsteed"] = true,
+}
+
+local function SpellName(id)
+  if C_Spell and C_Spell.GetSpellName then return C_Spell.GetSpellName(id) end
+  if GetSpellInfo then return (GetSpellInfo(id)) end
+  return nil
+end
+
 local function IsMount(slot)
-  local t = GetActionInfo(slot)
-  return t == "summonmount"
+  local t, id = GetActionInfo(slot)
+  if t == "summonmount" then return true end
+  if t == "spell" and id then
+    local name = SpellName(id)
+    return name ~= nil and CLASS_MOUNTS[name] == true
+  end
+  return false
 end
 
 -- Placeholder: an empty account-wide macro put on bar buttons a key fires but

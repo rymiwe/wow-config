@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-protection-optimal-40",
   "title": "Protection Optimal paladin, level 40-41",
-  "subtitle": "New at 40: 1 Hammer of the Righteous",
-  "summary": "Protection Optimal paladin keys as of level 40. New: 1 Hammer of the Righteous.",
+  "subtitle": "New at 40: 1 Hammer of the Righteous, Z Mount",
+  "summary": "Protection Optimal paladin keys as of level 40. New: 1 Hammer of the Righteous, Z Mount.",
   "class": "paladin",
   "level": 40,
   "levels": "40-41",
@@ -60,6 +60,12 @@
       "mod": null,
       "action": "Flash of Light",
       "role": "heal"
+    },
+    {
+      "key": "Z",
+      "mod": null,
+      "action": "Mount",
+      "role": "movement"
     },
     {
       "key": "C",

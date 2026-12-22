@@ -6,8 +6,12 @@ with "Clear these bars first" and placeholders on wiped Summon Warhorse from
 plain Z (slot 32, MULTIACTIONBAR3BUTTON8) and put KK_pad there. Undo could not
 put the mount back, because PickupThing only knew spell, item and macro.
 
+KeyKit 1.46 puts Mount (KK_ZPAL) on plain Z from level 40 on Retribution and
+Protection Optimal, so the "profile assigns nothing to Z" cases below use Ret
+Optimal 34.
+
 Runs the real KeyKit Lua files in a stubbed WoW API (Lua 5.1) and asserts:
-  1. Ret Optimal 42 Apply (clear + placeholders on) leaves a mount on plain Z
+  1. Ret Optimal 34 Apply (clear + placeholders on) leaves a mount on plain Z
      (slot 32) alone when the profile assigns nothing to Z.
   2. Undo after that Apply leaves the mount on slot 32.
   3. A profile that does assign Z still replaces the mount; the Undo snapshot
@@ -15,6 +19,13 @@ Runs the real KeyKit Lua files in a stubbed WoW API (Lua 5.1) and asserts:
      with the displayed-list index of mount ID 2923.
   4. With clear off, placeholder fill does not pad over the mount.
   5. An empty plain Z still gets KK_pad.
+  6. A class mount dragged from the Spellbook (GetActionInfo "spell", e.g.
+     Summon Warhorse, Charger, Felsteed, Dreadsteed) also survives clear; a non-mount spell
+     on Z is still cleared.
+  7. Macros.MountName() on a Paladin: KeyKitCharDB.mount, then Summon
+     Charger, then Summon Warhorse, then the Mount Journal.
+  8. Ret Optimal 42 and Protection Optimal 40 Apply create the per-character
+     KK_ZPAL mount macro and put it on plain Z.
 """
 from __future__ import annotations
 
@@ -168,11 +179,16 @@ function EditMacro(i, n, icon, body)
   if icon then m.icon = icon end
   if body then m.body = body end
 end
-function PickupMacro(i) cursor = { kind = "macro", id = i } end
+-- WoW's PickupMacro takes an index or a name (profile macro binds pass the name).
+function PickupMacro(i)
+  if type(i) == "string" then i = GetMacroIndexByName(i) end
+  cursor = { kind = "macro", id = i }
+end
 
 known, ids = {}, {}
 C_Spell = {
   GetSpellInfo = function(n) if known[n] then return { spellID = known[n] } end end,
+  GetSpellName = function(id) return ids[id] end,
   PickupSpell = function(id) cursor = { kind = "spell", id = id } end,
 }
 function IsPlayerSpell(id) return ids[id] ~= nil end
@@ -256,7 +272,7 @@ local function know(name)
   return n
 end
 for _, sp in ipairs({ "Hammer of Justice", "Judgement", "Holy Strike", "Consecration", "Exorcism",
-  "Flash of Light", "Cleanse", "Repentance", "Blessing of Protection", "Holy Light", "Divine Shield",
+  "Flash of Light", "Purify", "Cleanse", "Repentance", "Blessing of Protection", "Holy Light", "Divine Shield",
   "Lay on Hands", "Redemption", "Blessing of Freedom", "Turn Undead", "Righteous Fury",
   "Divine Intervention" }) do know(sp) end
 
@@ -345,17 +361,17 @@ end
 
 local function mountOn(s) actions[s] = { kind = "summonmount", id = 2923 } end
 
-local RET = "forever-paladin-retribution-optimal-42"
+local RET = "forever-paladin-retribution-optimal-34"   -- assigns nothing to plain Z
 
 ----------------------------------------------------------------
--- 1. Ret Optimal 42 Apply, clear + placeholders on, mount on plain Z
+-- 1. Ret Optimal 34 Apply, clear + placeholders on, mount on plain Z
 --    (slot 32). The profile assigns nothing to Z: the mount stays.
 ----------------------------------------------------------------
 mountOn(32)
 apply(RET)
-io.stdout:write("after Ret Optimal 42 Apply: slot 32 = " .. slotDesc(32) .. "\n")
+io.stdout:write("after Ret Optimal 34 Apply: slot 32 = " .. slotDesc(32) .. "\n")
 check(slotDesc(32) == "summonmount:2923",
-      "1: mount on plain Z (slot 32) must survive Ret Optimal 42 Apply, got " .. slotDesc(32))
+      "1: mount on plain Z (slot 32) must survive Ret Optimal 34 Apply, got " .. slotDesc(32))
 check(slotDesc(29):find("^spell:") ~= nil, "1: F (slot 29) must hold the profile spell, got " .. slotDesc(29))
 check(slotDesc(34):find("^spell:") ~= nil, "1: C (slot 34) must hold the profile spell, got " .. slotDesc(34))
 
@@ -393,7 +409,7 @@ check(#pickupCalls == 1 and pickupCalls[1] == 3,
 KeyKitDB.clearBars = false
 mountOn(32)
 apply(RET)
-io.stdout:write("clear off, after Ret Optimal 42 Apply: slot 32 = " .. slotDesc(32) .. "\n")
+io.stdout:write("clear off, after Ret Optimal 34 Apply: slot 32 = " .. slotDesc(32) .. "\n")
 check(slotDesc(32) == "summonmount:2923", "4: placeholder fill must not pad over the mount, got " .. slotDesc(32))
 clickUndo()
 
@@ -404,6 +420,73 @@ actions[32] = nil
 apply(RET)
 io.stdout:write("empty Z, after Apply: slot 32 = " .. slotDesc(32) .. "\n")
 check(slotDesc(32) == "macro:KK_pad", "5: an empty plain Z still gets KK_pad, got " .. slotDesc(32))
+clickUndo()
+
+----------------------------------------------------------------
+-- 6. Spellbook class mounts report "spell", not "summonmount".
+--    Clear keeps them on a slot the profile leaves empty; a
+--    non-mount spell there is still cleared.
+----------------------------------------------------------------
+KeyKitDB.clearBars = true
+for _, mountSpell in ipairs({ "Summon Warhorse", "Summon Charger", "Summon Felsteed", "Summon Dreadsteed" }) do
+  local id = known[mountSpell] or know(mountSpell)
+  actions[32] = { kind = "spell", id = id }
+  apply(RET)
+  io.stdout:write("Spellbook " .. mountSpell .. " on Z, after Ret Optimal 34 Apply: slot 32 = " .. slotDesc(32) .. "\n")
+  check(slotDesc(32) == "spell:" .. mountSpell,
+        "6: Spellbook " .. mountSpell .. " on plain Z must survive clear, got " .. slotDesc(32))
+  clickUndo()
+end
+actions[32] = { kind = "spell", id = known["Judgement"] }
+apply(RET)
+io.stdout:write("Judgement on Z, after Ret Optimal 34 Apply: slot 32 = " .. slotDesc(32) .. "\n")
+check(slotDesc(32) ~= "spell:Judgement", "6: a non-mount spell on plain Z must still be cleared, got " .. slotDesc(32))
+clickUndo()
+
+----------------------------------------------------------------
+-- 7. Paladin MountName priority: /kk mount > Summon Charger >
+--    Summon Warhorse > Mount Journal.
+----------------------------------------------------------------
+local function forget(name)
+  local id = known[name]
+  if id then known[name] = nil; ids[id] = nil end
+end
+check(ns.Macros and ns.Macros.MountName, "7: ns.Macros.MountName missing")
+KeyKitCharDB.mount = "Swift Test Steed"
+check(ns.Macros.MountName() == "Swift Test Steed",
+      "7: KeyKitCharDB.mount must win, got " .. tostring(ns.Macros.MountName()))
+KeyKitCharDB.mount = nil
+check(ns.Macros.MountName() == "Summon Charger",
+      "7: Summon Charger must beat Summon Warhorse, got " .. tostring(ns.Macros.MountName()))
+forget("Summon Charger")
+check(ns.Macros.MountName() == "Summon Warhorse",
+      "7: Summon Warhorse when Charger is not known, got " .. tostring(ns.Macros.MountName()))
+forget("Summon Warhorse")
+check(ns.Macros.MountName() == "Mount 1111",
+      "7: Mount Journal when no class mount is known, got " .. tostring(ns.Macros.MountName()))
+
+----------------------------------------------------------------
+-- 8. Ret Optimal 42 / Protection Optimal 40 Apply: per-character
+--    KK_ZPAL with the class mount, on plain Z.
+----------------------------------------------------------------
+know("Summon Warhorse")
+know("Summon Charger")
+local zpalBody = "#showtooltip\n/cast [nomounted,outdoors,nocombat] Summon Charger\n/dismount [mounted]"
+for _, id in ipairs({ "forever-paladin-retribution-optimal-42", "forever-paladin-protection-optimal-40" }) do
+  actions[32] = nil
+  apply(id)
+  local idx = GetMacroIndexByName("KK_ZPAL")
+  local m = idx and macros[idx]
+  io.stdout:write(id .. ": slot 32 = " .. slotDesc(32) .. "; Z binding = " .. tostring(GetBindingAction("Z")) .. "\n")
+  check(m ~= nil, "8: " .. id .. " Apply must create KK_ZPAL")
+  check(m and m.perChar, "8: KK_ZPAL must be per-character")
+  check(m and m.body == zpalBody, "8: KK_ZPAL body must cast Summon Charger, got " .. tostring(m and m.body))
+  check(slotDesc(32) == "macro:KK_ZPAL", "8: " .. id .. " must put KK_ZPAL on plain Z (slot 32), got " .. slotDesc(32))
+  clickUndo()
+end
+local zpalCreates = 0
+for _, c in ipairs(createLog) do if c.name == "KK_ZPAL" then zpalCreates = zpalCreates + 1 end end
+check(zpalCreates == 1, "8: KK_ZPAL must be created once and edited after, created " .. zpalCreates .. " times")
 
 if failures > 0 then os.exit(1) end
 io.stdout:write("harness: ok\n")

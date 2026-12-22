@@ -2037,6 +2037,8 @@ paladin:
         "Alt B": "Divine Intervention"
       34:
         "Shift G": "Divine Shield"
+      40:
+        "Z": "Mount"
       41:
         "Shift `": "Repentance"
       42:
@@ -2069,6 +2071,7 @@ paladin:
       "Alt T": "Redemption"
       "Alt X": "Righteous Fury"
       "Alt Z": "Turn Undead"
+      "Z": "Mount"
   "Protection Optimal":
     changes:
       1:
@@ -2105,6 +2108,7 @@ paladin:
         "Shift Q": "Swift Judgement"
       40:
         "1": "Hammer of the Righteous"
+        "Z": "Mount"
       42:
         "C": "Cleanse"
         "2": "Holy Shield"
@@ -2139,6 +2143,7 @@ paladin:
       "Alt T": "Redemption"
       "Alt X": "Righteous Fury"
       "Alt Z": "Turn Undead"
+      "Z": "Mount"
   "Protection":
     changes:
       1:
