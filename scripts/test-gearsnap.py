@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""GearSnap: toc matches KeyKit's, only the three save events, no UI/network/item moves, and the snapshot shape."""
+"""GearSnap: toc matches KeyKit's, only the save events, no UI/network/item moves, the snapshot shape, and the
+read-only uiLayout frame geometry (1.5)."""
 from __future__ import annotations
 
 import re
@@ -18,8 +19,11 @@ FORBIDDEN = [
     "SendAddonMessage", "C_ChatInfo", "SendChatMessage", "PickupInventoryItem", "PickupContainerItem",
     "UseContainerItem", "EquipItemByName", "AutoEquipCursorItem", "PickupItem", "PlaceAction",
     "BuyMerchantItem", "PlaceAuctionBid", "StartAuction", "SetBinding", "RunMacro", "CastSpell",
-    "SecureActionButtonTemplate", "InCombatLockdown", "C_Timer", "SlashCmdList", "CreateFont",
-    "CreateTexture", "CreateFontString", "SetPoint", "Show(", "ChatFrame", "print(", "loadstring", "require",
+    "SecureActionButtonTemplate", "InCombatLockdown", "CreateFont",
+    "CreateTexture", "CreateFontString", "SetPoint", "Show(", "ChatFrame", "loadstring", "require",
+    # uiLayout only measures frames; it never moves, resizes, rescales, shows or hides one.
+    "ClearAllPoints", "SetAllPoints", "SetSize", "SetWidth", "SetHeight", "SetScale", "Hide(", "SetAlpha",
+    "StartMoving", "SetUserPlaced", "SetParent",
 ]
 
 LUA_HARNESS = r"""
@@ -246,8 +250,8 @@ def assert_quest_fallback() -> None:
 
 def assert_toc_version() -> None:
     toc = TOC.read_text(encoding="utf-8")
-    if not re.search(r"^## Version: 1\.4\s*$", toc, re.M):
-        fail("GearSnap.toc Version must be 1.4 after the logout empty-read guard")
+    if not re.search(r"^## Version: 1\.5\s*$", toc, re.M):
+        fail("GearSnap.toc Version must be 1.5 after the uiLayout snapshot")
 
 
 SETS_HARNESS = r"""
@@ -446,6 +450,186 @@ def assert_logout_keeps_last_good() -> None:
         fail("logout harness output differs:\n" + out.stdout)
 
 
+UI_LAYOUT_HARNESS = r"""
+-- Every frame method GearSnap may call. Anything else (SetPoint, Hide, ...) is recorded as a violation.
+local READ_METHODS = { GetRect = true, GetEffectiveScale = true, IsVisible = true, IsShown = true,
+                       GetPoint = true, GetName = true }
+local violations = {}
+local readable = true
+local function make_frame(name, o)
+  local f = { parent = o.parent }
+  local m = {}
+  function m.GetRect()
+    if o.broken then error("GetRect failed") end
+    if not readable or not o.rect then return nil end
+    return o.rect[1], o.rect[2], o.rect[3], o.rect[4]
+  end
+  function m.GetEffectiveScale() return o.scale or UI_SCALE end
+  function m.IsVisible() return o.visible and true or false end
+  function m.IsShown() return o.visible and true or false end
+  function m.GetPoint() if o.point then return unpack(o.point) end end
+  function m.GetName() return name end
+  setmetatable(f, { __index = function(_, k)
+    if READ_METHODS[k] then return m[k] end
+    if type(k) == "string" and k:match("^[A-Z]") then
+      violations[#violations + 1] = name .. ":" .. k
+      return function() error("forbidden " .. k) end
+    end
+  end })
+  return f
+end
+
+local handler, timer_delay, timer_fn
+local printed = {}
+function CreateFrame()
+  local f = {}
+  function f:RegisterEvent() end
+  function f:SetScript(kind, fn) handler = fn end
+  return f
+end
+function GetInventoryItemLink() return "|cff1eff00|Hitem:100:::::::::::::|h[Helm]|h|r" end
+function UnitName() return "Tester" end
+function UnitClass() return "Paladin", "PALADIN" end
+function UnitRace() return "Undead", "Scourge" end
+function UnitFactionGroup() return "Horde" end
+function UnitLevel() return 40 end
+function GetRealmName() return "" end
+local now = 1797030849
+function time() return now end
+C_QuestLog = { GetAllCompletedQuestIDs = function() return { 1 } end }
+C_Timer = { After = function(delay, fn) timer_delay, timer_fn = delay, fn end }
+SlashCmdList = {}
+function print(msg) printed[#printed + 1] = msg end
+unpack = unpack or table.unpack
+UIParent = make_frame("UIParent", { rect = { 0, 0, 1, 1 } })
+function GetScreenWidth() return SCREEN_W end
+function GetScreenHeight() return SCREEN_H end
+if PHYS then
+  function GetPhysicalScreenSize() return PHYS_W, PHYS_H end
+else
+  GetPhysicalScreenSize = nil
+end
+-- K = 2 frame: its own scale is twice UIParent's, so its GetRect is half size in UIParent units.
+local K2 = UI_SCALE * 2
+local bar7 = make_frame("ElvUI_Bar7", { visible = true })
+local shiftBar = make_frame("ElvUI_StanceBar", { visible = true })
+local petBar = make_frame("ElvUI_BarPet", { visible = false })
+ShiftAB = make_frame("ShiftAB", { rect = { 195, 4, 120, 30 }, visible = false })
+ElvAB_7 = make_frame("ElvAB_7", { rect = { 154, 4, 160, 40 }, visible = false, parent = bar7 })
+PetAB = make_frame("PetAB", { rect = { 195, 4, 100, 30 }, visible = true })
+Broken = make_frame("Broken", { broken = true })
+DetailsBaseFrame1 = make_frame("DetailsBaseFrame1", { rect = { 33.33, 50, 100, 60.04 }, scale = K2, visible = true,
+  point = { "BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -12.25, 40 } })
+MinimapCluster = make_frame("MinimapCluster", { visible = true })  -- no rect yet: skipped
+if WITH_ELVUI then
+  ElvUI = { {
+    CreatedMovers = {
+      ShiftAB = { parent = shiftBar },
+      ElvAB_7 = {},                -- parent read from the mover itself
+      PetAB = { parent = petBar },
+      Broken = { parent = bar7 },  -- GetRect errors: skipped
+      Missing = { parent = bar7 }, -- no global frame: skipped
+    },
+    db = { movers = { ShiftAB = "BOTTOM,ElvUIParent,BOTTOM,255,4", ElvAB_7 = "BOTTOM,ElvUIParent,BOTTOM,234,4" },
+           general = { UIScale = UI_SCALE } },
+  } }
+end
+
+dofile(LUA_PATH)
+local key = "Tester - Forever"
+local function dump(tag)
+  local ui = GearSnapDB[key].uiLayout
+  if not ui then print_out(tag .. " uiLayout=nil") return end
+  print_out(string.format("%s time=%d uiScale=%g screen=%gx%g phys=%sx%s elvUIScale=%s", tag, ui.time, ui.uiScale,
+    ui.screenWidth, ui.screenHeight, tostring(ui.physWidth), tostring(ui.physHeight), tostring(ui.elvUIScale)))
+  local names = {}
+  for n in pairs(ui.frames) do names[#names + 1] = n end
+  table.sort(names)
+  for _, n in ipairs(names) do
+    local f = ui.frames[n]
+    print_out(string.format("  %s %g,%g,%g,%g shown=%s mover=%s anchor=%s", n, f.left, f.bottom, f.width, f.height,
+      tostring(f.shown), tostring(f.moverShown), tostring(f.anchor)))
+  end
+end
+
+handler(nil, "PLAYER_ENTERING_WORLD")
+print_out("timer_delay=" .. tostring(timer_delay))
+dump("before_timer")
+timer_fn()
+dump("after_timer")
+now = now + 5
+handler(nil, "PLAYER_EQUIPMENT_CHANGED")
+print_out("kept_after_gear_change=" .. tostring(GearSnapDB[key].uiLayout.time == 1797030849))
+SlashCmdList.GEARSNAPUIAUDIT("")
+print_out("slash=" .. tostring(SLASH_GEARSNAPUIAUDIT1) .. " print=" .. tostring(printed[#printed]))
+print_out("slash_time=" .. GearSnapDB[key].uiLayout.time)
+readable = false
+now = now + 5
+handler(nil, "PLAYER_LOGOUT")
+print_out("logout_unreadable_time=" .. GearSnapDB[key].uiLayout.time)
+readable = true
+handler(nil, "PLAYER_LOGOUT")
+print_out("logout_readable_time=" .. GearSnapDB[key].uiLayout.time)
+print_out("violations=" .. table.concat(violations, ","))
+"""
+
+
+def ui_layout_case(lua: str, ui_scale: float, screen: tuple, phys: tuple | None, elvui: bool) -> list[str]:
+    prelude = (
+        f'LUA_PATH = "{LUA.as_posix()}"\nUI_SCALE = {ui_scale}\nSCREEN_W = {screen[0]}\nSCREEN_H = {screen[1]}\n'
+        f'PHYS = {"true" if phys else "false"}\nPHYS_W = {phys[0] if phys else 0}\nPHYS_H = {phys[1] if phys else 0}\n'
+        f'WITH_ELVUI = {"true" if elvui else "false"}\nlocal real_print = print\nfunction print_out(s) real_print(s) end\n'
+    )
+    with tempfile.TemporaryDirectory() as td:
+        harness = Path(td) / "layout.lua"
+        harness.write_text(prelude + UI_LAYOUT_HARNESS, encoding="utf-8")
+        out = subprocess.run([lua, str(harness)], capture_output=True, text=True, check=False)
+    if out.returncode != 0:
+        fail(f"uiLayout harness failed:\n{out.stdout}\n{out.stderr}")
+    return out.stdout.splitlines()
+
+
+def assert_ui_layout() -> None:
+    lua = shutil.which("lua") or shutil.which("lua5.1") or shutil.which("luajit")
+    if not lua:
+        print("test-gearsnap: lua not found, skipping the uiLayout check")
+        return
+    # Same frames at UI scale 0.4 (4K) and 0.71 (1080p): GetRect values are already in UIParent units for
+    # frames at UIParent scale, and the K=2 Details frame doubles at both scales.
+    for scale, screen, phys in ((0.4, (9600, 5400), (3840, 2160)), (0.71, (2704.2, 1521.1), (1920, 1080))):
+        got = ui_layout_case(lua, scale, screen, phys, elvui=True)
+        want = [
+            "timer_delay=1",
+            "before_timer uiLayout=nil",
+            f"after_timer time=1797030849 uiScale={scale:g} screen={screen[0]:g}x{screen[1]:g} "
+            f"phys={phys[0]}x{phys[1]} elvUIScale={scale:g}",
+            "  DetailsBaseFrame1 66.7,100,200,120.1 shown=true mover=false anchor=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-12.2,40",
+            "  ElvAB_7 154,4,160,40 shown=true mover=false anchor=BOTTOM,ElvUIParent,BOTTOM,234,4",
+            "  PetAB 195,4,100,30 shown=false mover=true anchor=nil",
+            "  ShiftAB 195,4,120,30 shown=true mover=false anchor=BOTTOM,ElvUIParent,BOTTOM,255,4",
+            "kept_after_gear_change=true",
+            "slash=/uiaudit print=GearSnap: captured 4 frames, 1 visible overlaps",
+            "slash_time=1797030854",
+            "logout_unreadable_time=1797030854",
+            "logout_readable_time=1797030859",
+            "violations=",
+        ]
+        if got != want:
+            fail(f"uiLayout harness at {scale} differs:\n" + "\n".join(got))
+    # No ElvUI and no GetPhysicalScreenSize: standalone frames only, optional fields omitted, nothing errors.
+    got = ui_layout_case(lua, 0.71, (2704.2, 1521.1), None, elvui=False)
+    want_head = [
+        "timer_delay=1",
+        "before_timer uiLayout=nil",
+        "after_timer time=1797030849 uiScale=0.71 screen=2704.2x1521.1 phys=nilxnil elvUIScale=nil",
+        "  DetailsBaseFrame1 66.7,100,200,120.1 shown=true mover=false anchor=BOTTOMRIGHT,UIParent,BOTTOMRIGHT,-12.2,40",
+        "kept_after_gear_change=true",
+        "slash=/uiaudit print=GearSnap: captured 1 frames, 0 visible overlaps",
+    ]
+    if got[:len(want_head)] != want_head or got[-1] != "violations=":
+        fail("uiLayout harness without ElvUI differs:\n" + "\n".join(got))
+
+
 def main() -> None:
     assert_toc()
     assert_toc_version()
@@ -456,6 +640,7 @@ def main() -> None:
     assert_equipment_sets()
     assert_missing_equipment_set_api()
     assert_logout_keeps_last_good()
+    assert_ui_layout()
     print("test-gearsnap: ok")
 
 if __name__ == "__main__":
