@@ -1,11 +1,11 @@
 {
   "id": "forever-paladin-retribution-optimal-34",
-  "title": "Retribution Optimal paladin, level 34-40",
+  "title": "Retribution Optimal paladin, level 34-39",
   "subtitle": "New at 34: Shift-G Divine Shield",
   "summary": "Retribution Optimal paladin keys as of level 34. New: Shift-G Divine Shield.",
   "class": "paladin",
   "level": 34,
-  "levels": "34-40",
+  "levels": "34-39",
   "spec": "Retribution Optimal",
   "flavor": "forever",
   "source": {
@@ -140,6 +140,7 @@
     "Holy Shock",
     "Holy Wrath",
     "Light's Vigil",
+    "Mount",
     "Repentance",
     "Retribution Aura",
     "Seal of Command",

@@ -62,6 +62,12 @@
       "role": "heal"
     },
     {
+      "key": "Z",
+      "mod": null,
+      "action": "Mount",
+      "role": "movement"
+    },
+    {
       "key": "C",
       "mod": null,
       "action": "Cleanse",

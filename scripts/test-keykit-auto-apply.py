@@ -21,7 +21,8 @@ state, so cases do not share saved variables.
   10 Druid "Feral" tab: Feral Optimal row, forms on
   11 manual Apply of plain Holy stores the override; Holy Optimal clears it
   12 Undo holds the row until the target changes (level-up)
-  13 a hand-placed mount on plain Z survives an auto-apply
+  13 a hand-placed mount on plain Z survives an auto-apply to a row that
+     leaves Z empty (level 39: Holy Optimal 34 -> Ret Optimal 34)
   14 Mouse 5: Purify, then Cleanse after learning it (same row)
   15 /kk auto off: swap and level-up change nothing
   16 default: plain profile off, Optimal profile on; /kk auto reports it
@@ -47,6 +48,12 @@ KeyKit 1.45: an Optimal family for every remaining class and spec.
   26 opt-in only: a new-class character on a plain profile with auto-apply
      unset changes nothing on a respec
   27 Priest spec swap: Holy Optimal <-> Shadow Optimal, one line each
+
+KeyKit 1.46 (fail-first on 1.45): Ret and Protection Optimal put Mount
+(KK_ZPAL) on plain Z from 40.
+
+  28 Dual Spec swap to the Protection group at 46: Protection Optimal 46 puts
+     the per-character KK_ZPAL mount macro on plain Z
 """
 from __future__ import annotations
 
@@ -74,7 +81,7 @@ CASES = [
         ("ROGUE", ("Assassination", "Combat", "Subtlety")),
         ("SHAMAN", ("Elemental", "Enhancement", "Restoration")),
     ) for tab in tabs]),
-    ("26", ["26"]), ("27", ["27"]),
+    ("26", ["26"]), ("27", ["27"]), ("28", ["28"]),
 ]
 
 
@@ -719,16 +726,19 @@ cases["12"] = function()
 end
 
 cases["13"] = function()
-  boot({ traits = false })
+  -- Below 40: Ret Optimal puts Mount (KK_ZPAL) on Z from 40, so use the
+  -- level-39 rows, which leave plain Z empty.
+  local HOLY34, RET34 = "forever-paladin-holy-optimal-34", "forever-paladin-retribution-optimal-34"
+  boot({ traits = false, level = 39 })
   actions[32] = { kind = "summonmount", id = 2923 }
-  manualApply(HOLY46)
+  manualApply(HOLY34)
   KeyKitCharDB.autoFamily = nil
   setTraits(true)
   check(keyHolds("Z") == "summonmount:2923", "setup: Warhorse on plain Z, got " .. keyHolds("Z"))
   markNow()
   swapTo(2)
   advance(10)
-  check(ap() == RET46, "auto-apply Ret Optimal 46, got " .. tostring(ap()))
+  check(ap() == RET34, "auto-apply Ret Optimal 34, got " .. tostring(ap()))
   local a = actions[32]
   check(a and a.kind == "summonmount" and a.id == 2923, "Warhorse on slot 32 must survive the auto-apply")
 end
@@ -999,6 +1009,23 @@ cases["27"] = function()
   check(ap() == holy.id, "swap back must apply Holy Optimal, got " .. tostring(ap()))
   expectLines({ "KeyKit: Holy Optimal " .. holy.minLevel .. " applied." }, "27 to Holy")
   check(keyHolds("Q") == "Renew", "Holy Optimal Q must be Renew, got " .. keyHolds("Q"))
+end
+
+---------------------------------------------------------------- 1.46
+cases["28"] = function()
+  startWith(HOLY46)
+  check(keyHolds("Z") == "empty" or keyHolds("Z") == "macro:KK_pad",
+        "setup: Holy Optimal 46 leaves plain Z empty, got " .. keyHolds("Z"))
+  points[2] = { Protection = 31 }
+  swapTo(2)
+  advance(10)
+  check(ap() == "forever-paladin-protection-optimal-46",
+        "auto-apply Protection Optimal 46, got " .. tostring(ap()))
+  check(keyHolds("Z") == "macro:KK_ZPAL", "Protection Optimal 46 must put KK_ZPAL on plain Z, got " .. keyHolds("Z"))
+  local idx = GetMacroIndexByName("KK_ZPAL")
+  local m = idx and macros[idx]
+  check(m and m.perChar, "KK_ZPAL must be a per-character macro")
+  check(m and m.body:find("/dismount [mounted]", 1, true) ~= nil, "KK_ZPAL must be the mount body, got " .. tostring(m and m.body))
 end
 
 local run = cases[CASE]

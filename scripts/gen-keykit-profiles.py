@@ -106,6 +106,7 @@ FORM_PREFIX = frozenset({"cat", "prowl", "bear"})
 MOUNT_MACROS = {
     "mage": "KK_ZMAGE", "warlock": "KK_ZLOCK", "warrior": "KK_ZWAR", "priest": "KK_ZPRIEST",
     "hunter": "KK_ZHUNTER", "rogue": "KK_ZROGUE", "shaman": "KK_ZSHAMAN",
+    "paladin": "KK_ZPAL",
 }
 # "<spell> (mouseover)" labels.
 MOUSEOVER_MACROS = {

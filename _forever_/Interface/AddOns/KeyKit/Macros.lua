@@ -6,11 +6,13 @@ ns.Macros = ns.Macros or {}
 local SMART = {
   DRUID = true, MAGE = true, WARLOCK = true,
   WARRIOR = true, PRIEST = true, HUNTER = true, ROGUE = true, SHAMAN = true,
+  PALADIN = true,
 }
 -- Z ("Mount") on an Optimal profile, per class. Druid has Smart Z instead.
 local MOUNT_MACRO = {
   MAGE = "KK_ZMAGE", WARLOCK = "KK_ZLOCK", WARRIOR = "KK_ZWAR", PRIEST = "KK_ZPRIEST",
   HUNTER = "KK_ZHUNTER", ROGUE = "KK_ZROGUE", SHAMAN = "KK_ZSHAMAN",
+  PALADIN = "KK_ZPAL",
 }
 -- Mouseover macros (macro name -> spell). Help: a friend, else you. Harm: an
 -- enemy under the mouse, else your target.
@@ -62,6 +64,9 @@ function ns.Macros.MountName()
   if class == "WARLOCK" then
     if Known("Summon Dreadsteed") then return "Summon Dreadsteed" end
     if Known("Summon Felsteed") then return "Summon Felsteed" end
+  elseif class == "PALADIN" then
+    if Known("Summon Charger") then return "Summon Charger" end
+    if Known("Summon Warhorse") then return "Summon Warhorse" end
   end
   if C_MountJournal and C_MountJournal.GetMountIDs then
     local ids = C_MountJournal.GetMountIDs()

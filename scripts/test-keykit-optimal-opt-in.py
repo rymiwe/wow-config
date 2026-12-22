@@ -59,7 +59,7 @@ NEW_145 = {
 }
 OPT_IN += list(NEW_145)
 MACRO_NAMES = (
-    "KK_ZDRUID", "KK_ZMAGE", "KK_ZLOCK", "KK_POLYMO", "KK_FEARMO", "KK_SPELLLOCK",
+    "KK_ZDRUID", "KK_ZMAGE", "KK_ZLOCK", "KK_ZPAL", "KK_POLYMO", "KK_FEARMO", "KK_SPELLLOCK",
     "KK_CUREPOISONMO", "KK_ABOLISHPOISONMO",
     "KK_ZWAR", "KK_ZPRIEST", "KK_ZHUNTER", "KK_ZROGUE", "KK_ZSHAMAN",
     "KK_DECURSEMO", "KK_DISPELMO", "KK_CUREDISEASEMO", "KK_ABOLISHDISMO", "KK_PURGEMO",
@@ -145,10 +145,10 @@ def assert_new_profiles_and_additive() -> None:
     for (cls, spec), n in NEW_145.items():
         expected_counts[f"forever-{cls}-{spec.lower().replace(' ', '-')}"] = n
     all_json = list(FOREVER_DIR.glob("*.json"))
-    # 462 existing + 101 opt-in Druid/Mage/Warlock + 16 Paladin Retribution Optimal
-    # + 17 Paladin Protection Optimal + 283 KeyKit 1.45 Optimal = 879
-    if len(all_json) != 879:
-        fail(f"expected 879 forever profile JSONs (462 + 101 + 16 + 17 + 283), found {len(all_json)}")
+    # 462 existing + 101 opt-in Druid/Mage/Warlock + 17 Paladin Retribution Optimal
+    # + 17 Paladin Protection Optimal + 283 KeyKit 1.45 Optimal = 880
+    if len(all_json) != 880:
+        fail(f"expected 880 forever profile JSONs (462 + 101 + 17 + 17 + 283), found {len(all_json)}")
     if sum(NEW_145.values()) != 283:
         fail(f"KeyKit 1.45 Optimal steps must total 283, got {sum(NEW_145.values())}")
     for prefix, n in expected_counts.items():
@@ -498,8 +498,8 @@ end
 fire("ADDON_LOADED", "KeyKit")
 fire("PLAYER_LOGIN")
 
--- Early-return: Macros.Ensure on a Paladin or a profile without smart must
--- not create the new macros.
+-- Early-return: Macros.Ensure on a Paladin applying another class's profile,
+-- or on a profile without smart, must not create the new macros.
 if ns.Macros and ns.Macros.Ensure then
   local savedClass = UnitClass
   function UnitClass() return "Paladin", "PALADIN" end
@@ -508,8 +508,9 @@ if ns.Macros and ns.Macros.Ensure then
   ns.Macros.Ensure({ class = "druid", binds = {} }, function() end)  -- no smart
   for _, c in ipairs(createLog) do
     check(c.name ~= "KK_ZDRUID" and c.name ~= "KK_ZMAGE" and c.name ~= "KK_ZLOCK"
+          and c.name ~= "KK_ZPAL"
           and c.name ~= "KK_POLYMO" and c.name ~= "KK_FEARMO" and c.name ~= "KK_SPELLLOCK",
-          "Macros.Ensure created " .. c.name .. " outside DRUID/MAGE/WARLOCK+smart")
+          "Macros.Ensure created " .. c.name .. " outside a matching class+smart profile")
   end
   UnitClass = savedClass
 else
@@ -611,7 +612,7 @@ end
 -- name is class-unique and per-character.
 for _, c in ipairs(createLog) do
   local allowed = {
-    KK_ZDRUID = true, KK_ZMAGE = true, KK_ZLOCK = true,
+    KK_ZDRUID = true, KK_ZMAGE = true, KK_ZLOCK = true, KK_ZPAL = true,
     KK_POLYMO = true, KK_FEARMO = true, KK_SPELLLOCK = true,
     KK_CUREPOISONMO = true, KK_ABOLISHPOISONMO = true,
     KK_pad = true, KK_M5Purify = true, KK_M5Cleanse = true,
