@@ -1,0 +1,112 @@
+{
+  "id": "forever-priest-holy-optimal-16",
+  "title": "Holy Optimal priest, level 16-17",
+  "subtitle": "New at 16: R Heal",
+  "summary": "Holy Optimal priest keys as of level 16. New: R Heal.",
+  "class": "priest",
+  "level": 16,
+  "levels": "16-17",
+  "spec": "Holy Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Shoot",
+      "role": "rotation"
+    },
+    {
+      "key": "2",
+      "mod": null,
+      "action": "Shadow Word: Pain",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Renew",
+      "role": "heal"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Power Word: Shield",
+      "role": "defensive"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Heal",
+      "role": "heal"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Smite",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Mind Blast",
+      "role": "rotation"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Cure Disease (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Psychic Scream",
+      "role": "cc"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Power Word: Fortitude",
+      "role": "buff"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Inner Fire",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Abolish Disease",
+    "Devouring Plague",
+    "Dispel Magic",
+    "Divine Spirit",
+    "Flash Heal",
+    "Greater Heal",
+    "Holy Fire",
+    "Inner Focus",
+    "Lesser Heal",
+    "Mind Flay",
+    "Mount",
+    "Prayer of Healing",
+    "Shackle Undead",
+    "Shadow Protection"
+  ]
+}

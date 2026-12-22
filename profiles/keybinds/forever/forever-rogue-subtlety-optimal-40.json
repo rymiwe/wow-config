@@ -1,0 +1,159 @@
+{
+  "id": "forever-rogue-subtlety-optimal-40",
+  "title": "Subtlety Optimal rogue, level 40-60",
+  "subtitle": "New at 40: Z Mount",
+  "summary": "Subtlety Optimal rogue keys as of level 40. New: Z Mount.",
+  "class": "rogue",
+  "level": 40,
+  "levels": "40-60",
+  "spec": "Subtlety Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Kick",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Garrote",
+      "role": "cc"
+    },
+    {
+      "key": "2",
+      "mod": null,
+      "action": "Cheap Shot",
+      "role": "cc"
+    },
+    {
+      "key": "3",
+      "mod": null,
+      "action": "Ambush",
+      "role": "rotation"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Instant Poison",
+      "role": "utility"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Sinister Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Eviscerate",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Slice and Dice",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Gouge",
+      "role": "cc"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Rupture",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Kidney Shot",
+      "role": "cc"
+    },
+    {
+      "key": "Z",
+      "mod": null,
+      "action": "Mount",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Distract",
+      "role": "cc"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Stealth",
+      "role": "movement"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Sap",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": "shift",
+      "action": "Premeditation",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": "shift",
+      "action": "Backstab",
+      "role": "rotation"
+    },
+    {
+      "key": "Z",
+      "mod": "shift",
+      "action": "Sprint",
+      "role": "movement"
+    },
+    {
+      "key": "`",
+      "mod": "alt",
+      "action": "Blind",
+      "role": "cc"
+    },
+    {
+      "key": "F",
+      "mod": "alt",
+      "action": "Evasion",
+      "role": "defensive"
+    },
+    {
+      "key": "C",
+      "mod": "alt",
+      "action": "Vanish",
+      "role": "defensive"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Expose Armor"
+  ]
+}

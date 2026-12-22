@@ -1,0 +1,83 @@
+{
+  "id": "forever-shaman-enhancement-optimal-08",
+  "title": "Enhancement Optimal shaman, level 8-9",
+  "subtitle": "New at 8: 5 Lightning Shield",
+  "summary": "Enhancement Optimal shaman keys as of level 8. New: 5 Lightning Shield.",
+  "class": "shaman",
+  "level": 8,
+  "levels": "8-9",
+  "spec": "Enhancement Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Earth Shock",
+      "role": "cc"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Lightning Shield",
+      "role": "buff"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Lightning Bolt",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Wave",
+      "role": "heal"
+    },
+    {
+      "key": "Q",
+      "mod": "alt",
+      "action": "Rockbiter Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Chain Lightning",
+    "Cure Disease",
+    "Cure Poison",
+    "Flame Shock",
+    "Flametongue Weapon",
+    "Frost Shock",
+    "Frostbrand Weapon",
+    "Ghost Wolf",
+    "Grace of Air Totem",
+    "Lesser Healing Wave",
+    "Mana Spring Totem",
+    "Mount",
+    "Purge",
+    "Searing Totem",
+    "Stormstrike",
+    "Strength of Earth Totem",
+    "Water Breathing",
+    "Water Walking",
+    "Windfury Totem",
+    "Windfury Weapon"
+  ]
+}

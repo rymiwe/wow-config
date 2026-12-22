@@ -9,7 +9,7 @@ Asserts:
   * 16 forever-paladin-retribution-optimal-NN.json files (steps 01..50)
   * the level-41 binds equal option A's key table
   * no seal on any key in any Retribution Optimal step, and nothing on plain G
-  * 596 forever profile JSONs (563 + 16 + 17 Protection Optimal)
+  * 879 forever profile JSONs (563 + 16 + 17 Protection Optimal + 283 KeyKit 1.45 Optimal)
   * Profiles.lua carries the Retribution Optimal profiles
   * it is a plain profile: no forms flag, no macro binds, smart flag inert
     (Paladin is not a Macros.lua SMART class), and no spec-swap / auto-apply code
@@ -97,8 +97,8 @@ def main() -> None:
                 fail(f"{f.name}: plain G must stay empty, got {action!r}")
 
     all_json = list(FOREVER_DIR.glob("*.json"))
-    if len(all_json) != 596:
-        fail(f"expected 596 forever profile JSONs (563 + 16 Retribution Optimal + 17 Protection Optimal), found {len(all_json)}")
+    if len(all_json) != 879:
+        fail(f"expected 879 forever profile JSONs (563 + 16 Retribution Optimal + 17 Protection Optimal + 283 KeyKit 1.45 Optimal), found {len(all_json)}")
 
     lua = PROFILES.read_text(encoding="utf-8")
     if 'id = "forever-paladin-retribution-optimal-41"' not in lua:
@@ -128,7 +128,7 @@ def main() -> None:
             if re.search(pat, text):
                 fail(f"{lua_file.name}: Retribution-specific swap code matching {pat!r}")
 
-    print("test-keykit-ret-optimal: ok (16 steps, option A binds at 41, no seal on a key, 596 profiles)")
+    print("test-keykit-ret-optimal: ok (16 steps, option A binds at 41, no seal on a key, 879 profiles)")
 
 
 if __name__ == "__main__":

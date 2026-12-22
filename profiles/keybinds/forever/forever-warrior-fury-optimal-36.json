@@ -1,0 +1,189 @@
+{
+  "id": "forever-warrior-fury-optimal-36",
+  "title": "Fury Optimal warrior, level 36-37",
+  "subtitle": "New at 36: G Whirlwind",
+  "summary": "Fury Optimal warrior keys as of level 36. New: G Whirlwind.",
+  "class": "warrior",
+  "level": 36,
+  "levels": "36-37",
+  "spec": "Fury Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Shield Bash",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Hamstring",
+      "role": "cc"
+    },
+    {
+      "key": "2",
+      "mod": null,
+      "action": "Sunder Armor",
+      "role": "buff"
+    },
+    {
+      "key": "3",
+      "mod": null,
+      "action": "Bloodrage",
+      "role": "buff"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Battle Shout",
+      "role": "buff"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Heroic Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Overpower",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Rend",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Thunder Clap",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Execute",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Whirlwind",
+      "role": "rotation"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Battle Stance",
+      "role": "buff"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Defensive Stance",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": null,
+      "action": "Berserker Stance",
+      "role": "buff"
+    },
+    {
+      "key": "MOUSE4",
+      "mod": null,
+      "action": "Intercept",
+      "role": "cc"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Charge",
+      "role": "rotation"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Intimidating Shout",
+      "role": "cc"
+    },
+    {
+      "key": "Q",
+      "mod": "shift",
+      "action": "Cleave",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": "shift",
+      "action": "Demoralizing Shout",
+      "role": "buff"
+    },
+    {
+      "key": "X",
+      "mod": "shift",
+      "action": "Mocking Blow",
+      "role": "cc"
+    },
+    {
+      "key": "C",
+      "mod": "shift",
+      "action": "Taunt",
+      "role": "cc"
+    },
+    {
+      "key": "V",
+      "mod": "shift",
+      "action": "Berserker Rage",
+      "role": "buff"
+    },
+    {
+      "key": "2",
+      "mod": "alt",
+      "action": "Retaliation",
+      "role": "defensive"
+    },
+    {
+      "key": "3",
+      "mod": "alt",
+      "action": "Shield Wall",
+      "role": "defensive"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Valor of Azeroth",
+      "role": "rotation"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Death Wish",
+    "Disarm",
+    "Mount",
+    "Pummel",
+    "Recklessness",
+    "Revenge",
+    "Shield Block"
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "id": "forever-shaman-enhancement-optimal-20",
+  "title": "Enhancement Optimal shaman, level 20-21",
+  "subtitle": "New at 20: E Flame Shock, T Frost Shock, F Lesser Healing Wave, Shift-Z Ghost Wolf, Alt-R Frostbrand Weapon",
+  "summary": "Enhancement Optimal shaman keys as of level 20. New: E Flame Shock, T Frost Shock, F Lesser Healing Wave, Shift-Z Ghost Wolf, Alt-R Frostbrand Weapon.",
+  "class": "shaman",
+  "level": 20,
+  "levels": "20-21",
+  "spec": "Enhancement Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Earth Shock",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Strength of Earth Totem",
+      "role": "buff"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Lightning Shield",
+      "role": "buff"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Lightning Bolt",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Flame Shock",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Searing Totem",
+      "role": "buff"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Frost Shock",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Lesser Healing Wave",
+      "role": "heal"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Purge (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Wave",
+      "role": "heal"
+    },
+    {
+      "key": "Z",
+      "mod": "shift",
+      "action": "Ghost Wolf",
+      "role": "movement"
+    },
+    {
+      "key": "Q",
+      "mod": "alt",
+      "action": "Rockbiter Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "E",
+      "mod": "alt",
+      "action": "Flametongue Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "R",
+      "mod": "alt",
+      "action": "Frostbrand Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Chain Lightning",
+    "Cure Disease",
+    "Grace of Air Totem",
+    "Mana Spring Totem",
+    "Mount",
+    "Stormstrike",
+    "Water Breathing",
+    "Water Walking",
+    "Windfury Totem",
+    "Windfury Weapon"
+  ]
+}

@@ -38,6 +38,18 @@ vanishing-spell-gate:
     "druid/Restoration Optimal/Bear Form": "upgrade; Dire Bear Form takes the key at 40"
     "mage/Arcane Optimal/Frost Armor": "upgrade; Ice Armor 30, Mage Armor 34"
     "warlock/Affliction Optimal/Demon Skin": "upgrade; Demon Armor at 20"
+    "mage/Arcane Optimal/Ice Armor": "upgrade; Mage Armor at 34 (Frost Optimal keeps Ice Armor)"
+    "mage/Fire Optimal/Frost Armor": "upgrade; Ice Armor 30, Mage Armor 34"
+    "mage/Fire Optimal/Ice Armor": "upgrade; Mage Armor at 34"
+    "mage/Frost Optimal/Frost Armor": "upgrade; Ice Armor at 30"
+    "priest/Discipline Optimal/Lesser Heal": "upgrade; Heal takes the key at 16"
+    "priest/Holy Optimal/Lesser Heal": "upgrade; Heal takes the key at 16"
+    "priest/Shadow Optimal/Lesser Heal": "upgrade; Flash Heal takes the key at 20"
+    "priest/Shadow Optimal/Smite": "rotation; Mind Flay takes the key at 50"
+    "warlock/Demonology Optimal/Demon Skin": "upgrade; Demon Armor at 20"
+    "warlock/Destruction Optimal/Demon Skin": "upgrade; Demon Armor at 20"
+    "warrior/Arms Optimal/Shield Bash": "upgrade; Pummel takes the interrupt key at 38"
+    "warrior/Fury Optimal/Shield Bash": "upgrade; Pummel takes the interrupt key at 38"
   pending-ryan:
     "paladin/Holy/Lay on Hands": "heal; gone from 20; kept by Protection, Retribution"
     "priest/Holy/Prayer of Healing": "heal; gone from 40; kept by Shadow"
@@ -1129,6 +1141,222 @@ hunter:
       "Alt X": "Track Humanoids"
       "Alt Z": "Track Beasts"
       "Mouse 5": "Aspect of the Cheetah"
+  "Beast Mastery Optimal":
+    changes:
+      1:
+        "F": "Raptor Strike"
+        "1": "Auto Shot"
+        "Alt Z": "Track Beasts"
+        "Alt H": "Hearthstone"
+      4:
+        "R": "Serpent Sting"
+        "V": "Aspect of the Monkey"
+      6:
+        "Q": "Arcane Shot"
+        "T": "Hunter's Mark"
+      10:
+        "C": "Aspect of the Hawk"
+        "Alt X": "Track Humanoids"
+      12:
+        "`": "Wing Clip"
+        "G": "Mend Pet"
+        "2": "Dismember"
+      16:
+        "X": "Mongoose Bite"
+      18:
+        "E": "Multi-Shot"
+        "Alt C": "Track Undead"
+      20:
+        "Shift Z": "Aspect of the Cheetah"
+      24:
+        "Alt V": "Track Hidden"
+      26:
+        "4": "Rapid Fire"
+      30:
+        "Alt B": "Aspect of the Beast"
+      32:
+        "Shift 1": "Enchanted Flare"
+      40:
+        "Shift X": "Aspect of the Pack"
+        "Z": "Mount"
+      46:
+        "Alt F": "Aspect of the Wild"
+      60:
+        "Shift C": "Aspect of the Falcon"
+        "Mouse 5": "Tranquilizing Shot"
+        "Shift `": "Freezing Trap"
+    at_60:
+      "`": "Wing Clip"
+      "Q": "Arcane Shot"
+      "E": "Multi-Shot"
+      "R": "Serpent Sting"
+      "T": "Hunter's Mark"
+      "F": "Raptor Strike"
+      "G": "Mend Pet"
+      "1": "Auto Shot"
+      "Shift 1": "Enchanted Flare"
+      "2": "Dismember"
+      "4": "Rapid Fire"
+      "X": "Mongoose Bite"
+      "Shift X": "Aspect of the Pack"
+      "C": "Aspect of the Hawk"
+      "Shift C": "Aspect of the Falcon"
+      "V": "Aspect of the Monkey"
+      "Z": "Mount"
+      "Shift Z": "Aspect of the Cheetah"
+      "Mouse 5": "Tranquilizing Shot"
+      "Alt F": "Aspect of the Wild"
+      "Alt B": "Aspect of the Beast"
+      "Alt Z": "Track Beasts"
+      "Alt X": "Track Humanoids"
+      "Alt C": "Track Undead"
+      "Alt V": "Track Hidden"
+      "Alt H": "Hearthstone"
+      "Shift `": "Freezing Trap"
+  "Marksmanship Optimal":
+    changes:
+      1:
+        "F": "Raptor Strike"
+        "1": "Auto Shot"
+        "Alt Z": "Track Beasts"
+        "Alt H": "Hearthstone"
+      4:
+        "R": "Serpent Sting"
+        "V": "Aspect of the Monkey"
+      6:
+        "Q": "Arcane Shot"
+        "T": "Hunter's Mark"
+      10:
+        "C": "Aspect of the Hawk"
+        "Alt X": "Track Humanoids"
+      12:
+        "`": "Wing Clip"
+        "2": "Dismember"
+        "X": "Mend Pet"
+      16:
+        "G": "Mongoose Bite"
+      18:
+        "E": "Multi-Shot"
+        "Alt C": "Track Undead"
+      20:
+        "Shift Z": "Aspect of the Cheetah"
+        "5": "Immolation Trap"
+      24:
+        "Alt V": "Track Hidden"
+      26:
+        "4": "Rapid Fire"
+      30:
+        "Alt B": "Aspect of the Beast"
+      32:
+        "Shift 1": "Enchanted Flare"
+      40:
+        "Shift X": "Aspect of the Pack"
+        "Z": "Mount"
+      46:
+        "Alt F": "Aspect of the Wild"
+      60:
+        "Shift C": "Aspect of the Falcon"
+        "Mouse 5": "Tranquilizing Shot"
+    at_60:
+      "`": "Wing Clip"
+      "Q": "Arcane Shot"
+      "E": "Multi-Shot"
+      "R": "Serpent Sting"
+      "T": "Hunter's Mark"
+      "F": "Raptor Strike"
+      "G": "Mongoose Bite"
+      "1": "Auto Shot"
+      "Shift 1": "Enchanted Flare"
+      "2": "Dismember"
+      "4": "Rapid Fire"
+      "X": "Mend Pet"
+      "Shift X": "Aspect of the Pack"
+      "C": "Aspect of the Hawk"
+      "Shift C": "Aspect of the Falcon"
+      "V": "Aspect of the Monkey"
+      "Z": "Mount"
+      "Shift Z": "Aspect of the Cheetah"
+      "Mouse 5": "Tranquilizing Shot"
+      "Alt F": "Aspect of the Wild"
+      "Alt B": "Aspect of the Beast"
+      "Alt Z": "Track Beasts"
+      "Alt X": "Track Humanoids"
+      "Alt C": "Track Undead"
+      "Alt V": "Track Hidden"
+      "Alt H": "Hearthstone"
+      "5": "Immolation Trap"
+  "Survival Optimal":
+    changes:
+      1:
+        "F": "Raptor Strike"
+        "1": "Auto Shot"
+        "Alt Z": "Track Beasts"
+        "Alt H": "Hearthstone"
+      4:
+        "R": "Serpent Sting"
+        "V": "Aspect of the Monkey"
+      6:
+        "Q": "Arcane Shot"
+        "T": "Hunter's Mark"
+      10:
+        "C": "Aspect of the Hawk"
+        "Alt X": "Track Humanoids"
+      12:
+        "`": "Wing Clip"
+        "2": "Dismember"
+        "X": "Mend Pet"
+      16:
+        "G": "Mongoose Bite"
+      18:
+        "E": "Multi-Shot"
+        "Alt C": "Track Undead"
+      20:
+        "Shift Z": "Aspect of the Cheetah"
+        "5": "Immolation Trap"
+      24:
+        "Alt V": "Track Hidden"
+      26:
+        "4": "Rapid Fire"
+      30:
+        "Alt B": "Aspect of the Beast"
+      32:
+        "Shift 1": "Enchanted Flare"
+      40:
+        "Shift X": "Aspect of the Pack"
+        "Z": "Mount"
+      46:
+        "Alt F": "Aspect of the Wild"
+      60:
+        "Shift C": "Aspect of the Falcon"
+        "Mouse 5": "Tranquilizing Shot"
+    at_60:
+      "`": "Wing Clip"
+      "Q": "Arcane Shot"
+      "E": "Multi-Shot"
+      "R": "Serpent Sting"
+      "T": "Hunter's Mark"
+      "F": "Raptor Strike"
+      "G": "Mongoose Bite"
+      "1": "Auto Shot"
+      "Shift 1": "Enchanted Flare"
+      "2": "Dismember"
+      "4": "Rapid Fire"
+      "X": "Mend Pet"
+      "Shift X": "Aspect of the Pack"
+      "C": "Aspect of the Hawk"
+      "Shift C": "Aspect of the Falcon"
+      "V": "Aspect of the Monkey"
+      "Z": "Mount"
+      "Shift Z": "Aspect of the Cheetah"
+      "Mouse 5": "Tranquilizing Shot"
+      "Alt F": "Aspect of the Wild"
+      "Alt B": "Aspect of the Beast"
+      "Alt Z": "Track Beasts"
+      "Alt X": "Track Humanoids"
+      "Alt C": "Track Undead"
+      "Alt V": "Track Hidden"
+      "Alt H": "Hearthstone"
+      "5": "Immolation Trap"
 mage:
   "Arcane":
     changes:
@@ -1464,6 +1692,151 @@ mage:
       "Z": "Mount"
       "4": "Arcane Power"
       "Shift 4": "Pyroblast"
+  "Fire Optimal":
+    changes:
+      1:
+        "1": "Shoot"
+        "Alt X": "Arcane Intellect"
+        "Alt H": "Hearthstone"
+        "Q": "Fireball"
+        "Alt V": "Frost Armor"
+      4:
+        "Alt 3": "Conjure Water"
+        "R": "Frostbolt"
+      6:
+        "F": "Fire Blast"
+        "Alt 2": "Conjure Food"
+      8:
+        "Shift `": "Polymorph on mouseover"
+      10:
+        "G": "Frost Nova"
+      14:
+        "T": "Arcane Explosion"
+      16:
+        "Shift T": "Flamestrike"
+      18:
+        "C": "Remove Lesser Curse"
+        "Mouse 5": "Remove Lesser Curse (mouseover)"
+      20:
+        "Shift G": "Mana Shield"
+        "4": "Evocation"
+        "Shift X": "Fire Ward"
+        "V": "Blink"
+        "Shift 5": "Blizzard"
+      22:
+        "X": "Frost Ward"
+        "E": "Scorch"
+      24:
+        "`": "Counterspell"
+      26:
+        "5": "Cone of Cold"
+      30:
+        "Alt V": "Ice Armor"
+      34:
+        "Alt V": "Mage Armor"
+      40:
+        "Z": "Mount"
+        "Shift R": "Frostfire Bolt"
+      57:
+        "Shift Q": "Pyroblast"
+    at_60:
+      "`": "Counterspell"
+      "Shift `": "Polymorph on mouseover"
+      "F": "Fire Blast"
+      "T": "Arcane Explosion"
+      "Shift T": "Flamestrike"
+      "G": "Frost Nova"
+      "Shift G": "Mana Shield"
+      "1": "Shoot"
+      "4": "Evocation"
+      "X": "Frost Ward"
+      "Shift X": "Fire Ward"
+      "C": "Remove Lesser Curse"
+      "Mouse 5": "Remove Lesser Curse (mouseover)"
+      "V": "Blink"
+      "Z": "Mount"
+      "Alt X": "Arcane Intellect"
+      "Alt 2": "Conjure Food"
+      "Alt 3": "Conjure Water"
+      "Alt H": "Hearthstone"
+      "Q": "Fireball"
+      "Shift Q": "Pyroblast"
+      "E": "Scorch"
+      "R": "Frostbolt"
+      "Shift R": "Frostfire Bolt"
+      "5": "Cone of Cold"
+      "Shift 5": "Blizzard"
+      "Alt V": "Mage Armor"
+  "Frost Optimal":
+    changes:
+      1:
+        "1": "Shoot"
+        "Alt X": "Arcane Intellect"
+        "Alt H": "Hearthstone"
+        "Shift F": "Fireball"
+        "Alt V": "Frost Armor"
+      4:
+        "Alt 3": "Conjure Water"
+        "Q": "Frostbolt"
+      6:
+        "F": "Fire Blast"
+        "Alt 2": "Conjure Food"
+      8:
+        "Shift `": "Polymorph on mouseover"
+        "R": "Arcane Missiles"
+      10:
+        "G": "Frost Nova"
+      14:
+        "T": "Arcane Explosion"
+      16:
+        "Shift T": "Flamestrike"
+      18:
+        "C": "Remove Lesser Curse"
+        "Mouse 5": "Remove Lesser Curse (mouseover)"
+      20:
+        "Shift G": "Mana Shield"
+        "4": "Evocation"
+        "Shift X": "Fire Ward"
+        "V": "Blink"
+        "Shift E": "Blizzard"
+      22:
+        "X": "Frost Ward"
+      24:
+        "`": "Counterspell"
+      26:
+        "E": "Cone of Cold"
+      30:
+        "Alt V": "Ice Armor"
+      40:
+        "Z": "Mount"
+        "Shift Q": "Frostfire Bolt"
+    at_60:
+      "`": "Counterspell"
+      "Shift `": "Polymorph on mouseover"
+      "F": "Fire Blast"
+      "T": "Arcane Explosion"
+      "Shift T": "Flamestrike"
+      "G": "Frost Nova"
+      "Shift G": "Mana Shield"
+      "1": "Shoot"
+      "4": "Evocation"
+      "X": "Frost Ward"
+      "Shift X": "Fire Ward"
+      "C": "Remove Lesser Curse"
+      "Mouse 5": "Remove Lesser Curse (mouseover)"
+      "V": "Blink"
+      "Z": "Mount"
+      "Alt X": "Arcane Intellect"
+      "Alt 2": "Conjure Food"
+      "Alt 3": "Conjure Water"
+      "Alt H": "Hearthstone"
+      "Q": "Frostbolt"
+      "Shift Q": "Frostfire Bolt"
+      "E": "Cone of Cold"
+      "Shift E": "Blizzard"
+      "R": "Arcane Missiles"
+      "Shift F": "Fireball"
+      "Alt V": "Ice Armor"
 
 paladin:
   "Holy":
@@ -2234,6 +2607,196 @@ priest:
       "Alt X": "Inner Fire"
       "Alt Z": "Power Word: Fortitude"
       "Mouse 5": "Psychic Scream"
+  "Discipline Optimal":
+    changes:
+      1:
+        "R": "Lesser Heal"
+        "T": "Smite"
+        "1": "Shoot"
+        "Alt Z": "Power Word: Fortitude"
+        "Alt H": "Hearthstone"
+      4:
+        "2": "Shadow Word: Pain"
+      6:
+        "E": "Power Word: Shield"
+      8:
+        "Q": "Renew"
+      10:
+        "G": "Mind Blast"
+      12:
+        "Alt X": "Inner Fire"
+      14:
+        "Shift `": "Psychic Scream"
+        "C": "Cure Disease (mouseover)"
+      16:
+        "R": "Heal"
+      18:
+        "X": "Dispel Magic"
+        "Mouse 5": "Dispel Magic (mouseover)"
+      20:
+        "Alt `": "Shackle Undead"
+        "F": "Flash Heal"
+        "Shift T": "Holy Fire"
+      30:
+        "Shift R": "Prayer of Healing"
+        "Alt C": "Shadow Protection"
+        "Alt V": "Divine Spirit"
+      32:
+        "C": "Abolish Disease (mouseover)"
+      40:
+        "Shift F": "Greater Heal"
+        "Z": "Mount"
+      56:
+        "3": "Inner Focus"
+    at_60:
+      "Shift `": "Psychic Scream"
+      "Alt `": "Shackle Undead"
+      "Q": "Renew"
+      "E": "Power Word: Shield"
+      "R": "Heal"
+      "Shift R": "Prayer of Healing"
+      "F": "Flash Heal"
+      "Shift F": "Greater Heal"
+      "T": "Smite"
+      "Shift T": "Holy Fire"
+      "G": "Mind Blast"
+      "1": "Shoot"
+      "2": "Shadow Word: Pain"
+      "X": "Dispel Magic"
+      "C": "Abolish Disease (mouseover)"
+      "Mouse 5": "Dispel Magic (mouseover)"
+      "Z": "Mount"
+      "Alt Z": "Power Word: Fortitude"
+      "Alt X": "Inner Fire"
+      "Alt C": "Shadow Protection"
+      "Alt V": "Divine Spirit"
+      "Alt H": "Hearthstone"
+      "3": "Inner Focus"
+  "Holy Optimal":
+    changes:
+      1:
+        "R": "Lesser Heal"
+        "T": "Smite"
+        "1": "Shoot"
+        "Alt Z": "Power Word: Fortitude"
+        "Alt H": "Hearthstone"
+      4:
+        "2": "Shadow Word: Pain"
+      6:
+        "E": "Power Word: Shield"
+      8:
+        "Q": "Renew"
+      10:
+        "G": "Mind Blast"
+      12:
+        "Alt X": "Inner Fire"
+      14:
+        "Shift `": "Psychic Scream"
+        "C": "Cure Disease (mouseover)"
+      16:
+        "R": "Heal"
+      18:
+        "X": "Dispel Magic"
+        "Mouse 5": "Dispel Magic (mouseover)"
+      20:
+        "Alt `": "Shackle Undead"
+        "F": "Flash Heal"
+        "Shift T": "Holy Fire"
+      30:
+        "Shift R": "Prayer of Healing"
+        "Alt C": "Shadow Protection"
+        "Alt V": "Divine Spirit"
+      32:
+        "C": "Abolish Disease (mouseover)"
+      40:
+        "Shift F": "Greater Heal"
+        "Z": "Mount"
+    at_60:
+      "Shift `": "Psychic Scream"
+      "Alt `": "Shackle Undead"
+      "Q": "Renew"
+      "E": "Power Word: Shield"
+      "R": "Heal"
+      "Shift R": "Prayer of Healing"
+      "F": "Flash Heal"
+      "Shift F": "Greater Heal"
+      "T": "Smite"
+      "Shift T": "Holy Fire"
+      "G": "Mind Blast"
+      "1": "Shoot"
+      "2": "Shadow Word: Pain"
+      "X": "Dispel Magic"
+      "C": "Abolish Disease (mouseover)"
+      "Mouse 5": "Dispel Magic (mouseover)"
+      "Z": "Mount"
+      "Alt Z": "Power Word: Fortitude"
+      "Alt X": "Inner Fire"
+      "Alt C": "Shadow Protection"
+      "Alt V": "Divine Spirit"
+      "Alt H": "Hearthstone"
+  "Shadow Optimal":
+    changes:
+      1:
+        "Q": "Smite"
+        "F": "Lesser Heal"
+        "1": "Shoot"
+        "Alt Z": "Power Word: Fortitude"
+        "Alt H": "Hearthstone"
+      4:
+        "R": "Shadow Word: Pain"
+      6:
+        "G": "Power Word: Shield"
+      8:
+        "2": "Renew"
+      10:
+        "E": "Mind Blast"
+      12:
+        "Alt X": "Inner Fire"
+      14:
+        "Shift `": "Psychic Scream"
+        "C": "Cure Disease (mouseover)"
+      16:
+        "Shift F": "Heal"
+      18:
+        "X": "Dispel Magic"
+        "Mouse 5": "Dispel Magic (mouseover)"
+      20:
+        "Alt `": "Shackle Undead"
+        "T": "Devouring Plague"
+        "F": "Flash Heal"
+      30:
+        "Alt C": "Shadow Protection"
+        "Alt V": "Divine Spirit"
+      32:
+        "C": "Abolish Disease (mouseover)"
+      40:
+        "Z": "Mount"
+      50:
+        "Q": "Mind Flay"
+      56:
+        "4": "Inner Focus"
+    at_60:
+      "Shift `": "Psychic Scream"
+      "Alt `": "Shackle Undead"
+      "Q": "Mind Flay"
+      "E": "Mind Blast"
+      "R": "Shadow Word: Pain"
+      "T": "Devouring Plague"
+      "G": "Power Word: Shield"
+      "F": "Flash Heal"
+      "Shift F": "Heal"
+      "1": "Shoot"
+      "2": "Renew"
+      "4": "Inner Focus"
+      "X": "Dispel Magic"
+      "C": "Abolish Disease (mouseover)"
+      "Mouse 5": "Dispel Magic (mouseover)"
+      "Z": "Mount"
+      "Alt Z": "Power Word: Fortitude"
+      "Alt X": "Inner Fire"
+      "Alt C": "Shadow Protection"
+      "Alt V": "Divine Spirit"
+      "Alt H": "Hearthstone"
 rogue:
   "Assassination":
     changes:
@@ -2446,6 +3009,179 @@ rogue:
       "Alt Q": "Stealth"
       "Mouse 4": "Kick"
       "Mouse 5": "Sprint"
+  "Assassination Optimal":
+    changes:
+      1:
+        "Q": "Sinister Strike"
+        "E": "Eviscerate"
+        "C": "Stealth"
+        "Alt H": "Hearthstone"
+      6:
+        "T": "Gouge"
+      8:
+        "Alt F": "Evasion"
+      10:
+        "Shift `": "Sap"
+        "R": "Slice and Dice"
+        "Shift Z": "Sprint"
+      12:
+        "`": "Kick"
+      14:
+        "1": "Garrote"
+      20:
+        "F": "Rupture"
+        "5": "Instant Poison"
+      22:
+        "X": "Distract"
+        "Alt C": "Vanish"
+      26:
+        "2": "Cheap Shot"
+      30:
+        "G": "Kidney Shot"
+      34:
+        "Alt `": "Blind"
+      40:
+        "Z": "Mount"
+    at_60:
+      "`": "Kick"
+      "Shift `": "Sap"
+      "Alt `": "Blind"
+      "Q": "Sinister Strike"
+      "E": "Eviscerate"
+      "R": "Slice and Dice"
+      "F": "Rupture"
+      "T": "Gouge"
+      "G": "Kidney Shot"
+      "1": "Garrote"
+      "2": "Cheap Shot"
+      "5": "Instant Poison"
+      "X": "Distract"
+      "C": "Stealth"
+      "Alt C": "Vanish"
+      "Z": "Mount"
+      "Shift Z": "Sprint"
+      "Alt F": "Evasion"
+      "Alt H": "Hearthstone"
+  "Combat Optimal":
+    changes:
+      1:
+        "Q": "Sinister Strike"
+        "E": "Eviscerate"
+        "C": "Stealth"
+        "Alt H": "Hearthstone"
+      6:
+        "T": "Gouge"
+      8:
+        "Alt F": "Evasion"
+      10:
+        "Shift `": "Sap"
+        "R": "Slice and Dice"
+        "Shift Z": "Sprint"
+      12:
+        "`": "Kick"
+      14:
+        "1": "Garrote"
+      20:
+        "F": "Rupture"
+        "5": "Instant Poison"
+        "3": "Ambush"
+        "4": "Expose Armor"
+      22:
+        "X": "Distract"
+        "Alt C": "Vanish"
+      26:
+        "2": "Cheap Shot"
+      30:
+        "G": "Kidney Shot"
+      34:
+        "Alt `": "Blind"
+      37:
+        "Shift 1": "Premeditation"
+      40:
+        "Z": "Mount"
+    at_60:
+      "`": "Kick"
+      "Shift `": "Sap"
+      "Alt `": "Blind"
+      "Q": "Sinister Strike"
+      "E": "Eviscerate"
+      "R": "Slice and Dice"
+      "F": "Rupture"
+      "T": "Gouge"
+      "G": "Kidney Shot"
+      "1": "Garrote"
+      "2": "Cheap Shot"
+      "5": "Instant Poison"
+      "X": "Distract"
+      "C": "Stealth"
+      "Alt C": "Vanish"
+      "Z": "Mount"
+      "Shift Z": "Sprint"
+      "Alt F": "Evasion"
+      "Alt H": "Hearthstone"
+      "3": "Ambush"
+      "4": "Expose Armor"
+      "Shift 1": "Premeditation"
+  "Subtlety Optimal":
+    changes:
+      1:
+        "Q": "Sinister Strike"
+        "E": "Eviscerate"
+        "C": "Stealth"
+        "Alt H": "Hearthstone"
+      6:
+        "T": "Gouge"
+      8:
+        "Alt F": "Evasion"
+      10:
+        "Shift `": "Sap"
+        "R": "Slice and Dice"
+        "Shift Z": "Sprint"
+      12:
+        "`": "Kick"
+      14:
+        "1": "Garrote"
+      20:
+        "F": "Rupture"
+        "5": "Instant Poison"
+        "3": "Ambush"
+        "Shift Q": "Backstab"
+      22:
+        "X": "Distract"
+        "Alt C": "Vanish"
+      26:
+        "2": "Cheap Shot"
+      30:
+        "G": "Kidney Shot"
+      34:
+        "Alt `": "Blind"
+      37:
+        "Shift 1": "Premeditation"
+      40:
+        "Z": "Mount"
+    at_60:
+      "`": "Kick"
+      "Shift `": "Sap"
+      "Alt `": "Blind"
+      "Q": "Sinister Strike"
+      "E": "Eviscerate"
+      "R": "Slice and Dice"
+      "F": "Rupture"
+      "T": "Gouge"
+      "G": "Kidney Shot"
+      "1": "Garrote"
+      "2": "Cheap Shot"
+      "5": "Instant Poison"
+      "X": "Distract"
+      "C": "Stealth"
+      "Alt C": "Vanish"
+      "Z": "Mount"
+      "Shift Z": "Sprint"
+      "Alt F": "Evasion"
+      "Alt H": "Hearthstone"
+      "3": "Ambush"
+      "Shift Q": "Backstab"
+      "Shift 1": "Premeditation"
 shaman:
   "Elemental":
     changes:
@@ -2747,6 +3483,216 @@ shaman:
       "Alt X": "Water Walking"
       "Alt Z": "Water Breathing"
       "Mouse 5": "Ghost Wolf"
+  "Elemental Optimal":
+    changes:
+      1:
+        "Q": "Lightning Bolt"
+        "Shift F": "Healing Wave"
+        "Alt Q": "Rockbiter Weapon"
+        "Alt H": "Hearthstone"
+      4:
+        "`": "Earth Shock"
+      8:
+        "5": "Lightning Shield"
+      10:
+        "R": "Searing Totem"
+        "1": "Strength of Earth Totem"
+        "Alt E": "Flametongue Weapon"
+      12:
+        "X": "Purge (mouseover)"
+      16:
+        "Mouse 5": "Cure Poison (mouseover)"
+      20:
+        "E": "Flame Shock"
+        "T": "Frost Shock"
+        "F": "Lesser Healing Wave"
+        "Shift Z": "Ghost Wolf"
+        "Alt R": "Frostbrand Weapon"
+      22:
+        "C": "Cure Disease (mouseover)"
+        "Alt Z": "Water Breathing"
+      26:
+        "2": "Mana Spring Totem"
+      28:
+        "Alt X": "Water Walking"
+      30:
+        "Alt T": "Windfury Weapon"
+      32:
+        "Shift Q": "Chain Lightning"
+        "3": "Windfury Totem"
+      40:
+        "G": "Chain Heal"
+        "Z": "Mount"
+      42:
+        "Shift 3": "Grace of Air Totem"
+    at_60:
+      "`": "Earth Shock"
+      "Q": "Lightning Bolt"
+      "Shift Q": "Chain Lightning"
+      "E": "Flame Shock"
+      "T": "Frost Shock"
+      "R": "Searing Totem"
+      "F": "Lesser Healing Wave"
+      "Shift F": "Healing Wave"
+      "G": "Chain Heal"
+      "1": "Strength of Earth Totem"
+      "2": "Mana Spring Totem"
+      "3": "Windfury Totem"
+      "Shift 3": "Grace of Air Totem"
+      "5": "Lightning Shield"
+      "X": "Purge (mouseover)"
+      "C": "Cure Disease (mouseover)"
+      "Mouse 5": "Cure Poison (mouseover)"
+      "Z": "Mount"
+      "Shift Z": "Ghost Wolf"
+      "Alt Q": "Rockbiter Weapon"
+      "Alt E": "Flametongue Weapon"
+      "Alt R": "Frostbrand Weapon"
+      "Alt T": "Windfury Weapon"
+      "Alt X": "Water Walking"
+      "Alt Z": "Water Breathing"
+      "Alt H": "Hearthstone"
+  "Enhancement Optimal":
+    changes:
+      1:
+        "Q": "Lightning Bolt"
+        "Shift F": "Healing Wave"
+        "Alt Q": "Rockbiter Weapon"
+        "Alt H": "Hearthstone"
+      4:
+        "`": "Earth Shock"
+      8:
+        "5": "Lightning Shield"
+      10:
+        "R": "Searing Totem"
+        "1": "Strength of Earth Totem"
+        "Alt E": "Flametongue Weapon"
+      12:
+        "X": "Purge (mouseover)"
+      16:
+        "Mouse 5": "Cure Poison (mouseover)"
+      20:
+        "E": "Flame Shock"
+        "T": "Frost Shock"
+        "F": "Lesser Healing Wave"
+        "Shift Z": "Ghost Wolf"
+        "Alt R": "Frostbrand Weapon"
+      22:
+        "C": "Cure Disease (mouseover)"
+        "Alt Z": "Water Breathing"
+      26:
+        "2": "Mana Spring Totem"
+      28:
+        "Alt X": "Water Walking"
+      30:
+        "Alt T": "Windfury Weapon"
+      32:
+        "Shift Q": "Chain Lightning"
+        "3": "Windfury Totem"
+      40:
+        "G": "Chain Heal"
+        "Z": "Mount"
+      42:
+        "Shift 3": "Grace of Air Totem"
+      57:
+        "4": "Stormstrike"
+    at_60:
+      "`": "Earth Shock"
+      "Q": "Lightning Bolt"
+      "Shift Q": "Chain Lightning"
+      "E": "Flame Shock"
+      "T": "Frost Shock"
+      "R": "Searing Totem"
+      "F": "Lesser Healing Wave"
+      "Shift F": "Healing Wave"
+      "G": "Chain Heal"
+      "1": "Strength of Earth Totem"
+      "2": "Mana Spring Totem"
+      "3": "Windfury Totem"
+      "Shift 3": "Grace of Air Totem"
+      "5": "Lightning Shield"
+      "X": "Purge (mouseover)"
+      "C": "Cure Disease (mouseover)"
+      "Mouse 5": "Cure Poison (mouseover)"
+      "Z": "Mount"
+      "Shift Z": "Ghost Wolf"
+      "Alt Q": "Rockbiter Weapon"
+      "Alt E": "Flametongue Weapon"
+      "Alt R": "Frostbrand Weapon"
+      "Alt T": "Windfury Weapon"
+      "Alt X": "Water Walking"
+      "Alt Z": "Water Breathing"
+      "Alt H": "Hearthstone"
+      "4": "Stormstrike"
+  "Restoration Optimal":
+    changes:
+      1:
+        "Q": "Lightning Bolt"
+        "Shift F": "Healing Wave"
+        "Alt Q": "Rockbiter Weapon"
+        "Alt H": "Hearthstone"
+      4:
+        "`": "Earth Shock"
+      8:
+        "5": "Lightning Shield"
+      10:
+        "R": "Searing Totem"
+        "1": "Strength of Earth Totem"
+        "Alt E": "Flametongue Weapon"
+      12:
+        "X": "Purge (mouseover)"
+      16:
+        "Mouse 5": "Cure Poison (mouseover)"
+      20:
+        "E": "Flame Shock"
+        "T": "Frost Shock"
+        "F": "Lesser Healing Wave"
+        "Shift Z": "Ghost Wolf"
+        "Alt R": "Frostbrand Weapon"
+      22:
+        "C": "Cure Disease (mouseover)"
+        "Alt Z": "Water Breathing"
+      26:
+        "2": "Mana Spring Totem"
+      28:
+        "Alt X": "Water Walking"
+      30:
+        "Alt T": "Windfury Weapon"
+      32:
+        "Shift Q": "Chain Lightning"
+        "3": "Windfury Totem"
+      40:
+        "G": "Chain Heal"
+        "Z": "Mount"
+      42:
+        "Shift 3": "Grace of Air Totem"
+    at_60:
+      "`": "Earth Shock"
+      "Q": "Lightning Bolt"
+      "Shift Q": "Chain Lightning"
+      "E": "Flame Shock"
+      "T": "Frost Shock"
+      "R": "Searing Totem"
+      "F": "Lesser Healing Wave"
+      "Shift F": "Healing Wave"
+      "G": "Chain Heal"
+      "1": "Strength of Earth Totem"
+      "2": "Mana Spring Totem"
+      "3": "Windfury Totem"
+      "Shift 3": "Grace of Air Totem"
+      "5": "Lightning Shield"
+      "X": "Purge (mouseover)"
+      "C": "Cure Disease (mouseover)"
+      "Mouse 5": "Cure Poison (mouseover)"
+      "Z": "Mount"
+      "Shift Z": "Ghost Wolf"
+      "Alt Q": "Rockbiter Weapon"
+      "Alt E": "Flametongue Weapon"
+      "Alt R": "Frostbrand Weapon"
+      "Alt T": "Windfury Weapon"
+      "Alt X": "Water Walking"
+      "Alt Z": "Water Breathing"
+      "Alt H": "Hearthstone"
 warlock:
   "Affliction":
     changes:
@@ -3149,6 +4095,148 @@ warlock:
       "Alt B": "Inferno"
       "G": "Wrack"
       "Shift R": "Bane of Doom"
+  "Demonology Optimal":
+    changes:
+      1:
+        "Q": "Shadow Bolt"
+        "1": "Shoot"
+        "3": "Immolate"
+        "Alt X": "Demon Skin"
+        "Alt H": "Hearthstone"
+      4:
+        "E": "Corruption"
+      6:
+        "4": "Life Tap"
+      8:
+        "R": "Bane of Agony"
+        "Shift `": "Fear on mouseover"
+      10:
+        "Shift F": "Drain Soul"
+        "Alt C": "Create Healthstone"
+      12:
+        "T": "Health Funnel"
+      14:
+        "F": "Drain Life"
+      20:
+        "Alt X": "Demon Armor"
+        "5": "Rain of Fire"
+      24:
+        "X": "Drain Mana"
+      28:
+        "Alt 1": "Banish"
+      30:
+        "`": "Spell Lock"
+        "Alt G": "Hellfire"
+      32:
+        "Shift G": "Shadow Ward"
+      40:
+        "Alt `": "Howl of Terror"
+        "Z": "Mount"
+      42:
+        "Alt F": "Death Coil"
+      48:
+        "Shift Q": "Soul Fire"
+      50:
+        "Alt B": "Inferno"
+      60:
+        "Shift R": "Bane of Doom"
+    at_60:
+      "Q": "Shadow Bolt"
+      "Shift Q": "Soul Fire"
+      "1": "Shoot"
+      "3": "Immolate"
+      "E": "Corruption"
+      "4": "Life Tap"
+      "R": "Bane of Agony"
+      "Shift R": "Bane of Doom"
+      "Shift `": "Fear on mouseover"
+      "Shift F": "Drain Soul"
+      "F": "Drain Life"
+      "X": "Drain Mana"
+      "`": "Spell Lock"
+      "Shift G": "Shadow Ward"
+      "Alt `": "Howl of Terror"
+      "Z": "Mount"
+      "Alt 1": "Banish"
+      "Alt G": "Hellfire"
+      "Alt F": "Death Coil"
+      "Alt B": "Inferno"
+      "Alt C": "Create Healthstone"
+      "Alt X": "Demon Armor"
+      "Alt H": "Hearthstone"
+      "T": "Health Funnel"
+      "5": "Rain of Fire"
+  "Destruction Optimal":
+    changes:
+      1:
+        "Q": "Shadow Bolt"
+        "1": "Shoot"
+        "3": "Immolate"
+        "Alt X": "Demon Skin"
+        "Alt H": "Hearthstone"
+      4:
+        "E": "Corruption"
+      6:
+        "4": "Life Tap"
+      8:
+        "R": "Bane of Agony"
+        "Shift `": "Fear on mouseover"
+      10:
+        "Shift F": "Drain Soul"
+        "Alt C": "Create Healthstone"
+      12:
+        "5": "Health Funnel"
+      14:
+        "F": "Drain Life"
+      20:
+        "Alt X": "Demon Armor"
+        "T": "Rain of Fire"
+      24:
+        "X": "Drain Mana"
+      28:
+        "Alt 1": "Banish"
+      30:
+        "`": "Spell Lock"
+        "Alt G": "Hellfire"
+      32:
+        "Shift G": "Shadow Ward"
+      40:
+        "Alt `": "Howl of Terror"
+        "Z": "Mount"
+      42:
+        "Alt F": "Death Coil"
+      48:
+        "Shift Q": "Soul Fire"
+      50:
+        "Alt B": "Inferno"
+      60:
+        "Shift R": "Bane of Doom"
+    at_60:
+      "Q": "Shadow Bolt"
+      "Shift Q": "Soul Fire"
+      "1": "Shoot"
+      "3": "Immolate"
+      "E": "Corruption"
+      "4": "Life Tap"
+      "R": "Bane of Agony"
+      "Shift R": "Bane of Doom"
+      "Shift `": "Fear on mouseover"
+      "Shift F": "Drain Soul"
+      "F": "Drain Life"
+      "X": "Drain Mana"
+      "`": "Spell Lock"
+      "Shift G": "Shadow Ward"
+      "Alt `": "Howl of Terror"
+      "Z": "Mount"
+      "Alt 1": "Banish"
+      "Alt G": "Hellfire"
+      "Alt F": "Death Coil"
+      "Alt B": "Inferno"
+      "Alt C": "Create Healthstone"
+      "Alt X": "Demon Armor"
+      "Alt H": "Hearthstone"
+      "T": "Rain of Fire"
+      "5": "Health Funnel"
 
 warrior:
   "Arms":
@@ -3482,3 +4570,237 @@ warrior:
       "Alt Z": "Valor of Azeroth"
       "Mouse 4": "Shield Bash"
       "Mouse 5": "Charge"
+  "Arms Optimal":
+    changes:
+      1:
+        "Q": "Heroic Strike"
+        "5": "Battle Shout"
+        "X": "Battle Stance"
+        "Alt H": "Hearthstone"
+      2:
+        "Alt Z": "Valor of Azeroth"
+      4:
+        "R": "Rend"
+        "Mouse 5": "Charge"
+      6:
+        "T": "Thunder Clap"
+      8:
+        "1": "Hamstring"
+      10:
+        "2": "Sunder Armor"
+        "3": "Bloodrage"
+        "C": "Defensive Stance"
+        "Shift C": "Taunt"
+      12:
+        "`": "Shield Bash"
+        "E": "Overpower"
+      16:
+        "Shift X": "Mocking Blow"
+      20:
+        "Shift Q": "Cleave"
+        "Shift T": "Demoralizing Shout"
+        "Alt 2": "Retaliation"
+      22:
+        "Shift `": "Intimidating Shout"
+      24:
+        "F": "Execute"
+      28:
+        "Alt 3": "Shield Wall"
+      30:
+        "V": "Berserker Stance"
+        "Shift V": "Berserker Rage"
+        "Mouse 4": "Intercept"
+      36:
+        "G": "Whirlwind"
+      38:
+        "`": "Pummel"
+      40:
+        "Z": "Mount"
+      50:
+        "Alt 1": "Recklessness"
+    at_60:
+      "`": "Pummel"
+      "Shift `": "Intimidating Shout"
+      "Q": "Heroic Strike"
+      "Shift Q": "Cleave"
+      "E": "Overpower"
+      "R": "Rend"
+      "F": "Execute"
+      "T": "Thunder Clap"
+      "Shift T": "Demoralizing Shout"
+      "G": "Whirlwind"
+      "1": "Hamstring"
+      "2": "Sunder Armor"
+      "3": "Bloodrage"
+      "5": "Battle Shout"
+      "X": "Battle Stance"
+      "Shift X": "Mocking Blow"
+      "C": "Defensive Stance"
+      "Shift C": "Taunt"
+      "V": "Berserker Stance"
+      "Shift V": "Berserker Rage"
+      "Z": "Mount"
+      "Mouse 5": "Charge"
+      "Mouse 4": "Intercept"
+      "Alt 1": "Recklessness"
+      "Alt 2": "Retaliation"
+      "Alt 3": "Shield Wall"
+      "Alt Z": "Valor of Azeroth"
+      "Alt H": "Hearthstone"
+  "Fury Optimal":
+    changes:
+      1:
+        "Q": "Heroic Strike"
+        "5": "Battle Shout"
+        "X": "Battle Stance"
+        "Alt H": "Hearthstone"
+      2:
+        "Alt Z": "Valor of Azeroth"
+      4:
+        "R": "Rend"
+        "Mouse 5": "Charge"
+      6:
+        "T": "Thunder Clap"
+      8:
+        "1": "Hamstring"
+      10:
+        "2": "Sunder Armor"
+        "3": "Bloodrage"
+        "C": "Defensive Stance"
+        "Shift C": "Taunt"
+      12:
+        "`": "Shield Bash"
+        "E": "Overpower"
+      16:
+        "Shift X": "Mocking Blow"
+      20:
+        "Shift Q": "Cleave"
+        "Shift T": "Demoralizing Shout"
+        "Alt 2": "Retaliation"
+      22:
+        "Shift `": "Intimidating Shout"
+      24:
+        "F": "Execute"
+      28:
+        "Alt 3": "Shield Wall"
+      30:
+        "V": "Berserker Stance"
+        "Shift V": "Berserker Rage"
+        "Mouse 4": "Intercept"
+      36:
+        "G": "Whirlwind"
+      38:
+        "`": "Pummel"
+      40:
+        "Z": "Mount"
+      50:
+        "Alt 1": "Recklessness"
+      60:
+        "Alt F": "Death Wish"
+    at_60:
+      "`": "Pummel"
+      "Shift `": "Intimidating Shout"
+      "Q": "Heroic Strike"
+      "Shift Q": "Cleave"
+      "E": "Overpower"
+      "R": "Rend"
+      "F": "Execute"
+      "T": "Thunder Clap"
+      "Shift T": "Demoralizing Shout"
+      "G": "Whirlwind"
+      "1": "Hamstring"
+      "2": "Sunder Armor"
+      "3": "Bloodrage"
+      "5": "Battle Shout"
+      "X": "Battle Stance"
+      "Shift X": "Mocking Blow"
+      "C": "Defensive Stance"
+      "Shift C": "Taunt"
+      "V": "Berserker Stance"
+      "Shift V": "Berserker Rage"
+      "Z": "Mount"
+      "Mouse 5": "Charge"
+      "Mouse 4": "Intercept"
+      "Alt 1": "Recklessness"
+      "Alt 2": "Retaliation"
+      "Alt 3": "Shield Wall"
+      "Alt Z": "Valor of Azeroth"
+      "Alt H": "Hearthstone"
+      "Alt F": "Death Wish"
+  "Protection Optimal":
+    changes:
+      1:
+        "Q": "Heroic Strike"
+        "5": "Battle Shout"
+        "X": "Battle Stance"
+        "Alt H": "Hearthstone"
+      2:
+        "Alt Z": "Valor of Azeroth"
+      4:
+        "1": "Rend"
+        "Mouse 5": "Charge"
+      6:
+        "T": "Thunder Clap"
+      10:
+        "R": "Sunder Armor"
+        "G": "Taunt"
+        "3": "Bloodrage"
+        "C": "Defensive Stance"
+      12:
+        "`": "Shield Bash"
+      16:
+        "Shift G": "Mocking Blow"
+      18:
+        "2": "Disarm"
+      20:
+        "Shift Q": "Cleave"
+        "E": "Revenge"
+        "F": "Shield Block"
+        "Shift T": "Demoralizing Shout"
+        "Alt 2": "Retaliation"
+      22:
+        "Shift `": "Intimidating Shout"
+      24:
+        "4": "Execute"
+      28:
+        "Alt 3": "Shield Wall"
+      30:
+        "V": "Berserker Stance"
+        "Shift V": "Berserker Rage"
+        "Mouse 4": "Intercept"
+      36:
+        "Shift 4": "Whirlwind"
+      40:
+        "Z": "Mount"
+      50:
+        "Alt 1": "Recklessness"
+    at_60:
+      "`": "Shield Bash"
+      "Shift `": "Intimidating Shout"
+      "Q": "Heroic Strike"
+      "Shift Q": "Cleave"
+      "E": "Revenge"
+      "R": "Sunder Armor"
+      "F": "Shield Block"
+      "T": "Thunder Clap"
+      "Shift T": "Demoralizing Shout"
+      "G": "Taunt"
+      "1": "Rend"
+      "2": "Disarm"
+      "3": "Bloodrage"
+      "5": "Battle Shout"
+      "X": "Battle Stance"
+      "C": "Defensive Stance"
+      "V": "Berserker Stance"
+      "Shift V": "Berserker Rage"
+      "Z": "Mount"
+      "Mouse 5": "Charge"
+      "Mouse 4": "Intercept"
+      "Alt 1": "Recklessness"
+      "Alt 2": "Retaliation"
+      "Alt 3": "Shield Wall"
+      "Alt Z": "Valor of Azeroth"
+      "Alt H": "Hearthstone"
+      "Shift G": "Mocking Blow"
+      "4": "Execute"
+      "Shift 4": "Whirlwind"

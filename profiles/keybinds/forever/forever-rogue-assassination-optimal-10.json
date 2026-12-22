@@ -1,0 +1,94 @@
+{
+  "id": "forever-rogue-assassination-optimal-10",
+  "title": "Assassination Optimal rogue, level 10-11",
+  "subtitle": "New at 10: Shift-` Sap, R Slice and Dice, Shift-Z Sprint",
+  "summary": "Assassination Optimal rogue keys as of level 10. New: Shift-` Sap, R Slice and Dice, Shift-Z Sprint.",
+  "class": "rogue",
+  "level": 10,
+  "levels": "10-11",
+  "spec": "Assassination Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Sinister Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Eviscerate",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Slice and Dice",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Gouge",
+      "role": "cc"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Stealth",
+      "role": "movement"
+    },
+    {
+      "key": "`",
+      "mod": "shift",
+      "action": "Sap",
+      "role": "cc"
+    },
+    {
+      "key": "Z",
+      "mod": "shift",
+      "action": "Sprint",
+      "role": "movement"
+    },
+    {
+      "key": "F",
+      "mod": "alt",
+      "action": "Evasion",
+      "role": "defensive"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Ambush",
+    "Backstab",
+    "Blind",
+    "Cheap Shot",
+    "Distract",
+    "Expose Armor",
+    "Garrote",
+    "Instant Poison",
+    "Kick",
+    "Kidney Shot",
+    "Mount",
+    "Premeditation",
+    "Rupture",
+    "Vanish"
+  ]
+}

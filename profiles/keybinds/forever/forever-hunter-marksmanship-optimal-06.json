@@ -1,0 +1,94 @@
+{
+  "id": "forever-hunter-marksmanship-optimal-06",
+  "title": "Marksmanship Optimal hunter, level 6-9",
+  "subtitle": "New at 6: Q Arcane Shot, T Hunter's Mark",
+  "summary": "Marksmanship Optimal hunter keys as of level 6. New: Q Arcane Shot, T Hunter's Mark.",
+  "class": "hunter",
+  "level": 6,
+  "levels": "6-9",
+  "spec": "Marksmanship Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Auto Shot",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Arcane Shot",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Serpent Sting",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Hunter's Mark",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Raptor Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "V",
+      "mod": null,
+      "action": "Aspect of the Monkey",
+      "role": "buff"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Track Beasts",
+      "role": "utility"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Aspect of the Beast",
+    "Aspect of the Cheetah",
+    "Aspect of the Falcon",
+    "Aspect of the Hawk",
+    "Aspect of the Pack",
+    "Aspect of the Wild",
+    "Dismember",
+    "Enchanted Flare",
+    "Freezing Trap",
+    "Immolation Trap",
+    "Mend Pet",
+    "Mongoose Bite",
+    "Mount",
+    "Multi-Shot",
+    "Rapid Fire",
+    "Track Hidden",
+    "Track Humanoids",
+    "Track Undead",
+    "Tranquilizing Shot",
+    "Wing Clip"
+  ]
+}

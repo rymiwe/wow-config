@@ -1,0 +1,69 @@
+{
+  "id": "forever-rogue-combat-optimal-01",
+  "title": "Combat Optimal rogue, level 1-5",
+  "subtitle": "New at 1: Q Sinister Strike, E Eviscerate, C Stealth, Alt-H Hearthstone",
+  "summary": "Combat Optimal rogue keys as of level 1. New: Q Sinister Strike, E Eviscerate, C Stealth, Alt-H Hearthstone.",
+  "class": "rogue",
+  "level": 1,
+  "levels": "1-5",
+  "spec": "Combat Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Sinister Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Eviscerate",
+      "role": "rotation"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Stealth",
+      "role": "movement"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Ambush",
+    "Backstab",
+    "Blind",
+    "Cheap Shot",
+    "Distract",
+    "Evasion",
+    "Expose Armor",
+    "Garrote",
+    "Gouge",
+    "Instant Poison",
+    "Kick",
+    "Kidney Shot",
+    "Mount",
+    "Premeditation",
+    "Rupture",
+    "Sap",
+    "Slice and Dice",
+    "Sprint",
+    "Vanish"
+  ]
+}

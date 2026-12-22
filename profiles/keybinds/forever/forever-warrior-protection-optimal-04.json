@@ -1,0 +1,94 @@
+{
+  "id": "forever-warrior-protection-optimal-04",
+  "title": "Protection Optimal warrior, level 4-5",
+  "subtitle": "New at 4: 1 Rend, Mouse 5 Charge",
+  "summary": "Protection Optimal warrior keys as of level 4. New: 1 Rend, Mouse 5 Charge.",
+  "class": "warrior",
+  "level": 4,
+  "levels": "4-5",
+  "spec": "Protection Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Rend",
+      "role": "rotation"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Battle Shout",
+      "role": "buff"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Heroic Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Battle Stance",
+      "role": "buff"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Charge",
+      "role": "rotation"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Valor of Azeroth",
+      "role": "rotation"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Berserker Rage",
+    "Berserker Stance",
+    "Bloodrage",
+    "Cleave",
+    "Death Wish",
+    "Defensive Stance",
+    "Demoralizing Shout",
+    "Disarm",
+    "Execute",
+    "Hamstring",
+    "Intercept",
+    "Intimidating Shout",
+    "Mocking Blow",
+    "Mount",
+    "Overpower",
+    "Pummel",
+    "Recklessness",
+    "Retaliation",
+    "Revenge",
+    "Shield Bash",
+    "Shield Block",
+    "Shield Wall",
+    "Sunder Armor",
+    "Taunt",
+    "Thunder Clap",
+    "Whirlwind"
+  ]
+}

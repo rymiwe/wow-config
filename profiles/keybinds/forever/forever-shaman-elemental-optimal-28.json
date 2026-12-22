@@ -1,0 +1,153 @@
+{
+  "id": "forever-shaman-elemental-optimal-28",
+  "title": "Elemental Optimal shaman, level 28-29",
+  "subtitle": "New at 28: Alt-X Water Walking",
+  "summary": "Elemental Optimal shaman keys as of level 28. New: Alt-X Water Walking.",
+  "class": "shaman",
+  "level": 28,
+  "levels": "28-29",
+  "spec": "Elemental Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Earth Shock",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Strength of Earth Totem",
+      "role": "buff"
+    },
+    {
+      "key": "2",
+      "mod": null,
+      "action": "Mana Spring Totem",
+      "role": "buff"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Lightning Shield",
+      "role": "buff"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Lightning Bolt",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Flame Shock",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Searing Totem",
+      "role": "buff"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Frost Shock",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Lesser Healing Wave",
+      "role": "heal"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Purge (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Cure Disease (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Cure Poison (mouseover)",
+      "role": "heal"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Wave",
+      "role": "heal"
+    },
+    {
+      "key": "Z",
+      "mod": "shift",
+      "action": "Ghost Wolf",
+      "role": "movement"
+    },
+    {
+      "key": "Q",
+      "mod": "alt",
+      "action": "Rockbiter Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "E",
+      "mod": "alt",
+      "action": "Flametongue Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "R",
+      "mod": "alt",
+      "action": "Frostbrand Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Water Breathing",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Water Walking",
+      "role": "movement"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Chain Lightning",
+    "Grace of Air Totem",
+    "Mount",
+    "Stormstrike",
+    "Windfury Totem",
+    "Windfury Weapon"
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "forever-hunter-marksmanship-optimal-60",
+  "title": "Marksmanship Optimal hunter, level 60",
+  "subtitle": "New at 60: Shift-C Aspect of the Falcon, Mouse 5 Tranquilizing Shot",
+  "summary": "Marksmanship Optimal hunter keys as of level 60. New: Shift-C Aspect of the Falcon, Mouse 5 Tranquilizing Shot.",
+  "class": "hunter",
+  "level": 60,
+  "levels": "60",
+  "spec": "Marksmanship Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "`",
+      "mod": null,
+      "action": "Wing Clip",
+      "role": "cc"
+    },
+    {
+      "key": "1",
+      "mod": null,
+      "action": "Auto Shot",
+      "role": "rotation"
+    },
+    {
+      "key": "2",
+      "mod": null,
+      "action": "Dismember",
+      "role": "rotation"
+    },
+    {
+      "key": "4",
+      "mod": null,
+      "action": "Rapid Fire",
+      "role": "buff"
+    },
+    {
+      "key": "5",
+      "mod": null,
+      "action": "Immolation Trap",
+      "role": "rotation"
+    },
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Arcane Shot",
+      "role": "rotation"
+    },
+    {
+      "key": "E",
+      "mod": null,
+      "action": "Multi-Shot",
+      "role": "rotation"
+    },
+    {
+      "key": "R",
+      "mod": null,
+      "action": "Serpent Sting",
+      "role": "rotation"
+    },
+    {
+      "key": "T",
+      "mod": null,
+      "action": "Hunter's Mark",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": null,
+      "action": "Raptor Strike",
+      "role": "rotation"
+    },
+    {
+      "key": "G",
+      "mod": null,
+      "action": "Mongoose Bite",
+      "role": "rotation"
+    },
+    {
+      "key": "Z",
+      "mod": null,
+      "action": "Mount",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": null,
+      "action": "Mend Pet",
+      "role": "heal"
+    },
+    {
+      "key": "C",
+      "mod": null,
+      "action": "Aspect of the Hawk",
+      "role": "buff"
+    },
+    {
+      "key": "V",
+      "mod": null,
+      "action": "Aspect of the Monkey",
+      "role": "buff"
+    },
+    {
+      "key": "MOUSE5",
+      "mod": null,
+      "action": "Tranquilizing Shot",
+      "role": "rotation"
+    },
+    {
+      "key": "1",
+      "mod": "shift",
+      "action": "Enchanted Flare",
+      "role": "rotation"
+    },
+    {
+      "key": "Z",
+      "mod": "shift",
+      "action": "Aspect of the Cheetah",
+      "role": "movement"
+    },
+    {
+      "key": "X",
+      "mod": "shift",
+      "action": "Aspect of the Pack",
+      "role": "movement"
+    },
+    {
+      "key": "C",
+      "mod": "shift",
+      "action": "Aspect of the Falcon",
+      "role": "buff"
+    },
+    {
+      "key": "F",
+      "mod": "alt",
+      "action": "Aspect of the Wild",
+      "role": "buff"
+    },
+    {
+      "key": "Z",
+      "mod": "alt",
+      "action": "Track Beasts",
+      "role": "utility"
+    },
+    {
+      "key": "X",
+      "mod": "alt",
+      "action": "Track Humanoids",
+      "role": "utility"
+    },
+    {
+      "key": "C",
+      "mod": "alt",
+      "action": "Track Undead",
+      "role": "utility"
+    },
+    {
+      "key": "V",
+      "mod": "alt",
+      "action": "Track Hidden",
+      "role": "utility"
+    },
+    {
+      "key": "B",
+      "mod": "alt",
+      "action": "Aspect of the Beast",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Freezing Trap"
+  ]
+}

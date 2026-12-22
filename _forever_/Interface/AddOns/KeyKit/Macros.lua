@@ -1,9 +1,32 @@
--- KeyKit Macros: per-character Smart Z, mouseover CC, and Spell Lock for the
--- opt-in Optimal Druid / Mage / Warlock profiles. One press, one cast.
+-- KeyKit Macros: per-character Smart Z, mount, mouseover dispel and CC, and
+-- Spell Lock for the opt-in Optimal profiles. One press, one cast.
 local _, ns = ...
 ns.Macros = ns.Macros or {}
 
-local SMART = { DRUID = true, MAGE = true, WARLOCK = true }
+local SMART = {
+  DRUID = true, MAGE = true, WARLOCK = true,
+  WARRIOR = true, PRIEST = true, HUNTER = true, ROGUE = true, SHAMAN = true,
+}
+-- Z ("Mount") on an Optimal profile, per class. Druid has Smart Z instead.
+local MOUNT_MACRO = {
+  MAGE = "KK_ZMAGE", WARLOCK = "KK_ZLOCK", WARRIOR = "KK_ZWAR", PRIEST = "KK_ZPRIEST",
+  HUNTER = "KK_ZHUNTER", ROGUE = "KK_ZROGUE", SHAMAN = "KK_ZSHAMAN",
+}
+-- Mouseover macros (macro name -> spell). Help: a friend, else you. Harm: an
+-- enemy under the mouse, else your target.
+local HELP_MACROS = {
+  KK_CUREPOISONMO = "Cure Poison",
+  KK_ABOLISHPOISONMO = "Abolish Poison",
+  KK_DECURSEMO = "Remove Lesser Curse",
+  KK_DISPELMO = "Dispel Magic",
+  KK_CUREDISEASEMO = "Cure Disease",
+  KK_ABOLISHDISMO = "Abolish Disease",
+}
+local HARM_MACROS = {
+  KK_POLYMO = "Polymorph",
+  KK_FEARMO = "Fear",
+  KK_PURGEMO = "Purge",
+}
 local ICON = "INV_MISC_QUESTIONMARK"
 
 local function Print(msg)
@@ -95,11 +118,6 @@ local function HelpMouseoverBody(spell)
   return "#showtooltip\n/cast [@mouseover,help,nodead][@player] " .. spell
 end
 
-local POISON_MACROS = {
-  KK_CUREPOISONMO = "Cure Poison",
-  KK_ABOLISHPOISONMO = "Abolish Poison",
-}
-
 local function SpellLockBody()
   if ZSafe() then
     return "#showtooltip Spell Lock\n/cast Spell Lock"
@@ -148,50 +166,39 @@ local function BodiesFor(profile)
   local level = UnitLevel("player") or 1
   local mount = ns.Macros.MountName()
   local out, missingMount = {}, false
-  if class == "DRUID" then
-    if Uses(profile, "KK_ZDRUID", "Smart Z") then
-      if level >= 40 and not mount then
-        out.KK_ZDRUID = DruidZBody(30, nil)
-        missingMount = true
-      else
-        out.KK_ZDRUID = DruidZBody(level, mount)
-      end
+  if class == "DRUID" and Uses(profile, "KK_ZDRUID", "Smart Z") then
+    if level >= 40 and not mount then
+      out.KK_ZDRUID = DruidZBody(30, nil)
+      missingMount = true
+    else
+      out.KK_ZDRUID = DruidZBody(level, mount)
     end
-    if Uses(profile, "KK_CUREPOISONMO", "Cure Poison (mouseover)") and Known("Cure Poison") then
-      out.KK_CUREPOISONMO = HelpMouseoverBody("Cure Poison")
-    end
-    if Uses(profile, "KK_ABOLISHPOISONMO", "Abolish Poison (mouseover)") and Known("Abolish Poison") then
-      out.KK_ABOLISHPOISONMO = HelpMouseoverBody("Abolish Poison")
-    end
-  elseif class == "MAGE" then
-    if Uses(profile, "KK_ZMAGE", "Mount") then
-      if not mount then missingMount = true else out.KK_ZMAGE = MountZBody(mount) end
-    end
-    if Uses(profile, "KK_POLYMO", "Polymorph on mouseover") and Known("Polymorph") then
-      out.KK_POLYMO = MouseoverBody("Polymorph")
-    end
-  elseif class == "WARLOCK" then
-    if Uses(profile, "KK_ZLOCK", "Mount") then
-      if not mount then missingMount = true else out.KK_ZLOCK = MountZBody(mount) end
-    end
-    if Uses(profile, "KK_FEARMO", "Fear on mouseover") and Known("Fear") then
-      out.KK_FEARMO = MouseoverBody("Fear")
-    end
-    if Uses(profile, "KK_SPELLLOCK", "Spell Lock") then
-      out.KK_SPELLLOCK = SpellLockBody()
-    end
+  end
+  local zName = MOUNT_MACRO[class]
+  if zName and Uses(profile, zName, "Mount") then
+    if not mount then missingMount = true else out[zName] = MountZBody(mount) end
+  end
+  for name, spell in pairs(HELP_MACROS) do
+    if Uses(profile, name) and Known(spell) then out[name] = HelpMouseoverBody(spell) end
+  end
+  for name, spell in pairs(HARM_MACROS) do
+    if Uses(profile, name) and Known(spell) then out[name] = MouseoverBody(spell) end
+  end
+  if class == "WARLOCK" and Uses(profile, "KK_SPELLLOCK", "Spell Lock") then
+    out.KK_SPELLLOCK = SpellLockBody()
   end
   return out, missingMount
 end
 
 -- True when this KeyKit macro exists (or can be created) because its spell
--- is known. FlushPendingBinds uses this so a queued poison key binds on learn.
+-- is known. FlushPendingBinds uses this so a queued mouseover key binds on learn.
 function ns.Macros.Ready(name)
   if not name then return false end
-  local spell = POISON_MACROS[name]
+  local spell = HELP_MACROS[name] or HARM_MACROS[name]
   if spell then
     if not Known(spell) then return false end
-    return EnsureOne(name, HelpMouseoverBody(spell)) ~= nil
+    local body = HELP_MACROS[name] and HelpMouseoverBody(spell) or MouseoverBody(spell)
+    return EnsureOne(name, body) ~= nil
   end
   local idx = GetMacroIndexByName(name)
   return idx and idx > 0

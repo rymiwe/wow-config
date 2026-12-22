@@ -1,0 +1,73 @@
+{
+  "id": "forever-shaman-restoration-optimal-01",
+  "title": "Restoration Optimal shaman, level 1-3",
+  "subtitle": "New at 1: Q Lightning Bolt, Shift-F Healing Wave, Alt-Q Rockbiter Weapon, Alt-H Hearthstone",
+  "summary": "Restoration Optimal shaman keys as of level 1. New: Q Lightning Bolt, Shift-F Healing Wave, Alt-Q Rockbiter Weapon, Alt-H Hearthstone.",
+  "class": "shaman",
+  "level": 1,
+  "levels": "1-3",
+  "spec": "Restoration Optimal",
+  "flavor": "forever",
+  "source": {
+    "name": "Ryan's Forever keymaps (profiles/source/forever-keymaps.yaml)",
+    "url": "https://github.com/rymiwe/wow-config",
+    "credit": "Ryan Weiss"
+  },
+  "notes": [
+    "Apply the step that matches your level. Spells you haven't learned yet are skipped.",
+    "Each step builds on the one before, so applying the next step over this one is safe.",
+    "Talent spells are not included. Put those on an empty key yourself."
+  ],
+  "binds": [
+    {
+      "key": "Q",
+      "mod": null,
+      "action": "Lightning Bolt",
+      "role": "rotation"
+    },
+    {
+      "key": "F",
+      "mod": "shift",
+      "action": "Healing Wave",
+      "role": "heal"
+    },
+    {
+      "key": "Q",
+      "mod": "alt",
+      "action": "Rockbiter Weapon",
+      "role": "buff"
+    },
+    {
+      "key": "H",
+      "mod": "alt",
+      "action": "Hearthstone",
+      "role": "utility",
+      "item": "Hearthstone"
+    }
+  ],
+  "junk": [
+    "Chain Heal",
+    "Chain Lightning",
+    "Cure Disease",
+    "Cure Poison",
+    "Earth Shock",
+    "Flame Shock",
+    "Flametongue Weapon",
+    "Frost Shock",
+    "Frostbrand Weapon",
+    "Ghost Wolf",
+    "Grace of Air Totem",
+    "Lesser Healing Wave",
+    "Lightning Shield",
+    "Mana Spring Totem",
+    "Mount",
+    "Purge",
+    "Searing Totem",
+    "Stormstrike",
+    "Strength of Earth Totem",
+    "Water Breathing",
+    "Water Walking",
+    "Windfury Totem",
+    "Windfury Weapon"
+  ]
+}
