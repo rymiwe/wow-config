@@ -14,6 +14,13 @@
 --  10. RET "retribution" becomes "shockadin", the FLB cache is cleared and Refresh("flb") runs;
 --  11. a map that already says "shockadin" is left alone, with no clear or refresh;
 --  12. missing CheapUpgrades, FLBLink, SPEC or PALADIN is a quiet no-op.
+-- And the Details! window 1 placement next to the ElvUI minimap (screens modelled in UIParent units):
+--  13. BLD 4K @ 0.4: full width, right edge 38 left of the minimap, bottom level with it; login retries at 0/1/3 s;
+--  14. IBP 1080p @ 0.71: width clamped to the room left; back on BLD the saved base width returns;
+--  15. Steam Deck 1280x800 @ 0.96: stacked 8 above the tallest bar in the way, clear of the Zygor viewer;
+--  16. in combat nothing moves until PLAYER_REGEN_ENABLED;
+--  17. /cs details off stops it, /cs details on starts it again, /cs details places it now;
+--  18. no Details!, no window 1, no baseframe or no minimap is a quiet no-op.
 local DIR = (arg and arg[0] or ""):match("^(.*)[/\\][^/\\]*$") or "."
 local ADDON = DIR .. "/../_forever_/Interface/AddOns/ConfigSync/"
 
@@ -30,9 +37,13 @@ end
 -- ---------------------------------------------------------------------------------------------------------------
 -- Mock game
 -- ---------------------------------------------------------------------------------------------------------------
-local chat, frames, timers, disabled, clock
+local chat, frames, timers, delays, disabled, clock
 local installed = {}
 local inCombat = false
+local scene -- when set, resetGame calls it to build the screen's frames (Details! tests)
+local SCENE_GLOBALS = {
+	"Details", "ElvUI_MinimapHolder", "Minimap", "ZygorGuidesViewerFrame", "ElvAB_4", "ElvAB_5", "ElvAB_9", "ElvAB_10",
+}
 
 -- TrinketManager's bar frame: records every point it is given.
 local function mockBar()
@@ -46,12 +57,17 @@ local function mockBar()
 end
 
 local function resetGame()
-	chat, frames, timers, disabled = {}, {}, {}, {}
+	chat, frames, timers, delays, disabled = {}, {}, {}, {}, {}
 	clock = clock or 1797000000
 	_G.print = function(msg) chat[#chat + 1] = tostring(msg) end
 	_G.time = function() clock = clock + 60; return clock end
 	_G.SlashCmdList = {}
-	_G.C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
+	_G.C_Timer = {
+		After = function(delay, fn)
+			timers[#timers + 1] = fn
+			delays[#delays + 1] = delay
+		end,
+	}
 	_G.CreateFrame = function()
 		local f = { events = {} }
 		function f:RegisterEvent(e) self.events[e] = true end
@@ -70,6 +86,8 @@ local function resetGame()
 	_G.UIParent = { name = "UIParent" }
 	_G.InCombatLockdown = function() return inCombat end
 	_G.TrinketManagerBar = mockBar()
+	for _, name in ipairs(SCENE_GLOBALS) do _G[name] = nil end
+	if scene then scene() end
 end
 
 local function fire(event)
@@ -94,6 +112,13 @@ local function tocFiles()
 	return files
 end
 
+-- Runs the timers queued so far (not the ones they queue).
+local function runTimers()
+	local pending = timers
+	timers = {}
+	for _, fn in ipairs(pending) do fn() end
+end
+
 -- One login (or /reload): load every file listed in the .toc, fire PLAYER_LOGIN, run the next-frame timers.
 local function login()
 	resetGame()
@@ -102,9 +127,7 @@ local function login()
 		assert(loadfile(ADDON .. file))("ConfigSync", ns)
 	end
 	fire("PLAYER_LOGIN")
-	local pending = timers
-	timers = {}
-	for _, fn in ipairs(pending) do fn() end
+	runTimers()
 	return ns
 end
 
@@ -371,6 +394,287 @@ run("12 CheapUpgrades missing", function()
 	check(ns.remapCheapUpgradesPaladin() == false, "missing: no PALADIN returns false")
 	check(cu.clears == 0 and #cu.refreshes == 0, "missing: no PALADIN means no clear or refresh")
 	_G.CheapUpgrades = nil
+end)
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Details! window 1 placement
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- A frame with a rectangle in its own units and an effective scale. SetPoint against UIParent's BOTTOMRIGHT moves
+-- the rectangle the way WoW does: offsets are in the frame's own units.
+local function mockFrame(left, bottom, w, h, es, shown)
+	local fr = { l = left, b = bottom, w = w, h = h, es = es, shown = shown ~= false, points = {}, widths = {} }
+	function fr:GetLeft() return self.l end
+	function fr:GetRight() return self.l + self.w end
+	function fr:GetBottom() return self.b end
+	function fr:GetTop() return self.b + self.h end
+	function fr:GetWidth() return self.w end
+	function fr:GetHeight() return self.h end
+	function fr:GetEffectiveScale() return self.es end
+	function fr:IsShown() return self.shown end
+	function fr:SetWidth(v)
+		self.w = v
+		self.widths[#self.widths + 1] = v
+	end
+	function fr:ClearAllPoints() self.points = {} end
+	function fr:SetPoint(point, rel, relPoint, x, y)
+		self.points[#self.points + 1] = { point, rel, relPoint, x, y }
+		assert(point == "BOTTOMRIGHT" and relPoint == "BOTTOMRIGHT", "mock resolves BOTTOMRIGHT only")
+		local rightEff = rel:GetRight() * rel.es + x * self.es
+		local bottomEff = rel:GetBottom() * rel.es + y * self.es
+		self.l = rightEff / self.es - self.w
+		self.b = bottomEff / self.es
+	end
+	return fr
+end
+
+-- Details! window 1, kept across logins like Details! keeps it in its SavedVariables. Window scale 0.9, so the
+-- frame's effective scale differs from UIParent's and every conversion is exercised.
+local DETAILS_SCALE, DETAILS_W, DETAILS_H = 0.9, 300, 150
+local win
+
+local function newDetailsWindow()
+	win = { reajusta = 0, saves = 0 }
+	win.baseframe = mockFrame(0, 0, DETAILS_W, DETAILS_H, DETAILS_SCALE)
+	function win:ReajustaGump() self.reajusta = self.reajusta + 1 end
+	function win:SaveMainWindowPosition() self.saves = self.saves + 1 end
+end
+
+-- A screen in UIParent units: the minimap holder at BOTTOMRIGHT -4, 49 (228 with border), the right-hand bars from
+-- KeyKit's layout (6 buttons, 234 x 75, centred 255 and 510 right of centre), the TrinketManager bar at
+-- BOTTOM 424, 48, and an optional Zygor viewer 4 above the minimap's top right.
+local SCREENS = {
+	BLD = { us = 0.4, w = 768 * 16 / 9 / 0.4, h = 768 / 0.4, bars = { 4, 5, 9, 10 } },
+	IBP = { us = 0.71, w = 768 * 16 / 9 / 0.71, h = 768 / 0.71, bars = { 4, 5 } },
+	Deck = { us = 0.96, w = 1280, h = 800, bars = { 4, 5 } },
+}
+local BAR_X = { [4] = 255, [5] = 255, [9] = 510, [10] = 510 }
+local BAR_Y = { [4] = 130, [5] = 52, [9] = 130, [10] = 52 }
+
+local function useScreen(name, opts)
+	opts = opts or {}
+	local sc = SCREENS[name]
+	scene = function()
+		local us, mid = sc.us, sc.w / 2
+		_G.UIParent = mockFrame(0, 0, sc.w, sc.h, us)
+		_G.UIParent.name = "UIParent"
+		local holder = mockFrame(sc.w - 4 - 228, 49, 228, 228, us)
+		if opts.minimapOnly then _G.Minimap = holder else _G.ElvUI_MinimapHolder = holder end
+		for _, n in ipairs(sc.bars) do
+			_G["ElvAB_" .. n] = mockFrame(mid + BAR_X[n] - 117, BAR_Y[n], 234, 75, us)
+		end
+		_G.TrinketManagerBar = mockFrame(mid + 424 - 40, 48, 80, 40, us)
+		if opts.zygor then
+			_G.ZygorGuidesViewerFrame = mockFrame(holder:GetRight() - 330, holder:GetTop() + 4, 330, 300, us,
+				opts.zygor ~= "hidden")
+		end
+		_G.Details = { GetWindow = function(_, id) if id == 1 then return win end end }
+		_G.ElvAB_9 = _G.ElvAB_9 or mockFrame(mid + 393, 130, 234, 75, us, false) -- hidden on narrow screens
+	end
+	return sc
+end
+
+local function near(a, b) return math.abs(a - b) < 1e-6 end
+
+-- The window's edges in UIParent units.
+local function windowRect(sc)
+	local f, k = win.baseframe, win.baseframe.es / sc.us
+	return { left = f:GetLeft() * k, right = f:GetRight() * k, bottom = f:GetBottom() * k, top = f:GetTop() * k,
+		width = f:GetWidth() }
+end
+
+local function minimapLeft(sc) return sc.w - 4 - 228 end
+
+local function hasDelay(d)
+	for _, v in ipairs(delays) do
+		if v == d then return true end
+	end
+	return false
+end
+
+run("13 BLD 4K: full width beside the minimap", function()
+	liveSaves()
+	inCombat = false
+	_G.ConfigSyncDB = nil
+	newDetailsWindow()
+	local sc = useScreen("BLD")
+	local ns = login()
+	check(hasDelay(0) and hasDelay(1) and hasDelay(3), "BLD: PLAYER_LOGIN schedules placement at 0, 1 and 3 s")
+	local r = windowRect(sc)
+	check(near(r.width, DETAILS_W), "BLD: full base width kept")
+	check(#win.baseframe.widths == 0 and win.reajusta == 0, "BLD: no resize, so no ReajustaGump")
+	check(near(r.right, minimapLeft(sc) - 38), "BLD: right edge 38 UIParent units left of the minimap")
+	check(near(r.bottom, 49), "BLD: bottom level with the minimap bottom")
+	local p = win.baseframe.points[1]
+	check(#win.baseframe.points == 1 and p[1] == "BOTTOMRIGHT" and p[2] == UIParent and p[3] == "BOTTOMRIGHT",
+		"BLD: one BOTTOMRIGHT, UIParent, BOTTOMRIGHT point")
+	check(near(p[4], (minimapLeft(sc) - 38 - sc.w) * sc.us / win.baseframe.es), "BLD: x offset in window units")
+	check(near(p[5], 49 * sc.us / win.baseframe.es), "BLD: y offset in window units")
+	check(win.saves == 3, "BLD: SaveMainWindowPosition after each of the 3 login placements")
+	check(ConfigSyncDB.detailsBaseWidth == DETAILS_W, "BLD: base width saved on first read")
+	check(ns.placeDetailsWindow() == "placed", "BLD: reports placed")
+	_G.ElvUI_MinimapHolder = nil
+	_G.Minimap = mockFrame(sc.w - 232, 49, 228, 228, sc.us)
+	check(ns.placeDetailsWindow() == "placed", "BLD: falls back to Minimap without ElvUI_MinimapHolder")
+	check(near(windowRect(sc).right, minimapLeft(sc) - 38), "BLD: Minimap fallback gives the same edge")
+end)
+
+run("14 IBP 1080p: clamped, then BLD restores the base width", function()
+	liveSaves()
+	inCombat = false
+	local sc = useScreen("IBP")
+	local ns = login()
+	local right = minimapLeft(sc) - 38
+	local tmRight = sc.w / 2 + 424 + 40
+	local want = (right - (tmRight + 8)) * sc.us / win.baseframe.es
+	local r = windowRect(sc)
+	check(want < DETAILS_W and want >= 160, "IBP: the screen leaves less than the base width (" .. want .. ")")
+	check(near(r.width, want), "IBP: width clamped to the room right of the TrinketManager bar")
+	check(near(r.left, tmRight + 8), "IBP: left edge 8 right of the TrinketManager bar")
+	check(near(r.right, right) and near(r.bottom, 49), "IBP: still beside the minimap, level with its bottom")
+	check(win.reajusta == 1, "IBP: ReajustaGump once after the resize (later passes keep the width)")
+	check(ConfigSyncDB.detailsBaseWidth == DETAILS_W, "IBP: saved base width not shrunk")
+	check(ns.placeDetailsWindow() == "placed", "IBP: reports placed")
+
+	-- Back on BLD after a /reload: Details! restores the clamped width, ConfigSync widens it again.
+	sc = useScreen("BLD")
+	login()
+	check(near(windowRect(sc).width, DETAILS_W), "back on BLD: full base width restored")
+	check(win.reajusta == 2, "back on BLD: ReajustaGump after widening")
+
+	-- And without a reload: a display change is debounced into one placement 0.1 s later.
+	sc = useScreen("IBP")
+	scene()
+	fire("DISPLAY_SIZE_CHANGED")
+	fire("UI_SCALE_CHANGED")
+	fire("DISPLAY_SIZE_CHANGED")
+	check(#timers == 1 and delays[#delays] == 0.1, "display change: one placement queued 0.1 s later")
+	runTimers()
+	check(near(windowRect(sc).width, want), "display change: clamped on IBP")
+	fire("UI_SCALE_CHANGED")
+	check(#timers == 1, "display change: a later event queues again")
+	runTimers()
+end)
+
+run("15 Steam Deck: stacked above the bars, clear of Zygor", function()
+	liveSaves()
+	inCombat = false
+	newDetailsWindow()
+	_G.ConfigSyncDB = nil
+	local sc = useScreen("Deck")
+	local ns = login()
+	local ab4Top = BAR_Y[4] + 75
+	local r = windowRect(sc)
+	check(near(r.bottom, ab4Top + 8), "Deck: bottom 8 above ElvAB_4's top (" .. r.bottom .. ")")
+	check(near(r.bottom, 213), "Deck: that is y = 213")
+	check(near(r.right, minimapLeft(sc) - 38), "Deck: right edge still 38 left of the minimap without Zygor")
+	check(near(r.width, DETAILS_W), "Deck: full width once above the bars")
+	check(ns.placeDetailsWindow() == "stacked", "Deck: reports stacked")
+
+	sc = useScreen("Deck", { zygor = true })
+	local ns2 = login()
+	local zygor = ZygorGuidesViewerFrame
+	r = windowRect(sc)
+	check(near(r.right, zygor:GetLeft() - 8), "Deck + Zygor: right edge 8 left of the Zygor viewer")
+	check(near(r.bottom, 213), "Deck + Zygor: still stacked at y = 213")
+	check(ns2.placeDetailsWindow() == "stacked", "Deck + Zygor: reports stacked")
+
+	sc = useScreen("Deck", { zygor = "hidden" })
+	login()
+	check(near(windowRect(sc).right, minimapLeft(sc) - 38), "Deck + hidden Zygor: Zygor ignored")
+
+	-- Zygor above the stacked band does not push the window left.
+	sc = useScreen("Deck", { zygor = true })
+	resetGame()
+	ZygorGuidesViewerFrame.b = 600
+	check(ns2.placeDetailsWindow() == "stacked", "Deck + high Zygor: stacked")
+	check(near(windowRect(sc).right, minimapLeft(sc) - 38), "Deck + high Zygor: no Zygor clearance")
+	scene = nil
+end)
+
+run("16 combat defers the placement", function()
+	liveSaves()
+	newDetailsWindow()
+	_G.ConfigSyncDB = nil
+	local sc = useScreen("BLD")
+	inCombat = true
+	local ns = login()
+	check(#win.baseframe.points == 0 and #win.baseframe.widths == 0 and win.saves == 0, "combat: nothing moves")
+	check(ns.placeDetailsWindow() == "deferred", "combat: reports deferred")
+	inCombat = false
+	fire("PLAYER_REGEN_ENABLED")
+	check(#win.baseframe.points == 1 and win.saves == 1, "combat: placed once on PLAYER_REGEN_ENABLED")
+	check(near(windowRect(sc).right, minimapLeft(sc) - 38), "combat: placed beside the minimap")
+	fire("PLAYER_REGEN_ENABLED")
+	check(win.saves == 1, "combat: a later PLAYER_REGEN_ENABLED does not place again")
+	check(ns.flushDetailsWindow() == nil, "combat: nothing left to flush")
+	scene = nil
+end)
+
+run("17 /cs details on|off", function()
+	liveSaves()
+	inCombat = false
+	newDetailsWindow()
+	local sc = useScreen("BLD")
+	local ns = login()
+	local saves = win.saves
+	chat = {}
+	SlashCmdList.CONFIGSYNC("details off")
+	check(ConfigSyncDB.dynamicDetails == false, "off: ConfigSyncDB.dynamicDetails == false")
+	check(chatHas("placement off"), "off: chat confirms")
+	check(ns.placeDetailsWindow() == nil and win.saves == saves, "off: placement does nothing")
+	login()
+	fire("DISPLAY_SIZE_CHANGED")
+	runTimers()
+	check(win.saves == saves, "off: login and display changes do not move it")
+	chat = {}
+	SlashCmdList.CONFIGSYNC("details")
+	check(win.saves == saves and chatHas("placement is off"), "off: /cs details says it is off")
+	win.baseframe.l = 5
+	chat = {}
+	SlashCmdList.CONFIGSYNC("details on")
+	check(ConfigSyncDB.dynamicDetails == true, "on: ConfigSyncDB.dynamicDetails == true")
+	check(win.saves == saves + 1 and near(windowRect(sc).right, minimapLeft(sc) - 38), "on: placed straight away")
+	check(chatHas("placed next to the minimap"), "on: chat confirms")
+	win.baseframe.l = 5
+	SlashCmdList.CONFIGSYNC("details")
+	check(win.saves == saves + 2 and near(windowRect(sc).right, minimapLeft(sc) - 38), "/cs details: re-snaps now")
+	inCombat = true
+	chat = {}
+	SlashCmdList.CONFIGSYNC("details")
+	check(chatHas("after combat"), "/cs details in combat: says it waits for combat to end")
+	inCombat = false
+	fire("PLAYER_REGEN_ENABLED")
+	check(win.saves == saves + 3, "/cs details in combat: placed after combat")
+	chat = {}
+	SlashCmdList.CONFIGSYNC("help")
+	check(chatHas("/cs details [on|off]"), "help line lists /cs details")
+	scene = nil
+end)
+
+run("18 missing Details!, window or minimap", function()
+	liveSaves()
+	inCombat = false
+	_G.ConfigSyncDB = nil
+	local ns = login()
+	check(ns.placeDetailsWindow() == nil, "no Details!: nil")
+	newDetailsWindow()
+	useScreen("BLD")
+	scene()
+	_G.Details = { GetWindow = function() return nil end }
+	check(ns.placeDetailsWindow() == nil, "no window 1: nil")
+	_G.Details = { GetWindow = function() return {} end }
+	check(ns.placeDetailsWindow() == nil, "no baseframe: nil")
+	_G.Details = { GetWindow = function() return win end }
+	_G.ElvUI_MinimapHolder = nil
+	check(ns.placeDetailsWindow() == nil, "no minimap: nil")
+	_G.Minimap = mockFrame(0, 0, 10, 10, 1)
+	function Minimap.GetLeft() return nil end
+	check(ns.placeDetailsWindow() == nil, "minimap without a rect: nil")
+	check(#win.baseframe.points == 0 and win.saves == 0, "missing pieces: window untouched")
+	check(ConfigSyncDB.detailsBaseWidth == nil, "missing pieces: no base width saved")
+	scene = nil
+	resetGame()
 end)
 
 say(string.format("test-config-sync: %d checks, %d failed", checks, failures))
