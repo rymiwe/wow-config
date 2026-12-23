@@ -1948,7 +1948,7 @@ paladin:
         "`": "Hammer of Justice"
         "C": "Purify"
       10:
-        "Shift T": "Blessing of Protection"
+        "Shift 5": "Blessing of Protection"
         "Alt R": "Lay on Hands"
         "Alt X": "Righteous Fury"
       12:
@@ -1978,7 +1978,7 @@ paladin:
       46:
         "Shift X": "Blessing of Sacrifice"
       50:
-        "Shift 5": "Holy Wrath"
+        "Shift T": "Holy Wrath"
       57:
         "Shift E": "Light's Vigil"
     at_60:
@@ -1992,12 +1992,12 @@ paladin:
       "R": "Consecration"
       "T": "Exorcism"
       "`": "Hammer of Justice"
-      "Shift 5": "Holy Wrath"
+      "Shift 5": "Blessing of Protection"
       "Shift E": "Light's Vigil"
       "Shift F": "Holy Light"
       "Shift G": "Divine Shield"
       "Shift R": "Divine Favor"
-      "Shift T": "Blessing of Protection"
+      "Shift T": "Holy Wrath"
       "Shift X": "Blessing of Sacrifice"
       "Alt B": "Divine Intervention"
       "Alt F": "Blessing of Freedom"
@@ -2020,7 +2020,7 @@ paladin:
         "`": "Hammer of Justice"
         "C": "Purify"
       10:
-        "Shift T": "Blessing of Protection"
+        "Shift 5": "Blessing of Protection"
         "Alt R": "Lay on Hands"
         "Alt X": "Righteous Fury"
       12:
@@ -2048,7 +2048,7 @@ paladin:
       46:
         "Shift X": "Blessing of Sacrifice"
       50:
-        "Shift 5": "Holy Wrath"
+        "Shift T": "Holy Wrath"
     at_60:
       "4": "Hammer of Wrath"
       "C": "Cleanse"
@@ -2059,10 +2059,10 @@ paladin:
       "T": "Exorcism"
       "`": "Hammer of Justice"
       "Shift `": "Repentance"
-      "Shift 5": "Holy Wrath"
+      "Shift 5": "Blessing of Protection"
       "Shift F": "Holy Light"
       "Shift G": "Divine Shield"
-      "Shift T": "Blessing of Protection"
+      "Shift T": "Holy Wrath"
       "Shift X": "Blessing of Sacrifice"
       "Alt B": "Divine Intervention"
       "Alt F": "Blessing of Freedom"
@@ -2086,7 +2086,7 @@ paladin:
         "`": "Hammer of Justice"
         "C": "Purify"
       10:
-        "Shift T": "Blessing of Protection"
+        "Shift 5": "Blessing of Protection"
         "Alt R": "Lay on Hands"
         "Alt X": "Righteous Fury"
       12:
@@ -2117,7 +2117,7 @@ paladin:
       46:
         "Shift X": "Blessing of Sacrifice"
       50:
-        "Shift 5": "Holy Wrath"
+        "Shift T": "Holy Wrath"
     at_60:
       "1": "Hammer of the Righteous"
       "2": "Holy Shield"
@@ -2129,12 +2129,12 @@ paladin:
       "R": "Consecration"
       "T": "Exorcism"
       "`": "Hammer of Justice"
-      "Shift 5": "Holy Wrath"
+      "Shift 5": "Blessing of Protection"
       "Shift F": "Holy Light"
       "Shift G": "Divine Shield"
       "Shift Q": "Swift Judgement"
       "Shift R": "Templar's Bulwark"
-      "Shift T": "Blessing of Protection"
+      "Shift T": "Holy Wrath"
       "Shift X": "Blessing of Sacrifice"
       "Alt B": "Divine Intervention"
       "Alt F": "Blessing of Freedom"

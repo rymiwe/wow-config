@@ -62,6 +62,12 @@
       "role": "heal"
     },
     {
+      "key": "5",
+      "mod": "shift",
+      "action": "Blessing of Protection",
+      "role": "buff"
+    },
+    {
       "key": "Q",
       "mod": "shift",
       "action": "Swift Judgement",
@@ -72,12 +78,6 @@
       "mod": "shift",
       "action": "Templar's Bulwark",
       "role": "rotation"
-    },
-    {
-      "key": "T",
-      "mod": "shift",
-      "action": "Blessing of Protection",
-      "role": "buff"
     },
     {
       "key": "F",
