@@ -109,9 +109,9 @@ end
 local function MountZBody(mount)
   if not mount then return nil end
   if ZSafe() then
-    return "#showtooltip\n/use " .. mount
+    return "#showtooltip " .. mount .. "\n/use " .. mount
   end
-  return "#showtooltip\n/cast [nomounted,outdoors,nocombat] " .. mount .. "\n/dismount [mounted]"
+  return "#showtooltip " .. mount .. "\n/cast [nomounted,outdoors,nocombat] " .. mount .. "\n/dismount [mounted]"
 end
 
 local function MouseoverBody(spell)

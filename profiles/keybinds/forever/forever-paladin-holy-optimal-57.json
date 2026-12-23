@@ -82,8 +82,8 @@
     {
       "key": "5",
       "mod": "shift",
-      "action": "Holy Wrath",
-      "role": "rotation"
+      "action": "Blessing of Protection",
+      "role": "buff"
     },
     {
       "key": "E",
@@ -100,8 +100,8 @@
     {
       "key": "T",
       "mod": "shift",
-      "action": "Blessing of Protection",
-      "role": "buff"
+      "action": "Holy Wrath",
+      "role": "rotation"
     },
     {
       "key": "F",

@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-holy-optimal-10",
   "title": "Holy Optimal paladin, level 10-11",
-  "subtitle": "New at 10: Shift-T Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury",
-  "summary": "Holy Optimal paladin keys as of level 10. New: Shift-T Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury.",
+  "subtitle": "New at 10: Shift-5 Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury",
+  "summary": "Holy Optimal paladin keys as of level 10. New: Shift-5 Blessing of Protection, Alt-R Lay on Hands, Alt-X Righteous Fury.",
   "class": "paladin",
   "level": 10,
   "levels": "10-11",
@@ -44,7 +44,7 @@
       "role": "heal"
     },
     {
-      "key": "T",
+      "key": "5",
       "mod": "shift",
       "action": "Blessing of Protection",
       "role": "buff"

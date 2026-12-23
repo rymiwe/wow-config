@@ -44,7 +44,7 @@ EXPECTED_41 = {
     ("shift", "`"): "Repentance",
     ("shift", "F"): "Holy Light",
     ("shift", "G"): "Divine Shield",
-    ("shift", "T"): "Blessing of Protection",
+    ("shift", "5"): "Blessing of Protection",
     ("alt", "B"): "Divine Intervention",
     ("alt", "F"): "Blessing of Freedom",
     ("alt", "H"): "Hearthstone",
@@ -56,7 +56,7 @@ EXPECTED_41 = {
 }
 # Keys the spec lists as empty for Ret Optimal at 41.
 EMPTY_41 = [(None, "1"), (None, "2"), (None, "3"), (None, "4"), (None, "G"), (None, "V"), (None, "5"),
-            ("shift", "E"), ("shift", "R"), ("shift", "Q")]
+            ("shift", "E"), ("shift", "R"), ("shift", "Q"), ("shift", "T")]
 
 
 def fail(msg: str) -> None:

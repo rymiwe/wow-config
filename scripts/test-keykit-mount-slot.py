@@ -26,6 +26,11 @@ Runs the real KeyKit Lua files in a stubbed WoW API (Lua 5.1) and asserts:
      Charger, then Summon Warhorse, then the Mount Journal.
   8. Ret Optimal 42 and Protection Optimal 40 Apply create the per-character
      KK_ZPAL mount macro and put it on plain Z.
+  9. KeyKit 1.47 (fail-first on 1.46): KK_ZPAL's #showtooltip names the mount.
+     A bare #showtooltip reads the next /cast's [nomounted,outdoors,nocombat],
+     so Z showed a red ? when mounted, indoors or in combat. A KK_ZPAL saved
+     with the 1.46 body is edited in place (never re-created) by Apply, by the
+     level-up refresh, and by /kk zsafe on (whose body names the mount too).
 """
 from __future__ import annotations
 
@@ -471,7 +476,7 @@ check(ns.Macros.MountName() == "Mount 1111",
 ----------------------------------------------------------------
 know("Summon Warhorse")
 know("Summon Charger")
-local zpalBody = "#showtooltip\n/cast [nomounted,outdoors,nocombat] Summon Charger\n/dismount [mounted]"
+local zpalBody = "#showtooltip Summon Charger\n/cast [nomounted,outdoors,nocombat] Summon Charger\n/dismount [mounted]"
 for _, id in ipairs({ "forever-paladin-retribution-optimal-42", "forever-paladin-protection-optimal-40" }) do
   actions[32] = nil
   apply(id)
@@ -487,6 +492,44 @@ end
 local zpalCreates = 0
 for _, c in ipairs(createLog) do if c.name == "KK_ZPAL" then zpalCreates = zpalCreates + 1 end end
 check(zpalCreates == 1, "8: KK_ZPAL must be created once and edited after, created " .. zpalCreates .. " times")
+
+----------------------------------------------------------------
+-- 9. KeyKit 1.47: #showtooltip names the mount. A KK_ZPAL saved with the
+--    1.46 body is edited in place by Apply, level-up and /kk zsafe.
+----------------------------------------------------------------
+local oldZpal = "#showtooltip\n/cast [nomounted,outdoors,nocombat] Summon Charger\n/dismount [mounted]"
+local zsafeBody = "#showtooltip Summon Charger\n/use Summon Charger"
+local function zpal()
+  local idx = GetMacroIndexByName("KK_ZPAL")
+  return idx and idx > 0 and macros[idx] or nil
+end
+check(zpal() ~= nil, "9: KK_ZPAL must exist after section 8")
+if zpal() then
+  zpal().body = oldZpal
+  apply("forever-paladin-retribution-optimal-42")
+  io.stdout:write("9a Apply over a 1.46 KK_ZPAL: body = " .. string.format("%q", zpal().body) .. "\n")
+  check(zpal().body == zpalBody, "9a: Apply must rewrite a 1.46 KK_ZPAL, got " .. tostring(zpal().body))
+
+  local autoWas = KeyKitCharDB.autoApply
+  KeyKitCharDB.autoApply = false   -- only the Macros.lua level-up refresh may touch KK_ZPAL here
+  zpal().body = oldZpal
+  fire("PLAYER_LEVEL_UP")
+  FlushTimers()
+  io.stdout:write("9b PLAYER_LEVEL_UP over a 1.46 KK_ZPAL: body = " .. string.format("%q", zpal().body) .. "\n")
+  check(zpal().body == zpalBody, "9b: level-up refresh must rewrite a 1.46 KK_ZPAL, got " .. tostring(zpal().body))
+
+  zpal().body = "#showtooltip\n/use Summon Charger"
+  SlashCmdList.KEYKIT("zsafe on")
+  io.stdout:write("9c /kk zsafe on: body = " .. string.format("%q", zpal().body) .. "\n")
+  check(zpal().body == zsafeBody, "9c: zsafe body must name the mount in #showtooltip, got " .. tostring(zpal().body))
+  SlashCmdList.KEYKIT("zsafe off")
+  check(zpal().body == zpalBody, "9c: zsafe off must restore the default body, got " .. tostring(zpal().body))
+  KeyKitCharDB.autoApply = autoWas
+  clickUndo()
+end
+local zpalCreates9 = 0
+for _, c in ipairs(createLog) do if c.name == "KK_ZPAL" then zpalCreates9 = zpalCreates9 + 1 end end
+check(zpalCreates9 == 1, "9: KK_ZPAL must be edited in place, never re-created; created " .. zpalCreates9 .. " times")
 
 if failures > 0 then os.exit(1) end
 io.stdout:write("harness: ok\n")

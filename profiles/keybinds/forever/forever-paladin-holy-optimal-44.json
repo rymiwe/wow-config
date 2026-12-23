@@ -80,15 +80,15 @@
       "role": "heal"
     },
     {
-      "key": "R",
+      "key": "5",
       "mod": "shift",
-      "action": "Divine Favor",
+      "action": "Blessing of Protection",
       "role": "buff"
     },
     {
-      "key": "T",
+      "key": "R",
       "mod": "shift",
-      "action": "Blessing of Protection",
+      "action": "Divine Favor",
       "role": "buff"
     },
     {

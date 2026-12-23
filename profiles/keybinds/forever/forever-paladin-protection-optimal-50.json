@@ -1,8 +1,8 @@
 {
   "id": "forever-paladin-protection-optimal-50",
   "title": "Protection Optimal paladin, level 50-60",
-  "subtitle": "New at 50: Shift-5 Holy Wrath",
-  "summary": "Protection Optimal paladin keys as of level 50. New: Shift-5 Holy Wrath.",
+  "subtitle": "New at 50: Shift-T Holy Wrath",
+  "summary": "Protection Optimal paladin keys as of level 50. New: Shift-T Holy Wrath.",
   "class": "paladin",
   "level": 50,
   "levels": "50-60",
@@ -88,8 +88,8 @@
     {
       "key": "5",
       "mod": "shift",
-      "action": "Holy Wrath",
-      "role": "rotation"
+      "action": "Blessing of Protection",
+      "role": "buff"
     },
     {
       "key": "Q",
@@ -106,8 +106,8 @@
     {
       "key": "T",
       "mod": "shift",
-      "action": "Blessing of Protection",
-      "role": "buff"
+      "action": "Holy Wrath",
+      "role": "rotation"
     },
     {
       "key": "F",
