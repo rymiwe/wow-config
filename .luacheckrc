@@ -111,12 +111,16 @@ globals = {
 -- ConfigSync (_forever_/Interface/AddOns/ConfigSync) and its plain-Lua test.
 files["_forever_/Interface/AddOns/ConfigSync"] = {
   globals = { "ConfigSyncDB", "SLASH_CONFIGSYNC1", "SLASH_CONFIGSYNC2", "TrinketManagerDB", "CheapUpgrades" },
-  read_globals = { "DisableAddOn", "GetAddOnInfo", "time", "date", "TrinketManagerBar" },
+  read_globals = {
+    "DisableAddOn", "GetAddOnInfo", "time", "date", "TrinketManagerBar",
+    "Details", "ElvUI_MinimapHolder", "Minimap", "ZygorGuidesViewerFrame", "ElvAB_4", "ElvAB_5", "ElvAB_9", "ElvAB_10",
+  },
 }
 files["scripts/test-config-sync.lua"] = {
   globals = {
     "print", "time", "SlashCmdList", "C_Timer", "CreateFrame", "C_AddOns",
     "ConfigSyncDB", "CheapUpgradesDB", "AIQuestHelperDB", "TradeSkillMasterDB",
     "TrinketManagerDB", "TrinketManagerBar", "CheapUpgrades",
+    "Details", "ElvUI_MinimapHolder", "Minimap", "ZygorGuidesViewerFrame", "ElvAB_4", "ElvAB_5", "ElvAB_9", "ElvAB_10",
   },
 }

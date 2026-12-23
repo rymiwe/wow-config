@@ -4,7 +4,9 @@
 -- records a patch in ConfigSyncDB.applied only when every step ran without error, so a later manual change in
 -- game is never overwritten. On every login it also gives TrinketManager characters with no saved bar position a
 -- default one (see placeTrinketManagerBar) and points CheapUpgrades' Paladin RET spec at FLB's shockadin weights
--- (see remapCheapUpgradesPaladin). Everything above the "WoW glue" section runs under plain `lua` for the tests.
+-- (see remapCheapUpgradesPaladin). On login and on every display size or UI scale change it moves Details! window 1
+-- next to the ElvUI minimap for the current screen (see placeDetailsWindow). Everything above the "WoW glue"
+-- section runs under plain `lua` for the tests.
 local _, ns = ...
 ns = ns or {}
 
@@ -182,8 +184,10 @@ function ns.slash(msg)
 		if ns.runPending() == 0 then say("nothing pending.") end
 	elseif cmd == "reapply" and tonumber(arg) then
 		ns.reapply(tonumber(arg))
+	elseif cmd == "details" then
+		ns.detailsSlash(arg:lower())
 	else
-		say("/cs status | /cs run | /cs reapply <id>")
+		say("/cs status | /cs run | /cs reapply <id> | /cs details [on|off]")
 	end
 end
 
@@ -258,6 +262,134 @@ function ns.remapCheapUpgradesPaladin()
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Details! window 1 placement (every login, display size change and UI scale change)
+-- ---------------------------------------------------------------------------------------------------------------
+
+-- Details! saves window 1 as fixed offsets from UIParent and never re-reads them when the display or the UI scale
+-- changes, so after moving between a 4K screen, a 1080p screen and a Steam Deck it sits under the ElvUI minimap.
+-- This puts its bottom right corner DETAILS_MINIMAP_GAP left of the minimap (clear of the buttons on the minimap's
+-- left edge), level with the minimap's bottom, and narrows it to the room right of the right-hand bars. When that
+-- room is under DETAILS_MIN_W it stacks the window above those bars instead, clear of the Zygor viewer. All edges
+-- are compared in effective (screen) units, since the frames involved can have different scales.
+local DETAILS_MINIMAP_GAP = 38 -- UIParent units
+local DETAILS_GAP = 8 -- UIParent units
+local DETAILS_MIN_W = 160 -- Details! window units
+local DETAILS_OBSTACLES = { "TrinketManagerBar", "ElvAB_4", "ElvAB_5", "ElvAB_9", "ElvAB_10" }
+
+local detailsPending = false
+
+local function shownFrame(name)
+	local f = _G[name]
+	if type(f) == "table" and f.IsShown and f:IsShown() and f:GetLeft() and f:GetBottom() then return f end
+end
+
+-- For the shown obstacles that start left of `right` and overlap the band [bottom, top] (effective units): the
+-- rightmost right edge and the highest top. Both nil when no obstacle is in the band.
+local function obstaclesIn(bottom, top, right)
+	local edge, highest
+	for _, name in ipairs(DETAILS_OBSTACLES) do
+		local o = shownFrame(name)
+		if o then
+			local s = o:GetEffectiveScale()
+			local oBottom, oTop = o:GetBottom() * s, o:GetTop() * s
+			if o:GetLeft() * s < right and oBottom < top and oTop > bottom then
+				edge = math.max(edge or -math.huge, o:GetRight() * s)
+				highest = math.max(highest or -math.huge, oTop)
+			end
+		end
+	end
+	return edge, highest
+end
+
+-- Width (in the window's units) from the nearest obstacle in the band, or the screen's left edge, to `right`.
+local function roomLeftOf(right, bottom, height, us, fs)
+	local edge, highest = obstaclesIn(bottom, bottom + height, right)
+	local limit = (edge or UIParent:GetLeft() * us) + DETAILS_GAP * us
+	return (right - limit) / fs, highest
+end
+
+-- Moves Details! window 1 next to the minimap for the current screen and saves it Details!' own way. Returns
+-- "placed", "stacked" (the narrow-screen fallback), "deferred" (in combat; runs on PLAYER_REGEN_ENABLED), or nil
+-- when it is turned off or a frame it needs is missing.
+function ns.placeDetailsWindow()
+	local saved = db()
+	if saved.dynamicDetails == false then return nil end
+	if type(Details) ~= "table" or type(Details.GetWindow) ~= "function" then return nil end
+	local win = Details:GetWindow(1)
+	local f = type(win) == "table" and win.baseframe or nil
+	if not f then return nil end
+	if InCombatLockdown and InCombatLockdown() then
+		detailsPending = true
+		return "deferred"
+	end
+	local holder = ElvUI_MinimapHolder or Minimap
+	if not holder or not holder:GetLeft() or not holder:GetBottom() then return nil end
+
+	-- The width the window had before this ever clamped it, so a narrow screen never shrinks it for good.
+	if type(saved.detailsBaseWidth) ~= "number" then saved.detailsBaseWidth = f:GetWidth() end
+	local baseWidth = saved.detailsBaseWidth
+
+	local us, hs, fs = UIParent:GetEffectiveScale(), holder:GetEffectiveScale(), f:GetEffectiveScale()
+	local minimapLeft = holder:GetLeft() * hs
+	local right = minimapLeft - DETAILS_MINIMAP_GAP * us
+	local bottom = holder:GetBottom() * hs
+	local height = f:GetHeight() * fs
+	local avail, highest = roomLeftOf(right, bottom, height, us, fs)
+	local width, result
+	if avail >= DETAILS_MIN_W then
+		width, result = math.min(baseWidth, avail), "placed"
+	else
+		if highest then bottom = highest + DETAILS_GAP * us end
+		local zygor = shownFrame("ZygorGuidesViewerFrame")
+		if zygor then
+			local zs = zygor:GetEffectiveScale()
+			local overlapsBand = zygor:GetBottom() * zs < bottom + height and zygor:GetTop() * zs > bottom
+			if overlapsBand and zygor:GetRight() * zs > right - baseWidth * fs then
+				right = math.min(right, zygor:GetLeft() * zs - DETAILS_GAP * us)
+			end
+		end
+		avail = roomLeftOf(right, bottom, height, us, fs)
+		width, result = math.max(DETAILS_MIN_W, math.min(baseWidth, avail)), "stacked"
+	end
+
+	local resized = math.abs(f:GetWidth() - width) > 0.01
+	if resized then f:SetWidth(width) end
+	f:ClearAllPoints()
+	f:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", (right - UIParent:GetRight() * us) / fs, bottom / fs)
+	if resized and win.ReajustaGump then win:ReajustaGump() end
+	if win.SaveMainWindowPosition then win:SaveMainWindowPosition() end
+	return result
+end
+
+-- Runs a placement that combat deferred. Returns its result, or nil when none was waiting.
+function ns.flushDetailsWindow()
+	if not detailsPending then return nil end
+	detailsPending = false
+	return ns.placeDetailsWindow()
+end
+
+-- /cs details: place it now. /cs details on|off: turn the automatic placement on or off.
+function ns.detailsSlash(arg)
+	if arg == "off" then
+		db().dynamicDetails = false
+		detailsPending = false
+		say("Details! window placement off. /cs details on turns it back on.")
+		return
+	end
+	if arg == "on" then db().dynamicDetails = true end
+	local result = ns.placeDetailsWindow()
+	if result == "deferred" then
+		say("Details! window will move after combat.")
+	elseif result then
+		say("Details! window placed next to the minimap" .. (result == "stacked" and ", above the bars." or "."))
+	elseif db().dynamicDetails == false then
+		say("Details! window placement is off. /cs details on turns it on.")
+	else
+		say("Details! window 1 or the minimap is not available.")
+	end
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- WoW glue
 -- ---------------------------------------------------------------------------------------------------------------
 
@@ -270,14 +402,44 @@ local function onLogin()
 	ns.runPending()
 	ns.placeTrinketManagerBar()
 	ns.remapCheapUpgradesPaladin()
+	ns.placeDetailsWindow()
+end
+
+local detailsQueued = false
+
+-- A resize or scale change fires several events in a row: place once, 0.1 s after the last of them starts.
+local function queueDetailsWindow()
+	if not (C_Timer and C_Timer.After) then
+		ns.placeDetailsWindow()
+		return
+	end
+	if detailsQueued then return end
+	detailsQueued = true
+	C_Timer.After(0.1, function()
+		detailsQueued = false
+		ns.placeDetailsWindow()
+	end)
 end
 
 if CreateFrame then
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("PLAYER_LOGIN")
-	f:SetScript("OnEvent", function()
-		-- Next frame, so the target addons' own PLAYER_LOGIN handlers have run first.
-		if C_Timer and C_Timer.After then C_Timer.After(0, onLogin) else onLogin() end
+	f:RegisterEvent("DISPLAY_SIZE_CHANGED")
+	f:RegisterEvent("UI_SCALE_CHANGED")
+	f:RegisterEvent("PLAYER_REGEN_ENABLED")
+	f:SetScript("OnEvent", function(_, event)
+		if event == "PLAYER_LOGIN" then
+			if not (C_Timer and C_Timer.After) then return onLogin() end
+			-- Next frame, so the target addons' own PLAYER_LOGIN handlers have run first. Details! restores its
+			-- windows and KeyKit sets the UI scale after that, so the Details! window is placed again at 1 s and 3 s.
+			C_Timer.After(0, onLogin)
+			C_Timer.After(1, ns.placeDetailsWindow)
+			C_Timer.After(3, ns.placeDetailsWindow)
+		elseif event == "PLAYER_REGEN_ENABLED" then
+			ns.flushDetailsWindow()
+		else
+			queueDetailsWindow()
+		end
 	end)
 end
 
