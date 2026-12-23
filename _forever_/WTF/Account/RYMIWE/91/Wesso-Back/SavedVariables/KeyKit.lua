@@ -17,10 +17,11 @@ KeyKitCharDB = {
 ["autoHold"] = {
 },
 ["zygorPlaced"] = true,
-["autoApply"] = true,
+["autoFamily"] = {
+},
 ["pendingSlots"] = {
 },
-["appliedProfileId"] = "forever-paladin-protection-optimal-50",
+["autoApply"] = true,
 ["pendingBinds"] = {
 },
 ["formsActive"] = false,
@@ -40,25 +41,23 @@ KeyKitCharDB = {
 ["ALT-R"] = "MULTIACTIONBAR4BUTTON11",
 ["BUTTON5"] = "MACRO KK_M5Cleanse",
 ["1"] = "ACTIONBUTTON2",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["SHIFT-X"] = "ELVUIBAR8BUTTON9",
 ["3"] = "ACTIONBUTTON4",
 ["R"] = "ACTIONBUTTON11",
 ["SHIFT-G"] = "ELVUIBAR8BUTTON6",
 ["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
-["Q"] = "ACTIONBUTTON8",
-["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
+["4"] = "ACTIONBUTTON5",
+["SHIFT-5"] = "ELVUIBAR2BUTTON6",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
 ["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
-["SHIFT-5"] = "ELVUIBAR2BUTTON6",
-["4"] = "ACTIONBUTTON5",
+["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
+["Q"] = "ACTIONBUTTON8",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["SHIFT-X"] = "ELVUIBAR8BUTTON9",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 },
-["direct"] = {
-["ALT-H"] = true,
-},
+["char"] = "Wesso-",
 ["slots"] = {
 {
 ["id"] = 5589,
@@ -77,7 +76,7 @@ KeyKitCharDB = {
 ["kind"] = "spell",
 },
 {
-["id"] = 24275,
+["id"] = 24274,
 ["kind"] = "spell",
 },
 {
@@ -91,7 +90,7 @@ nil,
 },
 nil,
 {
-["id"] = 5569,
+["id"] = 10332,
 ["kind"] = "spell",
 },
 {
@@ -99,7 +98,7 @@ nil,
 ["kind"] = "spell",
 },
 {
-["id"] = 10312,
+["id"] = 10313,
 ["kind"] = "spell",
 },
 {
@@ -144,75 +143,15 @@ nil,
 ["id"] = 10278,
 ["kind"] = "spell",
 },
-[58] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[59] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[60] = {
-["id"] = 19752,
-["kind"] = "spell",
-},
-[89] = {
-["id"] = 10328,
-["kind"] = "spell",
-},
-[93] = {
-["id"] = 6940,
-["kind"] = "spell",
-},
-[95] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[34] = {
-["id"] = 4987,
-["kind"] = "spell",
-},
-[35] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[36] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[37] = {
-["id"] = 4,
-["kind"] = "macro",
-},
 [38] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[39] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[40] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[41] = {
-["id"] = 7744,
-["kind"] = "spell",
-},
-[42] = {
-["id"] = 20577,
-["kind"] = "spell",
-},
-[44] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[48] = {
-["id"] = 20772,
-["kind"] = "spell",
-},
 [46] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[54] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
@@ -220,57 +159,118 @@ nil,
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[94] = {
+[39] = {
 ["id"] = 4,
 ["kind"] = "macro",
+},
+[93] = {
+["id"] = 6940,
+["kind"] = "spell",
+},
+[40] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[95] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[56] = {
+["id"] = 10326,
+["kind"] = "spell",
 },
 [96] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[29] = {
-["id"] = 19942,
-["kind"] = "spell",
-},
-[30] = {
+[33] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
-[47] = {
-["id"] = 10310,
-["kind"] = "spell",
-},
-[53] = {
-["id"] = 1044,
-["kind"] = "spell",
-},
-[54] = {
-["id"] = 4,
-["kind"] = "macro",
-},
-[90] = {
-["id"] = 1020,
-["kind"] = "spell",
-},
-[56] = {
-["id"] = 5627,
+[41] = {
+["id"] = 7744,
 ["kind"] = "spell",
 },
 [57] = {
 ["id"] = 25780,
 ["kind"] = "spell",
 },
-[33] = {
+[29] = {
+["id"] = 19942,
+["kind"] = "spell",
+},
+[34] = {
+["id"] = 4987,
+["kind"] = "spell",
+},
+[42] = {
+["id"] = 20577,
+["kind"] = "spell",
+},
+[58] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[35] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[59] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[30] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[36] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[44] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[60] = {
+["id"] = 19752,
+["kind"] = "spell",
+},
+[48] = {
+["id"] = 20772,
+["kind"] = "spell",
+},
+[47] = {
+["id"] = 10310,
+["kind"] = "spell",
+},
+[37] = {
+["id"] = 4,
+["kind"] = "macro",
+},
+[89] = {
+["id"] = 10328,
+["kind"] = "spell",
+},
+[53] = {
+["id"] = 1044,
+["kind"] = "spell",
+},
+[90] = {
+["id"] = 1020,
+["kind"] = "spell",
+},
+[94] = {
 ["id"] = 4,
 ["kind"] = "macro",
 },
 },
-["char"] = "Wesso-",
+["direct"] = {
+["ALT-H"] = true,
+},
 },
 ["direct"] = {
 ["ALT-H"] = true,
 },
 ["formPagingSaved"] = "",
-["autoFamily"] = {
-},
+["appliedProfileId"] = "forever-paladin-protection-optimal-50",
 }
