@@ -17,16 +17,12 @@ KeyKitCharDB = {
 ["autoHold"] = {
 },
 ["zygorPlaced"] = true,
-["autoFamily"] = {
-},
+["appliedProfileId"] = "forever-paladin-protection-optimal-50",
 ["pendingSlots"] = {
 },
-["autoApply"] = true,
-["pendingBinds"] = {
+["autoFamily"] = {
 },
-["formsActive"] = false,
-["direct"] = {
-["ALT-H"] = true,
+["pendingBinds"] = {
 },
 ["undo"] = {
 ["profile"] = "Protection Optimal paladin, level 50-60",
@@ -42,29 +38,27 @@ KeyKitCharDB = {
 ["ALT-F"] = "MULTIACTIONBAR2BUTTON5",
 ["ALT-T"] = "MULTIACTIONBAR4BUTTON12",
 ["ALT-R"] = "MULTIACTIONBAR4BUTTON11",
-["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
+["SHIFT-5"] = "ELVUIBAR2BUTTON6",
 ["BUTTON5"] = "MACRO KK_M5Cleanse",
-["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
 ["1"] = "ACTIONBUTTON2",
-["Q"] = "ACTIONBUTTON8",
+["ALT-4"] = "MULTIACTIONBAR4BUTTON5",
+["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["SHIFT-X"] = "ELVUIBAR8BUTTON9",
 ["R"] = "ACTIONBUTTON11",
-["2"] = "ACTIONBUTTON3",
-["T"] = "ACTIONBUTTON12",
 ["4"] = "ACTIONBUTTON5",
+["T"] = "ACTIONBUTTON12",
 ["ALT-5"] = "MULTIACTIONBAR4BUTTON6",
 ["SHIFT-T"] = "ELVUIBAR2BUTTON12",
 ["SHIFT-Q"] = "ELVUIBAR2BUTTON8",
 ["ALT-X"] = "MULTIACTIONBAR2BUTTON9",
 ["ALT-B"] = "MULTIACTIONBAR2BUTTON12",
 ["Z"] = "MULTIACTIONBAR3BUTTON8",
-["SHIFT-X"] = "ELVUIBAR8BUTTON9",
-["SHIFT-G"] = "ELVUIBAR8BUTTON6",
+["2"] = "ACTIONBUTTON3",
+["Q"] = "ACTIONBUTTON8",
 ["SHIFT-F"] = "ELVUIBAR8BUTTON5",
-["SHIFT-5"] = "ELVUIBAR2BUTTON6",
+["ALT-Z"] = "MULTIACTIONBAR2BUTTON8",
 },
-["direct"] = {
-["ALT-H"] = true,
-},
+["char"] = "Wesso-",
 ["slots"] = {
 {
 ["id"] = 10308,
@@ -287,8 +281,14 @@ nil,
 ["kind"] = "spell",
 },
 },
-["char"] = "Wesso-",
+["direct"] = {
+["ALT-H"] = true,
 },
+},
+["direct"] = {
+["ALT-H"] = true,
+},
+["formsActive"] = false,
 ["formPagingSaved"] = "",
-["appliedProfileId"] = "forever-paladin-protection-optimal-50",
+["autoApply"] = true,
 }
