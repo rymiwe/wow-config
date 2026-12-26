@@ -4,8 +4,9 @@
 -- records a patch in ConfigSyncDB.applied only when every step ran without error, so a later manual change in
 -- game is never overwritten. On every login it also gives TrinketManager characters with no saved bar position a
 -- default one (see placeTrinketManagerBar) and points CheapUpgrades' Paladin RET spec at FLB's shockadin weights
--- (see remapCheapUpgradesPaladin). On login and on every display size or UI scale change it moves Details! window 1
--- next to the ElvUI minimap for the current screen (see placeDetailsWindow). Everything above the "WoW glue"
+-- (see remapCheapUpgradesPaladin). On login, on entering the world and on every display size or UI scale change
+-- (ElvUI's included, see hookElvUIScale) it moves Details! window 1 next to the ElvUI minimap for the current screen
+-- (see placeDetailsWindow). Everything above the "WoW glue"
 -- section runs under plain `lua` for the tests.
 local _, ns = ...
 ns = ns or {}
@@ -398,13 +399,6 @@ if SlashCmdList then
 	SlashCmdList.CONFIGSYNC = ns.slash
 end
 
-local function onLogin()
-	ns.runPending()
-	ns.placeTrinketManagerBar()
-	ns.remapCheapUpgradesPaladin()
-	ns.placeDetailsWindow()
-end
-
 local detailsQueued = false
 
 -- A resize or scale change fires several events in a row: place once, 0.1 s after the last of them starts.
@@ -421,9 +415,32 @@ local function queueDetailsWindow()
 	end)
 end
 
+local elvScaleHooked = false
+
+-- KeyKit sets the UI scale through ElvUI (E:UIScale, or E:PixelScaleChanged), which calls UIParent:SetScale itself
+-- and fires no UI_SCALE_CHANGED, so the Details! window is also placed after either of those. Hooks at most once;
+-- a quiet no-op without ElvUI or hooksecurefunc.
+function ns.hookElvUIScale()
+	if elvScaleHooked then return end
+	local E = type(ElvUI) == "table" and ElvUI[1]
+	if type(E) ~= "table" or type(hooksecurefunc) ~= "function" then return end
+	elvScaleHooked = true
+	if type(E.UIScale) == "function" then hooksecurefunc(E, "UIScale", queueDetailsWindow) end
+	if type(E.PixelScaleChanged) == "function" then hooksecurefunc(E, "PixelScaleChanged", queueDetailsWindow) end
+end
+
+local function onLogin()
+	ns.runPending()
+	ns.placeTrinketManagerBar()
+	ns.remapCheapUpgradesPaladin()
+	ns.hookElvUIScale()
+	ns.placeDetailsWindow()
+end
+
 if CreateFrame then
 	local f = CreateFrame("Frame")
 	f:RegisterEvent("PLAYER_LOGIN")
+	f:RegisterEvent("PLAYER_ENTERING_WORLD")
 	f:RegisterEvent("DISPLAY_SIZE_CHANGED")
 	f:RegisterEvent("UI_SCALE_CHANGED")
 	f:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -431,10 +448,15 @@ if CreateFrame then
 		if event == "PLAYER_LOGIN" then
 			if not (C_Timer and C_Timer.After) then return onLogin() end
 			-- Next frame, so the target addons' own PLAYER_LOGIN handlers have run first. Details! restores its
-			-- windows and KeyKit sets the UI scale after that, so the Details! window is placed again at 1 s and 3 s.
+			-- windows and KeyKit sets the UI scale after that, so the Details! window is placed again at 1, 3 and 5 s.
 			C_Timer.After(0, onLogin)
 			C_Timer.After(1, ns.placeDetailsWindow)
 			C_Timer.After(3, ns.placeDetailsWindow)
+			C_Timer.After(5, ns.placeDetailsWindow)
+		elseif event == "PLAYER_ENTERING_WORLD" then
+			-- Details! can restore its window here, after PLAYER_LOGIN.
+			ns.hookElvUIScale()
+			queueDetailsWindow()
 		elseif event == "PLAYER_REGEN_ENABLED" then
 			ns.flushDetailsWindow()
 		else

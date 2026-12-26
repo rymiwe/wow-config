@@ -15,12 +15,15 @@
 --  11. a map that already says "shockadin" is left alone, with no clear or refresh;
 --  12. missing CheapUpgrades, FLBLink, SPEC or PALADIN is a quiet no-op.
 -- And the Details! window 1 placement next to the ElvUI minimap (screens modelled in UIParent units):
---  13. BLD 4K @ 0.4: full width, right edge 38 left of the minimap, bottom level with it; login retries at 0/1/3 s;
+--  13. BLD 4K @ 0.4: full width, right edge 38 left of the minimap, bottom level with it; login retries at 0/1/3/5 s;
 --  14. IBP 1080p @ 0.71: width clamped to the room left; back on BLD the saved base width returns;
 --  15. Steam Deck 1280x800 @ 0.96: stacked 8 above the tallest bar in the way, clear of the Zygor viewer;
 --  16. in combat nothing moves until PLAYER_REGEN_ENABLED;
 --  17. /cs details off stops it, /cs details on starts it again, /cs details places it now;
---  18. no Details!, no window 1, no baseframe or no minimap is a quiet no-op.
+--  18. no Details!, no window 1, no baseframe or no minimap is a quiet no-op;
+--  19. ElvUI's E:UIScale and E:PixelScaleChanged are hooked once, and calling either re-places the window;
+--  20. no ElvUI, no ElvUI[1], no hooksecurefunc or no scale functions is a quiet no-op;
+--  21. PLAYER_ENTERING_WORLD queues a placement, which still waits out combat and respects /cs details off.
 local DIR = (arg and arg[0] or ""):match("^(.*)[/\\][^/\\]*$") or "."
 local ADDON = DIR .. "/../_forever_/Interface/AddOns/ConfigSync/"
 
@@ -43,6 +46,7 @@ local inCombat = false
 local scene -- when set, resetGame calls it to build the screen's frames (Details! tests)
 local SCENE_GLOBALS = {
 	"Details", "ElvUI_MinimapHolder", "Minimap", "ZygorGuidesViewerFrame", "ElvAB_4", "ElvAB_5", "ElvAB_9", "ElvAB_10",
+	"ElvUI", "hooksecurefunc",
 }
 
 -- TrinketManager's bar frame: records every point it is given.
@@ -499,7 +503,8 @@ run("13 BLD 4K: full width beside the minimap", function()
 	newDetailsWindow()
 	local sc = useScreen("BLD")
 	local ns = login()
-	check(hasDelay(0) and hasDelay(1) and hasDelay(3), "BLD: PLAYER_LOGIN schedules placement at 0, 1 and 3 s")
+	check(hasDelay(0) and hasDelay(1) and hasDelay(3) and hasDelay(5),
+		"BLD: PLAYER_LOGIN schedules placement at 0, 1, 3 and 5 s")
 	local r = windowRect(sc)
 	check(near(r.width, DETAILS_W), "BLD: full base width kept")
 	check(#win.baseframe.widths == 0 and win.reajusta == 0, "BLD: no resize, so no ReajustaGump")
@@ -510,7 +515,7 @@ run("13 BLD 4K: full width beside the minimap", function()
 		"BLD: one BOTTOMRIGHT, UIParent, BOTTOMRIGHT point")
 	check(near(p[4], (minimapLeft(sc) - 38 - sc.w) * sc.us / win.baseframe.es), "BLD: x offset in window units")
 	check(near(p[5], 49 * sc.us / win.baseframe.es), "BLD: y offset in window units")
-	check(win.saves == 3, "BLD: SaveMainWindowPosition after each of the 3 login placements")
+	check(win.saves == 4, "BLD: SaveMainWindowPosition after each of the 4 login placements")
 	check(ConfigSyncDB.detailsBaseWidth == DETAILS_W, "BLD: base width saved on first read")
 	check(ns.placeDetailsWindow() == "placed", "BLD: reports placed")
 	_G.ElvUI_MinimapHolder = nil
@@ -675,6 +680,125 @@ run("18 missing Details!, window or minimap", function()
 	check(ConfigSyncDB.detailsBaseWidth == nil, "missing pieces: no base width saved")
 	scene = nil
 	resetGame()
+end)
+
+-- ElvUI as KeyKit's Scale.lua drives it: E:UIScale() and E:PixelScaleChanged() set UIParent's scale themselves
+-- and fire no UI_SCALE_CHANGED. Added to the current scene. hooksecurefunc runs the hook after the original, as WoW
+-- does, and records each name it hooks in E.hooks.
+local function withElvUI(opts)
+	opts = opts or {}
+	local base = scene
+	scene = function()
+		base()
+		local E = { scaled = 0, hooks = {} }
+		if not opts.noUIScale then function E:UIScale() self.scaled = self.scaled + 1 end end
+		if not opts.noPixel then function E:PixelScaleChanged() self.scaled = self.scaled + 1 end end
+		_G.ElvUI = { E }
+		if not opts.noHook then
+			_G.hooksecurefunc = function(tbl, name, hook)
+				local orig = tbl[name]
+				E.hooks[#E.hooks + 1] = name
+				tbl[name] = function(...)
+					orig(...)
+					hook(...)
+				end
+			end
+		end
+	end
+end
+
+run("19 ElvUI scale changes re-place the window", function()
+	liveSaves()
+	inCombat = false
+	newDetailsWindow()
+	_G.ConfigSyncDB = nil
+	local sc = useScreen("BLD")
+	withElvUI()
+	local ns = login()
+	local E = ElvUI[1]
+	check(#E.hooks == 2 and E.hooks[1] == "UIScale" and E.hooks[2] == "PixelScaleChanged",
+		"ElvUI: UIScale and PixelScaleChanged hooked on login")
+	ns.hookElvUIScale()
+	fire("PLAYER_ENTERING_WORLD")
+	runTimers()
+	check(#E.hooks == 2, "ElvUI: not hooked again by a second call or by PLAYER_ENTERING_WORLD")
+	local saves = win.saves
+	win.baseframe.l = 5
+	E:UIScale()
+	check(E.scaled == 1, "ElvUI: the original UIScale still runs")
+	check(#timers == 1 and delays[#delays] == 0.1, "ElvUI: UIScale queues one placement 0.1 s later")
+	runTimers()
+	check(win.saves == saves + 1 and near(windowRect(sc).right, minimapLeft(sc) - 38),
+		"ElvUI: UIScale re-snaps the window beside the minimap")
+	win.baseframe.l = 5
+	E:PixelScaleChanged()
+	check(E.scaled == 2, "ElvUI: the original PixelScaleChanged still runs")
+	E:UIScale()
+	check(#timers == 1, "ElvUI: a burst of scale calls queues one placement")
+	runTimers()
+	check(win.saves == saves + 2 and near(windowRect(sc).right, minimapLeft(sc) - 38),
+		"ElvUI: PixelScaleChanged re-snaps the window beside the minimap")
+	scene = nil
+end)
+
+run("20 ElvUI hook is a quiet no-op without ElvUI or hooksecurefunc", function()
+	liveSaves()
+	inCombat = false
+	newDetailsWindow()
+	useScreen("BLD")
+	local ns = login()
+	check(ElvUI == nil and hooksecurefunc == nil, "no ElvUI: login ran without ElvUI or hooksecurefunc")
+	check(pcall(ns.hookElvUIScale), "no ElvUI: hookElvUIScale does not raise")
+	_G.ElvUI = {}
+	check(pcall(ns.hookElvUIScale), "no ElvUI[1]: hookElvUIScale does not raise")
+
+	useScreen("BLD")
+	withElvUI({ noHook = true })
+	scene()
+	local E = ElvUI[1]
+	local uiScale, pixel = E.UIScale, E.PixelScaleChanged
+	check(pcall(ns.hookElvUIScale), "no hooksecurefunc: hookElvUIScale does not raise")
+	check(E.UIScale == uiScale and E.PixelScaleChanged == pixel, "no hooksecurefunc: ElvUI functions untouched")
+
+	useScreen("BLD")
+	withElvUI({ noUIScale = true, noPixel = true })
+	scene()
+	check(pcall(ns.hookElvUIScale), "no scale functions: hookElvUIScale does not raise")
+	check(#ElvUI[1].hooks == 0, "no scale functions: nothing hooked")
+	scene = nil
+end)
+
+run("21 PLAYER_ENTERING_WORLD queues a placement", function()
+	liveSaves()
+	inCombat = false
+	newDetailsWindow()
+	_G.ConfigSyncDB = nil
+	local sc = useScreen("BLD")
+	login()
+	local saves = win.saves
+	win.baseframe.l = 5
+	fire("PLAYER_ENTERING_WORLD")
+	check(#timers == 1 and delays[#delays] == 0.1, "entering world: one placement queued 0.1 s later")
+	check(win.saves == saves, "entering world: nothing moves before the timer")
+	runTimers()
+	check(win.saves == saves + 1 and near(windowRect(sc).right, minimapLeft(sc) - 38),
+		"entering world: re-snapped beside the minimap")
+
+	inCombat = true
+	win.baseframe.l = 5
+	fire("PLAYER_ENTERING_WORLD")
+	runTimers()
+	check(win.saves == saves + 1, "entering world in combat: nothing moves")
+	inCombat = false
+	fire("PLAYER_REGEN_ENABLED")
+	check(win.saves == saves + 2, "entering world in combat: placed on PLAYER_REGEN_ENABLED")
+
+	SlashCmdList.CONFIGSYNC("details off")
+	win.baseframe.l = 5
+	fire("PLAYER_ENTERING_WORLD")
+	runTimers()
+	check(win.saves == saves + 2 and win.baseframe.l == 5, "entering world with /cs details off: not moved")
+	scene = nil
 end)
 
 say(string.format("test-config-sync: %d checks, %d failed", checks, failures))
